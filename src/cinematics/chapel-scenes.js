@@ -252,11 +252,14 @@ function filmPose() {
         (t - 4.15) * 7.1,
         Math.sin(Math.PI * segment(t, 4.15, 6.74)),
       );
-    let reach = segment(t, 3.75, 6.7) * (1 - segment(t, 10.5, 11.8));
-    const palm = knight.arms[1].hand
-      .getWorldPosition(vec())
-      .lerp(vec(1.19, 1.22, -4.72), reach);
-    handTo(knight, 1, palm);
+    const reach = segment(t, 0.75, 1.9) * (1 - segment(t, 10.5, 11.8));
+    if (reach > 0) {
+      scene.updateMatrixWorld(true);
+      const palm = knight.arms[1].hand.getWorldPosition(vec());
+      palm.lerp(vec(ropeX, 1.13, ropeZ), reach);
+      handTo(knight, 1, palm);
+      scene.updateMatrixWorld(true);
+    }
     if (t > 5.8) {
       let wrist = knight.arms[1].lower.localToWorld(vec(0, -0.24, 0));
       handTo(

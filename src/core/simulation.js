@@ -12,9 +12,11 @@ function update(dt) {
   walkSpeed = 0;
   if (roll > 0) {
     travelVelocity.set(0, 0, 0);
-    const distance = dt * (roll > 0.19 ? 5.9 : 2.35);
+    const progress = 1 - roll / 0.59;
+    knight.rig.rotation.y = turn(rollStartYaw, rollAimYaw, segment(progress, 0, 0.2));
+    const distance = progress < 0.2 ? 0 : dt * (roll > 0.19 ? 5.9 : 2.35);
     const before = player.clone();
-    if (rollDir.lengthSq() > 0) {
+    if (distance > 0 && rollDir.lengthSq() > 0) {
       const candidate = player.clone();
       blockMove(candidate, rollDir.clone().multiplyScalar(distance));
       const forward = candidate.clone().sub(before).dot(rollDir);
@@ -60,7 +62,12 @@ function update(dt) {
       attack.hit = true;
       resolveHit();
     }
-    if (attack.time >= attack.duration) attack = null;
+    if (attack.time >= attack.duration) {
+      const chain = queuedAttack && !attack.heavy;
+      attack = null;
+      queuedAttack = false;
+      if (chain) swing(false, true);
+    }
   } else if (!roll)
     stamina = Math.min(100, stamina + (phase === "duel" ? 17 : 30) * dt);
   keeperAI(dt);

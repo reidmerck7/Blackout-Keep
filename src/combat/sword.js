@@ -1,4 +1,8 @@
-function swing(heavy) {
+function swing(heavy, chained = false) {
+  if (attack && !heavy && !attack.heavy && !roll && mode === "play") {
+    queuedAttack = true;
+    return;
+  }
   if (
     mode !== "play" ||
     roll ||
@@ -15,8 +19,9 @@ function swing(heavy) {
   let cost = heavy ? 29 : 15;
   if (stamina < cost) return;
   stamina -= cost;
-  attack = { time: 0, duration: heavy ? 1.02 : 0.64, heavy, hit: false };
-  combo++;
+  combo = heavy ? 0 : chained ? (combo % 3) + 1 : 1;
+  queuedAttack = false;
+  attack = { time: 0, duration: heavy ? 1.02 : 0.68, heavy, hit: false, combo };
   if (locked && phase === "duel")
     knight.rig.rotation.y = direction(player, keeper);
   sound(170, heavy ? 0.24 : 0.14, "triangle", 0.1, 38);

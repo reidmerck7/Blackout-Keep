@@ -13,12 +13,11 @@ function keysAt(f, frames) {
     u = segment(f, a[0], b[0]);
   return a.slice(1).map((v, i) => T.MathUtils.lerp(v, b[i + 1], u));
 }
-const quickCut = [
-  [0, 0.05, -0.36, 0.24, -0.48],
-  [0.27, -0.42, -1.15, 0.82, -1.2],
-  [0.43, 0.48, -1.48, -0.36, -0.35],
-  [0.68, 0.63, -0.76, -0.48, -0.45],
-  [1, 0.05, -0.34, 0.24, -0.49],
+// Consecutive strokes share their ending and starting poses for a continuous combo.
+const quickCuts = [
+  [[0, 0.05, -0.19, 0.12, -0.22], [0.25, -0.38, -2.05, 0.72, -1.0], [0.48, 0.36, -0.8, -0.48, -0.35], [1, 0.42, -0.45, -0.56, -0.32]],
+  [[0, 0.42, -0.45, -0.56, -0.32], [0.24, 0.48, -0.38, -0.64, -0.45], [0.5, -0.36, -1.62, 0.4, -0.6], [1, -0.42, -1.85, 0.5, -0.55]],
+  [[0, -0.42, -1.85, 0.5, -0.55], [0.24, -0.48, -1.1, 0.85, -0.75], [0.5, 0.43, -0.9, -0.65, -0.35], [1, 0.05, -0.19, 0.12, -0.22]],
 ];
 const heavyCut = [
   [0, 0.02, -0.56, 0.22, -0.62],
@@ -137,14 +136,17 @@ function performancePose(dt) {
   if (!roll && !acting) {
     f.body.rotation.x = 0.055 + Math.min(1, walkSpeed / 3) * 0.065;
     const breath = 0.012 * Math.sin(clock * 2.4);
-    f.arms[1].lower.rotation.x -= 0.28 + breath;
+    f.arms[1].lower.rotation.x = -0.22 - breath;
     f.head.rotation.x -= 0.05;
     if (attack) {
       let n = attack.time / attack.duration,
-        [twist, raise, out, elbow] = keysAt(
-          n,
-          attack.heavy ? heavyCut : quickCut,
-        );
+        pose = keysAt(n, attack.heavy ? heavyCut : quickCuts[attack.combo - 1]);
+      if (!attack.heavy && !queuedAttack) {
+        const rest = [0.05, -0.19, 0.12, -0.22];
+        const settle = segment(n, 0.7, 1);
+        pose = pose.map((value, i) => T.MathUtils.lerp(value, rest[i], settle));
+      }
+      const [twist, raise, out, elbow] = pose;
       const arm = f.arms[1];
       f.body.rotation.y = twist;
       arm.upper.rotation.set(raise, 0.18 * twist, out);

@@ -7,6 +7,7 @@ function reset(near = false) {
   cooldown = 0.85;
   planted = locked = broken = heldRope = specialHint = false;
   hurt = bossHurt = combo = moveIndex = 0;
+  queuedAttack = false;
   ropeWait = 0;
   travelVelocity.set(0, 0, 0);
   cameraRailY = null;
