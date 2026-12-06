@@ -1,0 +1,285 @@
+const film = {
+  kind: "",
+  time: 0,
+  shot: 0,
+  cues: new Set(),
+  p: null,
+  b: null,
+  pa: 0,
+  ba: 0,
+};
+const lengthOf = { rope: 12.2, fall: 3.3, bench: 13.8 };
+const cinCaption = () => el("filmCaption");
+function startFilm(kind) {
+  film.kind = kind;
+  film.time = 0;
+  film.cues.clear();
+  film.p = player.clone();
+  film.b = keeper.clone();
+  film.pa = knight.rig.rotation.y;
+  film.ba = iven.rig.rotation.y;
+  mode = "film";
+  keys.clear();
+  drag = false;
+  walkSpeed = 0;
+  attack = null;
+  roll = 0;
+  el("film").hidden = false;
+  el("hud").hidden = true;
+  el("filmSkip").textContent =
+    kind === "fall" ? "Space · Retry now" : "Space · Skip scene";
+  cinCaption().textContent = "";
+  event("film " + kind);
+}
+function cue(name, at, fn) {
+  if (film.time >= at && !film.cues.has(name)) {
+    film.cues.add(name);
+    fn();
+  }
+}
+function filmAdvance(dt) {
+  if (document.hidden) return;
+  film.time += dt;
+  let t = film.time;
+  if (film.kind === "rope") {
+    // At the loop, the player reaches while the keeper is still listening on the bench.
+    player.lerpVectors(film.p, vec(1.06, 0, -4.27), segment(t, 0, 1.9));
+    knight.rig.rotation.y = turn(film.pa, Math.PI, segment(t, 0, 1.9));
+    const travel = segment(t, 4.15, 6.74);
+    keeper.lerpVectors(film.b, vec(0.58, 0, -4.95), travel);
+    iven.rig.rotation.y = turn(0.18, 0.57, segment(t, 3.2, 6.15));
+    cue("pipe", 1.43, knocks);
+    cue("link", 3.9, () => chime(145));
+    cinCaption().textContent =
+      t > 1.43 && t < 3.15
+        ? "[Three knocks in the pipe]"
+        : t > 6.95 && t < 10.7
+          ? "“Wait. There’s someone down there.”"
+          : "";
+    if (t > 10.65) {
+      const away = segment(t, 10.65, 12.16);
+      player.z += away * 0.66;
+      keeper.x -= away * 0.63;
+    }
+  } else if (film.kind === "fall") {
+    cinCaption().textContent = t > 0.95 ? "Your watch falters." : "";
+  } else {
+    let v = segment(t, 0.3, 2.6);
+    player.lerpVectors(film.p, vec(1.01, 0, -4.28), v);
+    knight.rig.rotation.y = turn(film.pa, Math.PI, v);
+    let home = segment(t, 2.55, 5.85);
+    keeper.lerpVectors(film.b, vec(-1.87, 0, -6.02), home);
+    iven.rig.rotation.y = turn(
+      film.ba,
+      direction(film.b, vec(-1.87, 0, -6.02)),
+      segment(t, 2.4, 3.0),
+    );
+    iven.rig.rotation.y = turn(iven.rig.rotation.y, 0.2, segment(t, 5.05, 6.3));
+    keeper.x -= 0.34 * segment(t, 7.1, 8.35);
+    if (t > 8.1) {
+      let join = segment(t, 8.1, 11.45);
+      player.lerpVectors(vec(1.01, 0, -4.28), vec(-1.29, 0, -6.01), join);
+      knight.rig.rotation.y = turn(-2.12, 0.18, segment(t, 10.9, 11.9));
+    }
+    cue("answer", 1.05, knocks);
+    cue("last", 12.12, knocks);
+    cinCaption().textContent =
+      t > 1.12 && t < 2.6
+        ? "[The pipe answers]"
+        : t > 6.91 && t < 10.25
+          ? "“Here. You can hear better here.”"
+          : "";
+  }
+  el("filmShade").style.opacity =
+    film.kind === "fall"
+      ? String(segment(t, 2.15, 3.24))
+      : String(Math.max(0, 1 - segment(t, 0, 0.34)) * 0.66);
+  if (t >= lengthOf[film.kind]) finishFilm();
+}
+function finishFilm() {
+  if (mode !== "film") return;
+  const k = film.kind;
+  el("film").hidden = true;
+  el("hud").hidden = false;
+  cinCaption().textContent = "";
+  keys.clear();
+  cameraSnap = true;
+  knight.weapon.visible = true;
+  if (k === "fall") {
+    reset(true);
+    mode = "play";
+    announce("Chapel checkpoint", 1.8);
+    return;
+  }
+  mode = "play";
+  knight.head.rotation.y = 0;
+  if (k === "rope") {
+    player.set(1.06, 0, -3.61);
+    keeper.set(-0.05, 0, -4.95);
+    knight.rig.rotation.y = direction(player, keeper);
+    cameraYaw = direction(keeper, player);
+    startDuel();
+  } else {
+    phase = "after";
+    keeper.set(-2.2, 0, -6.05);
+    player.set(-1.28, 0, -5.46);
+    knight.rig.rotation.y = 0.18;
+    cameraYaw = Math.PI;
+    el("objective").textContent = "Your watch is complete.";
+    event("bench ending");
+  }
+}
+// Compose in world space so the source of a sound and the listener fit in one geography.
+function filmCamera() {
+  const t = film.time,
+    k = film.kind;
+  let pos,
+    aim,
+    lens = 43;
+  if (k === "rope") {
+    if (t < 3.3) {
+      pos = vec(-0.88, 1.54, -4.47);
+      aim = vec(-1.96, 1.56, -6.08);
+      pos.x -= 0.12 * segment(t, 0, 3.3);
+      lens = 39;
+    } else if (t < 6.62) {
+      pos = vec(3.72, 1.28, -3.9);
+      aim = vec(-0.32, 1.19, -5.03);
+      pos.x -= 0.27 * segment(t, 3.3, 6.62);
+      lens = 46;
+    } else if (t < 8.07) {
+      const grip = knight.arms[1].hand.getWorldPosition(vec());
+      pos = grip.clone().add(vec(0.97, 0.68, -0.85));
+      aim = grip;
+      lens = 43;
+    } else {
+      aim = iven.head.localToWorld(vec(0, 0.204, 0.05));
+      pos = aim
+        .clone()
+        .add(vec(0.18 + 0.055 * segment(t, 8.07, 12.2), 0.14, 0.64));
+      lens = 46;
+    }
+  } else if (k === "fall") {
+    const a = knight.rig.rotation.y + 0.98;
+    pos = player
+      .clone()
+      .add(
+        vec(
+          Math.sin(a) * 2.8,
+          0.88 + segment(t, 0, 2.7) * 0.27,
+          Math.cos(a) * 2.8,
+        ),
+      );
+    aim = player.clone().add(vec(0, 0.88 - segment(t, 0, 2) * 0.31, 0));
+  } else if (t < 2.55) {
+    pos = vec(2.11, 1.48, -4.18);
+    aim = vec(1.15, 1.16, -4.65);
+    lens = 43;
+  } else if (t < 6.77) {
+    pos = vec(0.59, 1.6, -2.17);
+    aim = keeper.clone().add(vec(0, 1.25, 0));
+    lens = 45;
+  } else if (t < 9.72) {
+    pos = vec(-0.57, 1.44, -4.59);
+    aim = iven.head.localToWorld(vec(0, 0.15, 0));
+    lens = 40;
+  } else {
+    pos = vec(-0.29, 1.57, -2.6);
+    aim = vec(-1.79, 1.16, -6.13);
+    pos.z += segment(t, 9.72, 13.8) * 0.39;
+    lens = 40;
+  }
+  camera.position.copy(pos);
+  camera.lookAt(aim);
+  setLens(lens);
+}
+function setLens(fov) {
+  if (camera.fov !== fov) {
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }
+}
+function sit(f, v) {
+  f.body.position.y = -0.35 * v;
+  for (const l of f.legs) {
+    l.thigh.rotation.x = -1.24 * v;
+    l.shin.rotation.x = 1.4 * v;
+  }
+}
+function strides(f, n, amount) {
+  for (const l of f.legs) {
+    let s = Math.sin(n + (l.s * Math.PI) / 2);
+    l.thigh.rotation.x = 0.62 * s * amount;
+    l.shin.rotation.x = Math.max(0, -s) * 0.97 * amount;
+  }
+  f.body.position.y += 0.03 * Math.sin(n * 2) * amount;
+}
+function filmPose() {
+  let t = film.time;
+  knight.weapon.visible = film.kind === "fall";
+  if (film.kind === "rope") {
+    if (!planted) {
+      knight.arms[0].upper.rotation.set(0.22, -0.19, -0.48);
+      knight.arms[0].lower.rotation.x = -0.25;
+    }
+    let rise = segment(t, 3.04, 4.46);
+    sit(iven, 1 - rise);
+    iven.body.rotation.x = 0.23 + 0.35 * Math.sin(rise * Math.PI);
+    iven.head.rotation.y = -0.53 * (1 - rise) + 0.24 * rise;
+    iven.head.rotation.z = -0.19 * (1 - rise);
+    if (t < 4.15)
+      handTo(iven, 0, pipeMouth.clone().add(vec(0.04, 0.105, 0.018)));
+    if (t > 4.15 && t < 6.74)
+      strides(
+        iven,
+        (t - 4.15) * 7.1,
+        Math.sin(Math.PI * segment(t, 4.15, 6.74)),
+      );
+    let reach = segment(t, 3.75, 6.7) * (1 - segment(t, 10.5, 11.8));
+    const palm = knight.arms[1].hand
+      .getWorldPosition(vec())
+      .lerp(vec(1.19, 1.22, -4.72), reach);
+    handTo(knight, 1, palm);
+    if (t > 5.8) {
+      let wrist = knight.arms[1].lower.localToWorld(vec(0, -0.24, 0));
+      handTo(
+        iven,
+        1,
+        iven.arms[1].hand
+          .getWorldPosition(vec())
+          .lerp(wrist, segment(t, 5.8, 6.77) * (1 - segment(t, 10.6, 11.55))),
+      );
+    }
+    iven.head.rotation.x = 0.23 * (1 - segment(t, 5.55, 7.75));
+    knight.head.rotation.y = -0.43 * segment(t, 6.7, 8);
+  } else if (film.kind === "fall") {
+    let drop = segment(t, 0.1, 1.65);
+    knight.body.position.y -= drop * 0.62;
+    knight.body.rotation.x = 0.54 * drop;
+    knight.body.rotation.z = -0.29 * drop;
+    knight.legs[0].thigh.rotation.x = -1.5 * drop;
+    knight.legs[0].shin.rotation.x = 1.83 * drop;
+    knight.legs[1].shin.rotation.x = 1.61 * drop;
+    knight.head.rotation.x = 0.65 * drop;
+    knight.arms[1].upper.rotation.z = 0.7 * drop;
+  } else {
+    sit(iven, segment(t, 5.42, 6.8));
+    sit(knight, segment(t, 10.99, 12.2));
+    if (t < 5.55 && t > 2.6) strides(iven, (t - 2.6) * 6.3, 0.76);
+    if (t < 11.2 && t > 8.1) strides(knight, (t - 8.1) * 6.8, 0.84);
+    if (t < 2.5) {
+      const palm = knight.arms[1].hand.getWorldPosition(vec());
+      handTo(
+        knight,
+        1,
+        palm.lerp(vec(1.19, 1.19, -4.71), 1 - segment(t, 1.05, 2.5)),
+      );
+    }
+    if (t > 6.3) {
+      iven.head.rotation.y = 0.58 * (1 - segment(t, 8.3, 11.9));
+      iven.arms[1].upper.rotation.z =
+        0.29 + 0.69 * Math.sin(Math.PI * segment(t, 6.7, 8.25));
+      handTo(iven, 0, pipeMouth.clone().add(vec(0.04, 0.105, 0.018)));
+    }
+  }
+}

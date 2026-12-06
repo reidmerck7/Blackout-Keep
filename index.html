@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Blackout Keep · The Chapel Watch</title>
+    <link rel="stylesheet" href="src/ui/style.css" />
+  </head>
+  <body>
+    <main id="world" aria-label="Blackout Keep game"></main>
+    <div id="vignette"></div>
+    <section id="cover">
+      <div class="titlebox">
+        <div class="sigil" aria-hidden="true">♜</div>
+        <div class="kicker">THE CHAPEL WATCH</div>
+        <h1>Blackout<br />Keep</h1>
+        <div class="rule"></div>
+        <p>Find the chapel bell. Signal the missing surveyor.</p>
+        <button id="begin" disabled>Opening the gate…</button
+        ><button class="quiet" id="settings">Controls &amp; settings</button>
+      </div>
+    </section>
+    <div id="hud" hidden>
+      <div class="left">
+        <span class="small">RELIEF OFFICER</span>
+        <div class="bar"><i id="health"></i></div>
+        <div class="bar slim"><i id="stamina"></i></div>
+        <span id="stance"></span>
+      </div>
+      <div class="right">
+        <span class="small" id="place">GATEHOUSE STAIR</span>
+        <div id="objective"></div>
+        <button id="menuBtn">Ⅱ &nbsp; Menu</button>
+      </div>
+      <div id="boss" hidden>
+        <span class="small">KEEPER OF THE LAST SIGNAL</span
+        ><strong>Iven Rusk</strong>
+        <div class="bar"><i id="resolve"></i></div>
+      </div>
+      <div id="hint"></div>
+      <div id="prompt" hidden></div>
+      <div id="reticle" hidden>◇</div>
+    </div>
+    <section class="panel" id="modal" hidden>
+      <article>
+        <div class="kicker" id="eyebrow"></div>
+        <h2 id="heading"></h2>
+        <p id="message"></p>
+        <div id="controls" hidden>
+          <dl>
+            <dt>Move / look</dt>
+            <dd>W A S D / mouse or ← →</dd>
+            <dt>Focus Iven</dt>
+            <dd>Q</dd>
+            <dt>Cut / heavy blow</dt>
+            <dd>Click / right-click or J / K</dd>
+            <dt>Dodge</dt>
+            <dd>Space + direction</dd>
+            <dt>Plant / recover torch</dt>
+            <dd>F</dd>
+            <dt>Interact / listen</dt>
+            <dd>E</dd>
+            <dt>Side view for motion review</dt><dd>V in exploration</dd>
+            <dt>Pause</dt>
+            <dd>Esc or P</dd>
+          </dl>
+          <label
+            >Graphics
+            <select id="quality">
+              <option value="high">High</option>
+              <option value="balanced" selected>Balanced</option>
+              <option value="low">Low</option>
+            </select></label
+          ><label
+            >Sound
+            <input
+              type="range"
+              id="volume"
+              min="0"
+              max="1"
+              step=".05"
+              value=".45"
+          /></label>
+          <label
+            >Music
+            <input
+              id="musicVolume"
+              type="range"
+              min="0"
+              max="1"
+              value=".56"
+              step=".02"
+          /></label>
+          <details>
+            <summary>Art &amp; credits</summary>
+            <p>
+              Armor adapted from Mint’s Medieval Knight Armor and Armored
+              Fantasy Knight (CC0). Masonry by Poly Haven (CC0). Iven’s head
+              adapts <i>Infinite, 3D Head Scan</i> by Lee Perry-Smith, via
+              Three.js, under
+              <a
+                href="https://creativecommons.org/licenses/by/3.0/"
+                target="_blank"
+                rel="noopener"
+                >CC BY 3.0</a
+              >. Rendering with Three.js (MIT).
+            </p>
+          </details>
+        </div>
+        <button id="accept">Return</button
+        ><button class="quiet" id="secondary" hidden></button>
+      </article>
+    </section>
+    <div id="film" hidden>
+      <div class="filmBars"></div>
+      <div id="filmShade"></div>
+      <div id="filmCaption" aria-live="polite"></div>
+      <button id="filmSkip">Space · Skip scene</button>
+    </div>
+    <div id="error" hidden></div>
+    <script>window.assetPaths={"keeper-rough.jpg": "assets/characters/keeper-rough.jpg", "keeper-cloth.jpg": "assets/characters/keeper-cloth.jpg", "keeper-aged.jpg": "assets/characters/keeper-aged.jpg", "iron.ogg": "assets/audio/iron.ogg", "vigil.ogg": "assets/audio/vigil.ogg", "helm-normal.jpg": "assets/characters/helm-normal.jpg", "helm-orm.jpg": "assets/characters/helm-orm.jpg", "helm-color.jpg": "assets/characters/helm-color.jpg", "armor-normal.jpg": "assets/characters/armor-normal.jpg", "armor-orm.jpg": "assets/characters/armor-orm.jpg", "armor-color.jpg": "assets/characters/armor-color.jpg", "iven-normal.jpg": "assets/characters/iven-normal.jpg", "iven-face.jpg": "assets/characters/iven-face.jpg", "floor-normal.jpg": "assets/chapel/floor-normal.jpg", "floor-rough.jpg": "assets/chapel/floor-rough.jpg", "floor-color.jpg": "assets/chapel/floor-color.jpg", "wall-color.jpg": "assets/chapel/wall-color.jpg", "wall-normal.jpg": "assets/chapel/wall-normal.jpg", "wall-rough.jpg": "assets/chapel/wall-rough.jpg"};</script>
+<script src="vendor/three.min.js"></script>
+<script src="assets/characters/rig-meshes.js"></script>
+<script src="src/render/renderer-materials.js"></script>
+<script src="src/render/mesh-tools.js"></script>
+<script src="src/world/chapel-architecture.js"></script>
+<script src="src/world/chapel-lighting.js"></script>
+<script src="src/world/chapel-furnishings.js"></script>
+<script src="src/characters/figure-rig.js"></script>
+<script src="src/characters/knight-skin.js"></script>
+<script src="src/render/torch-chain-quality.js"></script>
+<script src="src/characters/iven-costume-and-set.js"></script>
+<script src="src/world/flood-marks-and-pipe.js"></script>
+<script src="src/animation/walk-clip.js"></script>
+<script src="src/animation/pose-layers.js"></script>
+<script src="src/animation/transitions.js"></script>
+<script src="src/animation/knight-locomotion.js"></script>
+<script src="src/audio/score.js"></script>
+<script src="src/cinematics/chapel-scenes.js"></script>
+<script src="src/core/session.js"></script>
+<script src="src/audio/foley.js"></script>
+<script src="src/ui/menu.js"></script>
+<script src="src/core/checkpoint.js"></script>
+<script src="src/gameplay/interaction.js"></script>
+<script src="src/gameplay/movement.js"></script>
+<script src="src/combat/sword.js"></script>
+<script src="src/world/collision.js"></script>
+<script src="src/combat/bellkeeper.js"></script>
+<script src="src/animation/rig-pose.js"></script>
+<script src="src/ui/hud.js"></script>
+<script src="src/core/simulation.js"></script>
+<script src="src/camera/follow.js"></script>
+<script src="src/input/desktop.js"></script>
+<script src="src/review/telemetry.js"></script>
+<script src="src/core/main.js"></script>
+  </body>
+</html>

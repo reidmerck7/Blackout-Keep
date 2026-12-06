@@ -1,0 +1,53 @@
+function reset(near = false) {
+  phase = "walk";
+  hp = stamina = 100;
+  guard = 125;
+  roll = 0;
+  attack = move = null;
+  cooldown = 0.85;
+  planted = locked = broken = heldRope = specialHint = false;
+  hurt = bossHurt = combo = moveIndex = 0;
+  ropeWait = 0;
+  travelVelocity.set(0, 0, 0);
+  cameraRailY = null;
+  sideReview = false;
+  player.set(near ? 0.75 : 0, 0, near ? -2 : 15.5);
+  player.y = floorHeight(player.z);
+  keeper.set(-1.75, 0, -6.05);
+  knight.rig.rotation.set(0, Math.PI, 0);
+  iven.rig.rotation.set(0, 0.18, 0);
+  cameraYaw = pitch = 0;
+  cameraSnap = true;
+  keys.clear();
+  el("hud").hidden = false;
+  el("boss").hidden = true;
+  el("objective").textContent = "Ring the signal for Elian.";
+  el("place").textContent = near ? "BELL CHAPEL" : "GATEHOUSE STAIR";
+  updateHud();
+}
+function begin() {
+  audioCtx =
+    audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  audioCtx.resume().catch(() => {});
+  openScore();
+  el("cover").hidden = true;
+  closePopup();
+  reset();
+  mode = "play";
+  capture();
+  announce("WASD to walk · Mouse to look · E at the bell rope", 6);
+}
+el("begin").onclick = begin;
+el("musicVolume").oninput = (e) => (music.gain = Number(e.target.value));
+el("filmSkip").onclick = () => {
+  if (film.time > 0.45) finishFilm();
+};
+loadManager.onError = (url) => {
+  el("error").hidden = false;
+  el("error").textContent =
+    "A chapel texture could not load. Open the complete standalone HTML, or serve the source folder with all its assets.";
+};
+if (assetsReady) {
+  el("begin").disabled = false;
+  el("begin").textContent = "Enter the keep  →";
+}

@@ -1,0 +1,26 @@
+reset();
+mode = "cover";
+el("hud").hidden = true;
+player.set(2.9, 0, 1.55);
+knight.rig.rotation.y = -2.84;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.09, Math.max(0.001, (now - previous) / 1000));
+  previous = now;
+  clock += dt;
+  if (clock > noticeEnd) el("hint").style.opacity = 0;
+  if (mode === "play") {
+    let left = dt;
+    while (left > 0 && mode === "play") {
+      const chunk = Math.min(1 / 60, left);
+      update(chunk);
+      left -= chunk;
+    }
+  }
+  if (mode === "film") filmAdvance(dt);
+  conduct();
+  pose(dt);
+  view(dt);
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);

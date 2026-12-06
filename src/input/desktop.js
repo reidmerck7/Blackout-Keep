@@ -1,0 +1,113 @@
+addEventListener("resize", () => torchQuality(el("quality").value));
+addEventListener("keydown", (e) => {
+  if (e.target.matches?.("select,input")) return;
+  if (mode === "film") {
+    if (["Space", "Escape"].includes(e.code) && !e.repeat && film.time > 0.45) {
+      e.preventDefault();
+      finishFilm();
+    }
+    return;
+  }
+  if (
+    [
+      "Space",
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+      "Tab",
+    ].includes(e.code) &&
+    mode === "play"
+  )
+    e.preventDefault();
+  if (mode === "pause" && (e.code === "Escape" || e.code === "KeyP")) {
+    resume();
+    return;
+  }
+  if (mode !== "play") return;
+  keys.add(e.code);
+  if (e.repeat) return;
+  switch (e.code) {
+    case "Space":
+      dodge();
+      break;
+    case "KeyJ":
+      swing(false);
+      break;
+    case "KeyK":
+      swing(true);
+      break;
+    case "KeyF":
+      plantTorch();
+      break;
+    case "KeyE":
+      interact();
+      break;
+    case "KeyR":
+      if (
+        phase === "choice" &&
+        heldRope &&
+        ropeWait <= 0 &&
+        flatDist(player, rope) < 2.3
+      ) {
+        chime(98);
+        heldRope = false;
+        event("signal");
+        announce(
+          "Your call echoes away. Iven waits. Three knocks come again.",
+          3,
+        );
+        knocks();
+      }
+      break;
+    case "KeyV":
+      if (phase === "walk" || phase === "after") {
+        sideReview = !sideReview;
+        reviewHeading = cameraYaw;
+        cameraSnap = true;
+        announce(
+          sideReview ? "Side view · W to walk · V to return" : "Follow camera",
+          1.8,
+        );
+      }
+      break;
+    case "KeyQ":
+      if (phase === "duel") {
+        locked = !locked;
+        announce(locked ? "Focus held on Iven" : "Free look", 1.15);
+      }
+      break;
+    case "Escape":
+    case "KeyP":
+      pause();
+      break;
+  }
+});
+addEventListener("keyup", (e) => keys.delete(e.code));
+addEventListener("blur", () => {
+  keys.clear();
+  if (mode === "play") pause();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && mode === "play") pause();
+});
+renderer.domElement.addEventListener("mousedown", (e) => {
+  if (mode !== "play") return;
+  if (!document.pointerLockElement) capture();
+  drag = true;
+  if (e.button === 0) swing(false);
+  if (e.button === 2) swing(true);
+});
+addEventListener("mouseup", () => (drag = false));
+renderer.domElement.oncontextmenu = (e) => e.preventDefault();
+addEventListener("mousemove", (e) => {
+  if (
+    mode !== "play" ||
+    sideReview ||
+    locked ||
+    (!document.pointerLockElement && !drag)
+  )
+    return;
+  cameraYaw -= e.movementX * 0.003;
+  pitch = clamp(pitch + e.movementY * 0.006, -0.82, 1.85);
+});

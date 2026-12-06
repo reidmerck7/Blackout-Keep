@@ -1,0 +1,25 @@
+Blackout Keep · The Chapel Watch
+Original setting, encounter, environment layout, bell and chain, sound synthesis, and game code created for this prototype.
+
+Three.js r160 — MIT License, Copyright 2010–2023 Three.js authors.
+The full notice is in licenses/THREE-LICENSE.txt.
+https://github.com/mrdoob/three.js/tree/r160
+
+Surface photography and maps — Poly Haven, CC0
+Castle Brick 02 Red: https://polyhaven.com/a/castle_brick_02_red
+Monastery Stone Floor: https://polyhaven.com/a/monastery_stone_floor
+
+Knight body adapted from Medieval Knight Armor, Mint, CC0.
+https://mint.gg/free-3d-models/medieval-knight-armor
+Helmet cropped from Armored Fantasy Knight, Mint, CC0.
+https://mint.gg/free-3d-models/armored-fantasy-knight
+Character geometry was re-scaled, articulated, and adapted to the chapel animation rig.
+
+Iven’s head is adapted from Infinite, 3D Head Scan by Lee Perry-Smith, via the Three.js examples, originally based on work at www.triplegangers.com.
+Creative Commons Attribution 3.0 Unported: https://creativecommons.org/licenses/by/3.0/
+https://github.com/mrdoob/three.js/tree/r160/examples/models/gltf/LeePerrySmith
+The scan and maps were resized, re-lit, tinted and attached to the Bellkeeper rig. See licenses/HEAD-LICENSE.txt.
+
+Vigil revision: Original chapel theme and combat arrangement rendered using FluidSynth and TimGM6mb. Both music stems, timed cutscenes, motion passes, keeper's cloth and age/weathering adaptations were created for this edition.
+
+Officer walking reference: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Subject 07, trial 01, walking; BVH conversion by cgspeed, distributed via https://github.com/una-dinosauria/cmu-mocap/blob/master/data/007/07_01.bvh . Only a derived, scaled stride is shipped. Blender was used to sample the source performance.
