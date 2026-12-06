@@ -28,6 +28,9 @@ addEventListener("keydown", (e) => {
   keys.add(e.code);
   if (e.repeat) return;
   switch (e.code) {
+    case "KeyB":
+      if (phase === "walk") startFilm("review");
+      break;
     case "Space":
       dodge();
       break;

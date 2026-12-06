@@ -224,7 +224,7 @@ function performancePose(dt) {
   }
   if (acting) filmPose();
   const seated = phase === "walk" || phase === "after" || phase === "ending";
-  poseOfficerFeet(dt, !acting && !roll && mode === "play");
+  poseOfficerFeet(dt, (!acting && !roll && mode === "play") || (acting && film.kind === "review"));
   easeActionChange(
     knight,
     acting

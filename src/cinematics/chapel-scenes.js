@@ -8,9 +8,18 @@ const film = {
   pa: 0,
   ba: 0,
 };
-const lengthOf = { rope: 12.2, fall: 3.3, bench: 13.8 };
+const lengthOf = { rope: 12.2, fall: 3.3, bench: 13.8, review: 9.5 };
 const cinCaption = () => el("filmCaption");
 function startFilm(kind) {
+  if (kind === "review") {
+    player.set(0.75, 0, -1.5);
+    keeper.set(-1.75, 0, -6.05);
+    knight.rig.rotation.y = Math.PI;
+    iven.rig.rotation.y = 0.18;
+    travelVelocity.set(0, 0, 0);
+    officerGait.active = false;
+    officerGait.phase = 0;
+  }
   film.kind = kind;
   film.time = 0;
   film.cues.clear();
@@ -41,7 +50,12 @@ function filmAdvance(dt) {
   if (document.hidden) return;
   film.time += dt;
   let t = film.time;
-  if (film.kind === "rope") {
+  if (film.kind === "review") {
+    const progress = segment(t, 0.55, 3.55);
+    player.lerpVectors(film.p, vec(0.75, 0, -4.30696), progress);
+    knight.rig.rotation.y = turn(Math.PI, direction(player, keeper), segment(t, 3.8, 4.75));
+    walkSpeed = t > 0.55 && t < 3.55 ? 1.1 : 0;
+  } else if (film.kind === "rope") {
     // At the loop, the player reaches while the keeper is still listening on the bench.
     player.lerpVectors(film.p, vec(1.06, 0, -4.27), segment(t, 0, 1.9));
     knight.rig.rotation.y = turn(film.pa, Math.PI, segment(t, 0, 1.9));
@@ -105,6 +119,12 @@ function finishFilm() {
   keys.clear();
   cameraSnap = true;
   knight.weapon.visible = true;
+  if (k === "review") {
+    reset(true);
+    mode = "play";
+    announce("Review complete · B to replay", 3);
+    return;
+  }
   if (k === "fall") {
     reset(true);
     mode = "play";
@@ -136,7 +156,11 @@ function filmCamera() {
   let pos,
     aim,
     lens = 43;
-  if (k === "rope") {
+  if (k === "review") {
+    pos = vec(3.8, 1.65, -2.0);
+    aim = vec(-0.45, 1.05, -4.55);
+    lens = 47;
+  } else if (k === "rope") {
     if (t < 3.3) {
       pos = vec(-0.88, 1.54, -4.47);
       aim = vec(-1.96, 1.56, -6.08);
@@ -217,7 +241,18 @@ function strides(f, n, amount) {
 function filmPose() {
   let t = film.time;
   knight.weapon.visible = film.kind === "fall";
-  if (film.kind === "rope") {
+  if (film.kind === "review") {
+    knight.weapon.visible = true;
+    const listen = segment(t, 3.05, 4.15);
+    const rise = segment(t, 5.0, 7.4);
+    sit(iven, 1 - rise);
+    iven.body.rotation.x += 0.18 * Math.sin(Math.PI * rise);
+    iven.head.rotation.y = -0.3 + 0.65 * listen;
+    iven.head.rotation.z = -0.13 * (1 - listen);
+    iven.head.rotation.x += 0.08 * listen - 0.06 * rise;
+    iven.arms[0].upper.rotation.z = -0.72 * (1 - rise);
+    iven.arms[0].lower.rotation.x = -0.78 * (1 - rise);
+  } else if (film.kind === "rope") {
     if (!planted) {
       knight.arms[0].upper.rotation.set(0.22, -0.19, -0.48);
       knight.arms[0].lower.rotation.x = -0.25;
