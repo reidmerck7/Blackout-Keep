@@ -33,6 +33,7 @@ From this folder, run `python3 -m http.server 8000` and open `http://localhost:8
 | To change | Start here |
 | --- | --- |
 | Walk, foot placement, idle | `src/animation/knight-locomotion.js` |
+| Dodge (dive roll) phases, floor contact, travel speed | `src/animation/dive-roll.js` |
 | Captured stride and its Blender bake | `src/animation/walk-clip.js` and `production/motion/bake_walk.py` |
 | Pose transitions, authored action beats | `src/animation/transitions.js`, `pose-layers.js`, and `rig-pose.js` in that folder |
 | Character proportions, weights, clothes | `src/characters/` |

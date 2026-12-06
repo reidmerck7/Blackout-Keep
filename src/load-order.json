@@ -13,6 +13,7 @@
   "src/world/flood-marks-and-pipe.js",
   "src/animation/walk-clip.js",
   "src/animation/pose-layers.js",
+  "src/animation/dive-roll.js",
   "src/animation/transitions.js",
   "src/animation/knight-locomotion.js",
   "src/audio/score.js",

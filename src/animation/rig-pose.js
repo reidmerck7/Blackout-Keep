@@ -35,26 +35,6 @@ function pose(dt) {
     knight.arms[0].upper.rotation.x = -0.48;
     knight.arms[0].lower.rotation.x = -0.94;
   }
-  if (roll > 0) {
-    const f = (0.59 - roll) / 0.59;
-    knight.body.position.y = -0.27 * Math.sin(f * Math.PI);
-    const local = rollDir
-      .clone()
-      .applyAxisAngle(vec(0, 1, 0), -knight.rig.rotation.y);
-    const axis = vec(local.z, 0, -local.x);
-    if (axis.lengthSq() < 0.01) axis.set(1, 0, 0);
-    axis.normalize();
-    const q = new T.Quaternion().setFromAxisAngle(axis, 2 * Math.PI * segment(f, 0.1, 0.9));
-    knight.body.quaternion.copy(q);
-    const pivot = vec(0, 0.65, 0);
-    knight.body.position.copy(pivot).sub(pivot.clone().applyQuaternion(q));
-    knight.body.position.y += 0.12 * Math.sin(f * Math.PI);
-    const tuck = segment(f, 0.02, 0.24) * (1 - segment(f, 0.69, 1));
-    knight.legs[0].thigh.rotation.x = -1.05 * tuck;
-    knight.legs[1].thigh.rotation.x = -0.85 * tuck;
-    knight.legs[0].shin.rotation.x = 1.35 * tuck;
-    knight.legs[1].shin.rotation.x = 1.38 * tuck;
-  }
   if (attack) {
     const f = attack.time / attack.duration,
       s = Math.sin(Math.PI * f);

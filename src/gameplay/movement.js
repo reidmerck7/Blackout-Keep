@@ -21,7 +21,7 @@ function dodge() {
   }
   if (attack) { attack = null; queuedAttack = false; }
   dodgeBuffer = 0;
-  roll = 0.59;
+  roll = ROLL_TIME;
   stamina -= 22;
   rollDir = movement();
   if (rollDir.lengthSq() < 0.1) {
@@ -30,7 +30,6 @@ function dodge() {
   }
   rollStartYaw = knight.rig.rotation.y;
   rollAimYaw = Math.atan2(rollDir.x, rollDir.z);
-  knight.rig.rotation.y = rollAimYaw;
   rollCount++;
   sound(95, 0.18, "triangle", 0.09, 36);
 }

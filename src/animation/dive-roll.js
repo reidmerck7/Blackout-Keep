@@ -1,0 +1,272 @@
+/* Grounded forward dive roll.
+   Phases (fraction of ROLL_TIME):
+     0.00-0.12  gather   turn toward the destination, sink into the knees, arms swing back
+     0.12-0.25  dive     feet drive off the floor, torso pitches forward, arms reach down
+     0.25-0.40  contact  hands meet the floor and take weight, elbows fold, chin tucks
+     0.37-0.76  roll     hands push off to the chest, knees tuck, body rolls across the
+                         sword shoulder and down the back
+     0.76-0.88  plant    feet come under the hips and take the weight in a crouch
+     0.88-1.00  rise     stand, blade lowered, arms settle toward the carry pose
+   The pose is authored as pitch + hip path + limb keys, then fitted to the floor so
+   whichever part of the body is lowest is the part in contact. Hands and feet use IK
+   while they bear weight. */
+const ROLL_TIME = 0.59;
+
+// Cubic Hermite through the keys with finite-difference tangents. Unlike easing each
+// segment, velocity carries through a key, so the rotation does not stutter at keys.
+function rollCurve(f, frames) {
+  const last = frames.length - 1;
+  if (f <= frames[0][0]) return frames[0].slice(1);
+  if (f >= frames[last][0]) return frames[last].slice(1);
+  let k = 1;
+  while (k < last && frames[k][0] < f) k++;
+  const a = frames[k - 1],
+    b = frames[k],
+    h = b[0] - a[0],
+    u = (f - a[0]) / h,
+    u2 = u * u,
+    u3 = u2 * u;
+  const slope = (i, c) => {
+    if (i <= 0 || i >= last) return 0;
+    return (frames[i + 1][c] - frames[i - 1][c]) / (frames[i + 1][0] - frames[i - 1][0]);
+  };
+  return a.slice(1).map((v, j) => {
+    const c = j + 1;
+    return (
+      (2 * u3 - 3 * u2 + 1) * v +
+      (u3 - 2 * u2 + u) * h * slope(k - 1, c) +
+      (-2 * u3 + 3 * u2) * b[c] +
+      (u3 - u2) * h * slope(k, c)
+    );
+  });
+}
+
+// [f, pitch, hip height, hip forward]
+const rollBody = [
+  [0.0, 0.06, 0.81, 0.0],
+  [0.1, 0.42, 0.63, -0.02],
+  [0.2, 1.0, 0.76, 0.08],
+  [0.29, 1.65, 0.68, 0.12],
+  [0.37, 2.35, 0.55, 0.1],
+  [0.47, 3.45, 0.47, 0.06],
+  [0.57, 4.35, 0.44, 0.03],
+  [0.66, 5.05, 0.42, 0.0],
+  [0.75, 5.8, 0.42, -0.02],
+  // Momentum carries the chest past upright so the weight lands over the feet.
+  [0.83, TAU + 0.27, 0.46, 0.02],
+  [0.89, TAU + 0.4, 0.5, 0.02],
+  [0.95, TAU + 0.2, 0.69, 0.02],
+  [1.0, TAU + 0.06, 0.81, 0.0],
+];
+// [f, thigh, shin] for both legs while they are off the floor
+const rollLegs = [
+  [0.0, -0.05, 0.1],
+  [0.12, -0.7, 1.2],
+  [0.2, 0.1, 0.35],
+  [0.27, 0.2, 0.6],
+  [0.33, -0.9, 1.7],
+  [0.4, -2.0, 2.35],
+  [0.66, -2.05, 2.4],
+  [0.74, -1.6, 2.1],
+  [0.86, -1.2, 1.9],
+  [1.0, -0.05, 0.1],
+];
+// [f, upper pitch, upper splay, elbow, head pitch]
+const rollArms = [
+  [0.0, -0.25, 0.1, -0.35, -0.05],
+  [0.09, 0.5, 0.14, -0.35, -0.42],
+  [0.22, -2.0, 0.12, -0.25, -0.62],
+  [0.29, -2.3, 0.18, -0.3, -0.1],
+  // Close to the planted pose, so leaving the floor is a short move rather than a whip.
+  [0.37, -2.5, 0.22, -0.9, 0.95],
+  [0.48, -1.55, 0.12, -1.7, 0.85],
+  [0.6, -1.0, 0.0, -2.0, 0.72],
+  [0.7, -0.85, -0.05, -2.0, 0.65],
+  [0.78, -1.1, 0.12, -1.0, 0.1],
+  [0.88, -0.85, 0.15, -0.55, -0.22],
+  [1.0, -0.3, 0.1, -0.35, -0.05],
+];
+// Travel speed (m/s) through the roll: a quick gather, a fast dive, momentum through the
+// roll, then the plant bleeds it off. About 2.6 m over the whole action.
+const rollSpeed = [
+  [0.0, 3.0],
+  [0.12, 3.4],
+  [0.2, 6.6],
+  [0.4, 5.8],
+  [0.74, 4.6],
+  [0.86, 1.8],
+  [1.0, 0.6],
+];
+function rollTravelSpeed(f) {
+  return keysAt(clamp(f, 0, 1), rollSpeed)[0];
+}
+// Body parts that can touch the floor: [bone, local point, radius]. Measured from the rig.
+function rollProbes(f) {
+  const probes = [
+    [f.head, vec(0, 0.2, 0.02), 0.21],
+    [f.body, vec(0, 1.42, -0.2), 0.07],
+    [f.body, vec(0, 1.16, -0.21), 0.07],
+    [f.body, vec(0, 0.92, -0.23), 0.07],
+    [f.body, vec(0, 0.72, -0.12), 0.1],
+    [f.body, vec(0, 1.32, 0.24), 0.06],
+  ];
+  for (const a of f.arms) {
+    probes.push([a.upper, vec(0, 0, -0.04), 0.12], [a.lower, vec(), 0.1]);
+    probes.push([a.hand, vec(0, -0.03, 0), 0.07, "hand"]);
+  }
+  for (const l of f.legs) {
+    probes.push([l.shin, vec(0, 0, 0.06), 0.1]);
+    probes.push([l.ankle, vec(0, -0.06, 0.04), 0.06, "foot"]);
+    probes.push([l.ankle, vec(0, -0.07, 0.17), 0.04, "foot"]);
+  }
+  return probes;
+}
+const diveRoll = { count: -1, hands: null, probes: null };
+// Lowest point above the floor. A hand or foot that is held by IK counts less the more
+// firmly it is held, so handing contact between limbs and body never jumps.
+function lowestClearance(f, held = {}) {
+  diveRoll.probes = diveRoll.probes || rollProbes(f);
+  const ground = f.rig.position.y;
+  let low = Infinity;
+  for (const [bone, local, r, tag] of diveRoll.probes) {
+    const c = bone.localToWorld(local.clone()).y - r - ground;
+    low = Math.min(low, c + (tag ? (held[tag] || 0) * 4 : 0));
+  }
+  return low;
+}
+// Bring each foot from wherever the tuck carried it to its place on the floor. The IK
+// always solves to a point that is never below the floor, so feet arrive rather than dip.
+function plantFeet(f, weight, crouchForward) {
+  if (weight <= 0) return;
+  const orient = f.rig.quaternion;
+  f.rig.updateMatrixWorld(true);
+  for (const l of f.legs) {
+    const carried = l.ankle.getWorldPosition(vec());
+    const dest = f.rig.position
+      .clone()
+      .add(vec(l.s * 0.155, 0.109, 0.03 + crouchForward).applyQuaternion(orient));
+    const target = carried.lerp(dest, weight);
+    target.y = Math.max(target.y, f.rig.position.y + 0.109);
+    limb(l.thigh, l.shin, l.ankle.position, target, vec(l.s * 0.12, 0.04, 1));
+    f.rig.updateMatrixWorld(true);
+    // Level the sole as it reaches the floor, and at least enough that the toe stays on it.
+    const legWorld = l.shin.getWorldQuaternion(new T.Quaternion()).invert();
+    const flat = legWorld.multiply(orient.clone()),
+      free = l.ankle.quaternion.clone(),
+      toe = vec(0, -0.07, 0.17),
+      floor = f.rig.position.y + 0.04;
+    let level = Math.min(1, weight * 1.6);
+    const toeAt = (k) => {
+      l.ankle.quaternion.slerpQuaternions(free, flat, k);
+      l.ankle.updateMatrixWorld(true);
+      return l.ankle.localToWorld(toe.clone()).y;
+    };
+    if (toeAt(level) < floor) {
+      let lo = level,
+        hi = 1;
+      for (let k = 0; k < 6; k++) {
+        const mid = (lo + hi) / 2;
+        if (toeAt(mid) < floor) lo = mid;
+        else hi = mid;
+      }
+      level = hi;
+    }
+    toeAt(level);
+  }
+  f.rig.updateMatrixWorld(true);
+}
+function poseDiveRoll(f) {
+  const n = clamp(1 - roll / ROLL_TIME, 0, 1);
+  diveRoll.hands = diveRoll.hands || [vec(), vec()];
+  if (diveRoll.count !== rollCount) {
+    diveRoll.count = rollCount;
+    diveRoll.planted = false;
+  }
+  const [pitch, hipH, hipZ] = rollCurve(n, rollBody);
+  // Roll slightly across the sword shoulder rather than straight over the head.
+  const across = 0.56 * Math.sin(Math.PI * segment(n, 0.26, 0.74));
+  const q = new T.Quaternion().setFromEuler(new T.Euler(pitch, 0.18 * across, -across, "XYZ"));
+  const hip = vec(0, 0.87, 0);
+  f.body.quaternion.copy(q);
+  f.body.position.set(0, hipH, hipZ).sub(hip.applyQuaternion(q));
+
+  const [thigh, shin] = rollCurve(n, rollLegs);
+  f.legs.forEach((l, i) => {
+    const lead = i === 0 ? 1 : 0.86; // one knee leads so the tuck is not mirrored
+    l.thigh.rotation.set(thigh * lead, 0, l.s * 0.06);
+    l.shin.rotation.set(shin * (i === 0 ? 1 : 0.94), 0, 0);
+    l.ankle.quaternion.identity();
+    l.ankle.rotation.x = -0.35 * segment(n, 0.14, 0.24) * (1 - segment(n, 0.3, 0.42));
+  });
+  const headPitch = rollCurve(n, rollArms)[3];
+  f.arms.forEach((a, i) => {
+    const lag = i === 0 ? 0.04 : 0; // torch hand trails the sword hand slightly
+    const k = rollCurve(clamp(n - lag, 0, 1), rollArms);
+    a.upper.rotation.set(k[0], 0, a.s * k[1]);
+    a.lower.rotation.set(k[2], 0, 0);
+  });
+  f.head.rotation.set(headPitch, 0, 0.4 * across);
+  f.weapon.rotation.set(-0.87, 0, 0);
+
+  // Feet carry weight during the gather and from the plant onward.
+  const feet = Math.max(1 - segment(n, 0.12, 0.22), segment(n, 0.76, 0.84));
+  const crouch = 0.12 * segment(n, 0.76, 0.86) * (1 - segment(n, 0.88, 1));
+  plantFeet(f, feet, crouch);
+
+  // Hands meet the floor ahead of the shoulders and stay there while the body passes over.
+  const handW = segment(n, 0.23, 0.29) * (1 - segment(n, 0.5, 0.57));
+  if (n >= 0.25 && !diveRoll.planted) {
+    diveRoll.planted = true;
+    const forward = vec(0, 0, 1).applyQuaternion(f.rig.quaternion);
+    const right = vec(1, 0, 0).applyQuaternion(f.rig.quaternion);
+    f.arms.forEach((a, i) => {
+      const s = a.upper.getWorldPosition(vec());
+      diveRoll.hands[i]
+        .copy(s)
+        .addScaledVector(forward, 0.32)
+        .addScaledVector(right, a.s * -0.06);
+      diveRoll.hands[i].y = f.rig.position.y + 0.08;
+    });
+  }
+
+  // Fit the body to the floor: never through it, and in contact while it rolls.
+  f.rig.updateMatrixWorld(true);
+  const fit = segment(n, 0.27, 0.38) * (1 - segment(n, 0.72, 0.8));
+  const low = lowestClearance(f, { hand: handW, foot: feet });
+  f.body.position.y -= low < 0 ? low : low * fit;
+  if (feet > 0) plantFeet(f, feet, crouch);
+  if (handW > 0 && diveRoll.planted) {
+    // Hands push off and travel to the tucked carry pose, lifting clear of the floor.
+    const lift = segment(n, 0.37, 0.52);
+    f.rig.updateMatrixWorld(true);
+    f.arms.forEach((a, i) => {
+      const carry = a.hand.getWorldPosition(vec());
+      const target = diveRoll.hands[i].clone().lerp(carry, lift);
+      target.y = Math.max(target.y, f.rig.position.y + 0.08) + 0.12 * Math.sin(Math.PI * lift);
+      const before = [a.upper.quaternion.clone(), a.lower.quaternion.clone()];
+      // Elbows bend out and back while pushing, then out and forward once on the back.
+      handTo(f, i, target, vec(a.s * 0.9, -0.2, T.MathUtils.lerp(-0.5, 0.6, lift)));
+      a.upper.quaternion.slerpQuaternions(before[0], a.upper.quaternion.clone(), handW);
+      a.lower.quaternion.slerpQuaternions(before[1], a.lower.quaternion.clone(), handW);
+      f.rig.updateMatrixWorld(true);
+    });
+  }
+  // Carry the blade flat along the outside of the body while it is folded over,
+  // so it neither stabs the floor nor stands up out of the roll; lower it forward on the rise.
+  const stow = segment(n, 0.12, 0.24) * (1 - segment(n, 0.86, 0.98));
+  if (stow > 0) {
+    f.rig.updateMatrixWorld(true);
+    const side = f.arms[1].s;
+    const along = vec(side, -0.12, -0.3)
+      .lerp(vec(side * 0.55, -0.6, 0.55), segment(n, 0.7, 0.84))
+      .normalize();
+    const want = f.body
+      .getWorldQuaternion(new T.Quaternion())
+      .multiply(new T.Quaternion().setFromUnitVectors(vec(0, -1, 0), along));
+    const local = f.arms[1].hand
+      .getWorldQuaternion(new T.Quaternion())
+      .invert()
+      .multiply(want);
+    f.weapon.quaternion.slerp(local, stow);
+  }
+}

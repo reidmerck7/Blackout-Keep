@@ -167,19 +167,7 @@ function performancePose(dt) {
         );
     }
   }
-  if (roll && !acting) {
-    let n = 1 - roll / 0.59,
-      tuck = Math.sin(Math.PI * n);
-    f.head.rotation.x = 0.5 * tuck;
-    f.legs.forEach((l, i) => {
-      l.thigh.rotation.x = -(1.35 + i * 0.27) * tuck;
-      l.shin.rotation.x = (1.76 - i * 0.16) * tuck;
-    });
-    f.arms.forEach((a, i) => {
-      a.upper.rotation.x = -1.1 * tuck;
-      a.lower.rotation.x = -(1.21 + i * 0.25) * tuck;
-    });
-  }
+  if (roll && !acting) poseDiveRoll(f);
   const breath = 0.023 * Math.sin(clock * 1.35);
   if (!acting && !move) {
     const listen = segment(Math.sin(clock * 0.57), 0.3, 0.89);

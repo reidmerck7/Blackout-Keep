@@ -17,7 +17,10 @@ function update(dt) {
   walkSpeed = 0;
   if (roll > 0) {
     travelVelocity.set(0, 0, 0);
-    const distance = dt * (roll > 0.19 ? 5.9 : 2.35);
+    const progress = 1 - roll / ROLL_TIME;
+    // Face the destination during the gather instead of snapping on the first frame.
+    knight.rig.rotation.y = turn(rollStartYaw, rollAimYaw, segment(progress, 0, 0.1));
+    const distance = dt * rollTravelSpeed(progress);
     const before = player.clone();
     if (distance > 0 && rollDir.lengthSq() > 0) {
       const candidate = player.clone();
