@@ -15,9 +15,9 @@ function keysAt(f, frames) {
 }
 const quickCut = [
   [0, 0.05, -0.36, 0.24, -0.48],
-  [0.24, -0.51, -1.17, 0.91, -1.35],
-  [0.42, 0.68, -1.5, -0.41, -0.19],
-  [0.63, 0.81, -0.7, -0.52, -0.28],
+  [0.27, -0.42, -1.15, 0.82, -1.2],
+  [0.43, 0.48, -1.48, -0.36, -0.35],
+  [0.68, 0.63, -0.76, -0.48, -0.45],
   [1, 0.05, -0.34, 0.24, -0.49],
 ];
 const heavyCut = [
@@ -149,13 +149,13 @@ function performancePose(dt) {
       f.body.rotation.y = twist;
       arm.upper.rotation.set(raise, 0.18 * twist, out);
       arm.lower.rotation.x = elbow;
-      f.weapon.rotation.set(
-        -0.87 + 0.25 * Math.sin(n * Math.PI),
-        0,
-        0.2 * twist,
-      );
+      f.weapon.rotation.set(-0.87 + 0.22 * Math.sin(n * Math.PI), 0, 0.16 * twist);
       f.body.rotation.x +=
         0.18 * segment(n, 0.3, 0.48) * (1 - segment(n, 0.63, 1));
+      f.body.position.x += 0.035 * Math.sin(Math.PI * n);
+      f.head.rotation.y = -0.18 * twist;
+      f.legs[0].thigh.rotation.x -= 0.16 * Math.sin(Math.PI * n);
+      f.legs[1].thigh.rotation.x += 0.10 * Math.sin(Math.PI * n);
       if (attack.heavy)
         handTo(
           f,
@@ -204,14 +204,22 @@ function performancePose(dt) {
           move.wind + move.active + move.recover,
         );
     const wind = ease(n);
+    const action = segment(move.t, move.wind, move.wind + move.active * 0.35);
+    const follow = segment(move.t, move.wind + move.active * 0.35, move.wind + move.active + move.recover);
     iven.body.position.y -= 0.11 * wind * release;
     iven.head.rotation.x += 0.13 * wind * release;
     if (move.type === "sweep" || move.type === "hook") {
-      let arc =
-        move.type === "sweep" ? Math.cos(TAU * p) : Math.cos(Math.PI * p);
-      iven.body.rotation.y = wind * 0.65 * arc * release;
-      iven.arms[1].upper.rotation.y = 0.68 * arc * release;
+      const arc = (0.62 * wind - 1.25 * action) * (1 - follow);
+      iven.body.rotation.y = arc;
+      iven.body.rotation.z = -0.08 * wind + 0.12 * action * (1 - follow);
+      iven.head.rotation.y = -0.28 * arc;
+      iven.arms[1].upper.rotation.y = 0.8 * arc;
+      iven.arms[1].upper.rotation.x = -0.4 - 0.35 * wind + 0.22 * action;
+      iven.arms[1].upper.rotation.z = 0.2 + 0.65 * wind * release;
+      iven.arms[1].lower.rotation.x = -0.5 - 0.5 * wind + 0.42 * action;
       iven.arms[0].upper.rotation.z -= 0.45 * wind * release;
+      iven.legs[0].thigh.rotation.x = -0.12 * wind + 0.2 * action * (1 - follow);
+      iven.legs[1].thigh.rotation.x = 0.1 * wind - 0.12 * action * (1 - follow);
     }
     if (move.type === "cast") {
       iven.body.rotation.x += 0.32 * Math.sin(Math.PI * p);

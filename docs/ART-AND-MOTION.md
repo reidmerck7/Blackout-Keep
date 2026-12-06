@@ -25,3 +25,7 @@ The revised forward walk uses a derived stride from CMU 07_01. To resample it, o
 ## Next review
 
 Approve the forward walk and stop in profile first. Follow with a turn in place and a guarded backward step. Give each of Iven’s moves its own filmed or keyed performance, beginning with his seated rise and one chain sweep. Watch the sweep with sound muted once to see whether its timing is readable from his body alone.
+
+## Later encounters
+
+Iven remains the tutorial boss. Later bosses can tower over the player, with large silhouettes, legible windups and readable recovery windows inspired by the scale of Elden Ring encounters. The dungeon and its inhabitants have had 112 years to change, giving the setting room for strange, transformed architecture and creatures. Preserve room for the camera and the player's movement around large enemies.

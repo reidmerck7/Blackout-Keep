@@ -161,28 +161,10 @@ function filmCamera() {
     aim = vec(-0.45, 1.05, -4.55);
     lens = 47;
   } else if (k === "rope") {
-    if (t < 3.3) {
-      pos = vec(-0.88, 1.54, -4.47);
-      aim = vec(-1.96, 1.56, -6.08);
-      pos.x -= 0.12 * segment(t, 0, 3.3);
-      lens = 39;
-    } else if (t < 6.62) {
-      pos = vec(3.72, 1.28, -3.9);
-      aim = vec(-0.32, 1.19, -5.03);
-      pos.x -= 0.27 * segment(t, 3.3, 6.62);
-      lens = 46;
-    } else if (t < 8.07) {
-      const grip = knight.arms[1].hand.getWorldPosition(vec());
-      pos = grip.clone().add(vec(0.97, 0.68, -0.85));
-      aim = grip;
-      lens = 43;
-    } else {
-      aim = iven.head.localToWorld(vec(0, 0.204, 0.05));
-      pos = aim
-        .clone()
-        .add(vec(0.18 + 0.055 * segment(t, 8.07, 12.2), 0.14, 0.64));
-      lens = 46;
-    }
+    // A wide chapel view keeps both silhouettes visible during the rise and confrontation.
+    pos = vec(0.15, 2.35, -1.9);
+    aim = vec(-0.45, 1.08, -5.0);
+    lens = 50;
   } else if (k === "fall") {
     const a = knight.rig.rotation.y + 0.98;
     pos = player

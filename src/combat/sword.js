@@ -15,7 +15,7 @@ function swing(heavy) {
   let cost = heavy ? 29 : 15;
   if (stamina < cost) return;
   stamina -= cost;
-  attack = { time: 0, duration: heavy ? 0.85 : 0.46, heavy, hit: false };
+  attack = { time: 0, duration: heavy ? 1.02 : 0.64, heavy, hit: false };
   combo++;
   if (locked && phase === "duel")
     knight.rig.rotation.y = direction(player, keeper);
@@ -49,7 +49,7 @@ function resolveHit() {
   }
 }
 function injure(amount) {
-  if (hurt > 0 || (roll > 0.12 && roll < 0.56)) return;
+  if (hurt > 0 || roll > 0) return;
   hp = Math.max(0, hp - amount);
   hurt = 0.48;
   sound(132, 0.22, "sawtooth", 0.11, 38);

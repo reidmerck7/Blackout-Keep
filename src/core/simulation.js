@@ -11,12 +11,16 @@ function update(dt) {
   }
   walkSpeed = 0;
   if (roll > 0) {
-    roll = Math.max(0, roll - dt);
     travelVelocity.set(0, 0, 0);
-    blockMove(
-      player,
-      rollDir.clone().multiplyScalar(dt * (roll > 0.19 ? 5.9 : 2.35)),
-    );
+    const distance = dt * (roll > 0.19 ? 5.9 : 2.35);
+    const before = player.clone();
+    if (rollDir.lengthSq() > 0) {
+      const candidate = player.clone();
+      blockMove(candidate, rollDir.clone().multiplyScalar(distance));
+      const forward = candidate.clone().sub(before).dot(rollDir);
+      if (forward < distance * 0.35) rollDir.set(0, 0, 0);
+      else player.copy(candidate);
+    }
   } else {
     const wish = movement().multiplyScalar(
       attack ? 0.74 : phase === "duel" ? 2.04 : 1.54,
@@ -60,6 +64,7 @@ function update(dt) {
   } else if (!roll)
     stamina = Math.min(100, stamina + (phase === "duel" ? 17 : 30) * dt);
   keeperAI(dt);
+  if (roll > 0) roll = Math.max(0, roll - dt);
   if (!specialHint && player.z < 7 && phase === "walk") {
     specialHint = true;
   }
