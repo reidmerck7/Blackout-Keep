@@ -21,6 +21,7 @@ function startFilm(kind) {
     officerGait.phase = 0;
   }
   film.kind = kind;
+  film.cameraReady = false;
   film.time = 0;
   film.cues.clear();
   film.p = player.clone();
@@ -149,6 +150,45 @@ function finishFilm() {
     event("bench ending");
   }
 }
+// Score candidate shots by subject separation, distance and clear sight lines.
+function confrontationCamera(dt) {
+  const people = [player.clone().add(vec(0, 1.1, 0)), keeper.clone().add(vec(0, 1.1, 0))];
+  const points = film.time < 10.5 ? [...people, vec(ropeX, 1.13, ropeZ)] : people;
+  const centre = points.reduce((sum, p) => sum.add(p), vec()).multiplyScalar(1 / points.length);
+  let best = null, bestScore = -Infinity;
+  for (let i = 0; i < 16; i++) {
+    const angle = i * Math.PI / 8;
+    const eye = vec(clamp(centre.x + Math.cos(angle) * 4.8, -5.05, 5.05), 2.15,
+      clamp(centre.z + Math.sin(angle) * 4.8, -8.8, 16.8));
+    const forward = centre.clone().sub(eye); forward.y = 0; forward.normalize();
+    const right = vec(forward.z, 0, -forward.x);
+    const screenX = points.map(p => p.clone().sub(eye).dot(right));
+    let separation = Math.abs(screenX[0] - screenX[1]);
+    let score = Math.min(separation, 2.1) * 3;
+    if (points.length === 3) score += Math.min(Math.abs(screenX[2] - screenX[1]), 1) * 0.7;
+    score -= Math.abs(eye.clone().sub(centre).length() - 5) * 0.5;
+    for (const [ox, oz, radius] of obstacles) {
+      for (const target of points) {
+        const dx = target.x - eye.x, dz = target.z - eye.z;
+        const length = dx * dx + dz * dz;
+        const u = clamp(((ox - eye.x) * dx + (oz - eye.z) * dz) / Math.max(length, 0.001), 0, 1);
+        if (u > 0.05 && u < 0.96 && Math.hypot(eye.x + dx * u - ox, eye.z + dz * u - oz) < radius + 0.15) score -= 5;
+      }
+    }
+    if (film.cameraReady) score -= eye.distanceTo(camera.position) * 0.8;
+    if (score > bestScore) { bestScore = score; best = eye; }
+  }
+  if (!film.cameraReady) {
+    camera.position.copy(best);
+    film.cameraAim = centre.clone();
+    film.cameraReady = true;
+  } else {
+    camera.position.lerp(best, 1 - Math.exp(-dt * 1.8));
+    film.cameraAim.lerp(centre, 1 - Math.exp(-dt * 2.5));
+  }
+  camera.lookAt(film.cameraAim);
+  setLens(52);
+}
 // Compose in world space so the source of a sound and the listener fit in one geography.
 function filmCamera() {
   const t = film.time,
@@ -161,10 +201,9 @@ function filmCamera() {
     aim = vec(-0.45, 1.05, -4.55);
     lens = 47;
   } else if (k === "rope") {
-    // A wide chapel view keeps both silhouettes visible during the rise and confrontation.
-    pos = vec(0.15, 2.35, -1.9);
-    aim = vec(-0.45, 1.08, -5.0);
-    lens = 50;
+    confrontationCamera(Math.min(0.09, Math.max(0.001, (performance.now() - (film.cameraTime || performance.now())) / 1000)));
+    film.cameraTime = performance.now();
+    return;
   } else if (k === "fall") {
     const a = knight.rig.rotation.y + 0.98;
     pos = player

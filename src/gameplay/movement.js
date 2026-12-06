@@ -19,6 +19,7 @@ function dodge() {
   }
   rollStartYaw = knight.rig.rotation.y;
   rollAimYaw = Math.atan2(rollDir.x, rollDir.z);
+  knight.rig.rotation.y = rollAimYaw;
   rollCount++;
   sound(95, 0.18, "triangle", 0.09, 36);
 }

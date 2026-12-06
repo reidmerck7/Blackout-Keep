@@ -44,7 +44,7 @@ function pose(dt) {
     const axis = vec(local.z, 0, -local.x);
     if (axis.lengthSq() < 0.01) axis.set(1, 0, 0);
     axis.normalize();
-    const q = new T.Quaternion().setFromAxisAngle(axis, 2 * Math.PI * segment(f, 0.2, 0.9));
+    const q = new T.Quaternion().setFromAxisAngle(axis, 2 * Math.PI * segment(f, 0.1, 0.9));
     knight.body.quaternion.copy(q);
     const pivot = vec(0, 0.65, 0);
     knight.body.position.copy(pivot).sub(pivot.clone().applyQuaternion(q));
