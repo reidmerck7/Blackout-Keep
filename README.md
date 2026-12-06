@@ -26,6 +26,8 @@ Approach the hanging loop near the chapel bench and press E. Listen for the leng
 
 ## Edit and run
 
+Increment the visible build version on the title screen for each published update; update `src/ui/shell.html` and regenerate `index.html` with `python3 build.py` when changing it.
+
 From this folder, run `python3 -m http.server 8000` and open `http://localhost:8000`. Edit a source file and refresh Chrome. No JavaScript package installation is required. After adding a script to the load order, changing the asset catalog, or editing the HTML shell, run `python3 build.py` to regenerate the local entry. This command also writes the complete offline game one folder above this project.
 
 | To change | Start here |

@@ -1,8 +1,13 @@
 function update(dt) {
+  let sprinting = false;
   elapsed += dt;
   hurt = Math.max(0, hurt - dt);
   bossHurt = Math.max(0, bossHurt - dt);
   ropeWait = Math.max(0, ropeWait - dt);
+  if (dodgeBuffer > 0) {
+    dodgeBuffer = Math.max(0, dodgeBuffer - dt);
+    if (!attack || attack.time >= attack.duration * 0.5) dodge();
+  }
   if (keys.has("ArrowLeft")) cameraYaw += dt * 1.85;
   if (keys.has("ArrowRight")) cameraYaw -= dt * 1.85;
   if (locked && phase === "duel") {
@@ -22,9 +27,10 @@ function update(dt) {
       else player.copy(candidate);
     }
   } else {
-    const wish = movement().multiplyScalar(
-      attack ? 0.74 : phase === "duel" ? 2.04 : 1.54,
-    );
+    const input = movement();
+    sprinting = !attack && input.lengthSq() > 0 && stamina > 1 && (keys.has("ShiftLeft") || keys.has("ShiftRight"));
+    const wish = input.multiplyScalar(attack ? 0.74 : sprinting ? 2.85 : phase === "duel" ? 2.15 : 1.75);
+    if (sprinting) stamina = Math.max(0, stamina - 10 * dt);
     const change = wish.clone().sub(travelVelocity);
     travelVelocity.add(
       change.clampLength(0, dt * (wish.lengthSq() > 0 ? 8.4 : 10.3)),
@@ -66,7 +72,7 @@ function update(dt) {
       queuedAttack = false;
       if (chain) swing(false, true);
     }
-  } else if (!roll)
+  } else if (!roll && !sprinting)
     stamina = Math.min(100, stamina + (phase === "duel" ? 17 : 30) * dt);
   keeperAI(dt);
   if (roll > 0) roll = Math.max(0, roll - dt);

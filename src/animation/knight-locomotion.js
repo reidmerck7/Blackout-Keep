@@ -62,10 +62,12 @@ function poseOfficerFeet(dt, enabled) {
   knight.arms[0].lower.rotation.x -= 0.18 * check;
   if (!attack) {
     knight.arms[1].upper.rotation.x =
-      -0.19 + 0.49 * channels[9] * w + 0.032 * air * idle;
+      -0.19 + 0.68 * channels[9] * w + 0.032 * air * idle;
+    knight.arms[1].upper.rotation.z += 0.09 * Math.sin(s.phase * TAU) * w;
     knight.arms[1].lower.rotation.x =
       -0.22 + 0.025 * Math.sin(clock * 1.5 - 0.4);
-    knight.arms[0].upper.rotation.x += 0.12 * channels[5] * w + 0.018 * air;
+    knight.arms[0].upper.rotation.x += 0.22 * channels[5] * w + 0.018 * air;
+    knight.arms[0].upper.rotation.z -= 0.045 * Math.sin(s.phase * TAU) * w;
   }
   const orient = rig.quaternion.clone(),
     forward = vec(0, 0, 1).applyQuaternion(orient);

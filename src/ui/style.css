@@ -67,6 +67,12 @@ canvas {
   margin: 18px 0 28px;
   text-shadow: 0 3px 25px #000;
 }
+.build-version {
+  color: #d9bd91;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  margin: -12px 0 20px;
+}
 .rule {
   width: 42px;
   height: 1px;

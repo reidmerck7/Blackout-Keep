@@ -9,7 +9,18 @@ function movement() {
   ).normalize();
 }
 function dodge() {
-  if (mode !== "play" || roll || attack || stamina < 22 || hurt > 0.25) return;
+  if (mode !== "play" || roll || hurt > 0.25) return;
+  if (stamina < 22) {
+    dodgeBuffer = 0;
+    announce("Not enough stamina to dodge", 1.3);
+    return;
+  }
+  if (attack && attack.time < attack.duration * 0.5) {
+    dodgeBuffer = 0.3;
+    return;
+  }
+  if (attack) { attack = null; queuedAttack = false; }
+  dodgeBuffer = 0;
   roll = 0.59;
   stamina -= 22;
   rollDir = movement();

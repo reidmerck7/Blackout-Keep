@@ -8,6 +8,7 @@ function reset(near = false) {
   planted = locked = broken = heldRope = specialHint = false;
   hurt = bossHurt = combo = moveIndex = 0;
   queuedAttack = false;
+  dodgeBuffer = 0;
   ropeWait = 0;
   travelVelocity.set(0, 0, 0);
   cameraRailY = null;
@@ -36,7 +37,7 @@ function begin() {
   reset();
   mode = "play";
   capture();
-  announce("WASD to walk · Mouse to look · E at the bell rope", 6);
+  announce("WASD to walk · Shift to sprint · E at the bell rope", 6);
 }
 el("begin").onclick = begin;
 el("musicVolume").oninput = (e) => (music.gain = Number(e.target.value));
