@@ -9,28 +9,10 @@
 const CLAPPER = { eye: 0.3, flight: -1.06, tip: -1.28, k: IVEN_SIZE, chain: 3.6 * IVEN_SIZE, links: 46 };
 const clapper = group(scene);
 clapper.scale.setScalar(CLAPPER.k);
-(() => {
-  const m = typeof oxide !== "undefined" ? oxide : iron;
-  tor(clapper, m, 0, CLAPPER.eye, 0, 0.055, 0.017).rotation.y = Math.PI / 2;
-  cyl(clapper, m, 0, CLAPPER.eye - 0.08, 0, 0.034, 0.03, 0.07);
-  cyl(clapper, iron, 0, -0.45, 0, 0.026, 0.034, 1.12, 12);
-  cyl(clapper, m, 0, -0.95, 0, 0.034, 0.06, 0.12, 14);
-  profile(clapper, iron, 0, CLAPPER.flight, 0, [
-    [0.001, 0.15],
-    [0.06, 0.13],
-    [0.115, 0.05],
-    [0.125, -0.03],
-    [0.1, -0.11],
-    [0.05, -0.15],
-    [0.001, -0.155],
-  ], 20);
-  bake(clapper);
-})();
-// The modelled clapper replaces the placeholder once it loads.
+// The modelled clapper (no stand-in: nothing shows until it loads).
 new GLTFLoader(loadManager).load(
   (window.EMBED || {})["clapper.glb"] || window.assetPaths["clapper.glb"],
   (gltf) => {
-    clapper.children.forEach((o) => (o.visible = false));
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
       o.castShadow = o.receiveShadow = true;
@@ -42,6 +24,7 @@ new GLTFLoader(loadManager).load(
       if (typeof glintWear === "function") glintWear(m);
     });
     clapper.add(gltf.scene);
+    modelReady("clapper");
   },
   undefined,
   (e) => console.error("clapper.glb failed to load", e),

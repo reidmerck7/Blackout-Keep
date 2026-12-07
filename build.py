@@ -40,7 +40,7 @@ def build():
     document = document.replace(f'<link rel="stylesheet" href="{STYLE}">', f'<style>{read(STYLE)}</style>')
     if f'href="{STYLE}"' in document:
         raise ValueError('The offline build still references the external stylesheet')
-    notices = '\n'.join(read(path) for path in ['CREDITS.txt', 'licenses/THREE-LICENSE.txt', 'licenses/HEAD-LICENSE.txt'])
+    notices = '\n'.join(read(path) for path in ['CREDITS.txt', 'licenses/THREE-LICENSE.txt'])
     document = document.replace('</html>', f'<!--\n{notices}\n-->\n</html>')
     (ROOT.parent / 'Blackout-Keep-Motion.html').write_text(document, encoding='utf-8')
 

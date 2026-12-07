@@ -56,6 +56,7 @@ function equipIven(f, gltf) {
   f.hoop = group(ctrl.upperChest, 0.26 - uc.x, 1.77 - uc.y, -0.04 - uc.z);
   f.ivenModel = skin;
   if (typeof ivenModelReady === "function") ivenModelReady(f);
+  modelReady("iven");
 }
 
 // Coat springs: the skirt swings behind a stride and settles when he stops (springChains, in

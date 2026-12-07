@@ -2,6 +2,24 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.14.1 · Dec 7, 2026 (review branch review/remove-old-models-0141, on main 0.14.0)
+Old models removed (Reid: the old knight sometimes showed while loading in).
+- Cause: "Enter the keep" was enabled when the loading manager reported done, which can come before the glb
+  models are parsed and attached, so the old procedural knight (scanned armor + helm) stood in until the Rodin
+  officer arrived. Now the button also waits for the officer, Iven, the clapper and the shield to be in place
+  (modelReady in renderer-materials.js), and the characters' pre-model joint frames (figure-rig.js) have no
+  meshes and stay hidden until bindRiggedModel shows the real model. No stand-in is ever on screen.
+- Deleted: the old knight and keeper figures (procedural body, scanned armor/helm and Iven's head scan in
+  assets/characters/rig-meshes.js, knight-skin.js, iven-costume-and-set.js), their textures (armor-*, helm-*,
+  iven-face, iven-normal, keeper-aged, keeper-cloth), the procedural sword, the stand-in clapper and shield disc,
+  the procedural benches (the modelled pews replaced them; the side pews still block movement), the Hunyuan
+  officer/Iven raw models and their old Blender scripts, production/weapons/officer_sword.py, production/weather.py
+  and licenses/HEAD-LICENSE.txt (the head scan is no longer shipped). CREDITS updated (Rodin, no Mint/scan).
+  About 16 MB less in the repo, 1.4 MB less script at load.
+- Kept: keeper-rough.jpg (worn metal on the listening horn and hand bell, now defined in flood-marks-and-pipe.js),
+  the concept turnarounds and the Rodin pipeline scripts.
+- The shield glb now loads with the game instead of on first mount. tools/review/shield_check.py waits for one
+  child (no disc). check_roll and check_transitions numbers unchanged from main.
 ## 0.14.0 · Dec 7, 2026 (review branch review/shield-0140, on strafe 0.13.4)
 The shield (Reid: Elden Ring hand slots, torch or shield in the left hand; a realistic full-body brace).
 - Hand slots: F plants / takes the torch as before. With the torch on the ground, X takes the shield off his

@@ -198,26 +198,10 @@ curveRod(
   0.045,
 );
 tor(ropeInner, brass, ropeX, 0.99, ropeZ, 0.13, 0.036);
-// Kept in their own group (not merged by bake) so the modelled pews can replace them.
-const benchGroup = group(root);
-function bench(x, z) {
-  box(benchGroup, wood, x, 0.51, z, 2.3, 0.14, 0.61);
-  box(benchGroup, wood, x, 0.97, z - 0.26, 2.25, 0.34, 0.11);
-  for (const s of [-1, 1]) {
-    box(benchGroup, iron, x + s * 0.85, 0.25, z, 0.12, 0.5, 0.43);
-    rod(
-      benchGroup,
-      iron,
-      [x + s * 0.85, 0.4, z - 0.24],
-      [x + s * 0.85, 1.14, z - 0.24],
-      0.045,
-    );
-  }
-}
-bench(-1.75, -6.25);
+// The pews are modelled (chapel.glb, production/environments/chapel/chapel_props.py); the side pews
+// still block movement.
 for (let s of [-1, 1])
   for (let z of [2, 5]) {
-    bench(s * 3.9, z);
     obstacles.push([s * 3.9, z, 0.87]);
   }
 for (let h of [0.62, 1.07]) {

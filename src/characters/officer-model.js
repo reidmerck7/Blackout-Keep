@@ -111,11 +111,12 @@ function bindRiggedModel(f, gltf, joints, label) {
     b.quaternion.copy(rest[name].q);
     b.scale.set(1, 1, 1);
   }
-  // Hide the old procedural body and show the new mesh.
+  // Retire the stand-in joint frame (figure-rig.js) and show the rig, now with the real model.
   f.rig.children.forEach((o) => {
     if (o !== ctrl.body) o.visible = false;
   });
   f.body.visible = false;
+  f.rig.visible = true;
   skin.frustumCulled = false;
   skin.castShadow = skin.receiveShadow = true;
   skin.bindMode = "attached";
@@ -260,7 +261,6 @@ function springChains(f, chains, dt) {
 // The arming sword sits edge-down in the fist; `weapon.rotation.x` stays the pitch control
 // the action code already uses.
 function equipOfficerSword(f, gltf) {
-  f.weapon.children.forEach((o) => (o.visible = false));
   const turn = new T.Group();
   turn.rotation.y = Math.PI / 2;
   turn.add(gltf.scene);
@@ -277,6 +277,7 @@ function officerAssetReady(name, gltf) {
   if (!officerAssets.body || !officerAssets.sword || knight.officerModel) return;
   equipOfficer(knight, officerAssets.body.value);
   equipOfficerSword(knight, officerAssets.sword.value);
+  modelReady("officer");
 }
 for (const [name, file] of [["body", "officer.glb"], ["sword", "officer-sword.glb"]])
   new GLTFLoader(loadManager).load(
