@@ -254,7 +254,26 @@ function officerTorchAct(f) {
       f.rig.updateMatrixWorld(true);
     });
   }
-  f.rig.updateMatrixWorld(true);
+  // Two-handed ready: the sword hand comes in front of the belt so the free hand can reach the
+  // pommel without passing through the body.
+  if (grip > 0) {
+    const sw = f.arms[1];
+    f.rig.updateMatrixWorld(true);
+    const at = sw.hand.getWorldPosition(new T.Vector3()),
+      guard = f.rig.localToWorld(new T.Vector3(sw.s * 0.1, 0.98 - TORCH_PLANT.drop * down, 0.34));
+    handTo(f, 1, at.lerp(guard, grip), new T.Vector3(sw.s * 0.9, -0.5, -0.4));
+    f.rig.updateMatrixWorld(true);
+    // Blade low and forward, point toward the floor a couple of metres out.
+    const tip = f.weapon.localToWorld(new T.Vector3(0, -0.84, 0)),
+      hilt = f.weapon.getWorldPosition(new T.Vector3()),
+      now = tip.sub(hilt).normalize(),
+      want = f.rig.localToWorld(new T.Vector3(-sw.s * 0.12, 0.62, 1)).sub(f.rig.getWorldPosition(new T.Vector3()));
+    want.y -= 0.62 + 0.5; want.normalize();
+    const turnQ = new T.Quaternion().setFromUnitVectors(now, want.lerp(now, 1 - grip).normalize());
+    const wq = turnQ.multiply(sw.hand.getWorldQuaternion(new T.Quaternion()));
+    sw.hand.quaternion.copy(sw.lower.getWorldQuaternion(new T.Quaternion()).invert().multiply(wq));
+    f.rig.updateMatrixWorld(true);
+  }
   const base = free.hand.getWorldPosition(new T.Vector3()),
     pommel = f.weapon.localToWorld(new T.Vector3(0, 0.16, 0)),
     stone = plant.clone().add(new T.Vector3(0, TORCH_PLANT.grip, 0)),
@@ -272,7 +291,7 @@ function officerTorchAct(f) {
 // each foot stays where it was put until the body has moved off it, then steps (one foot at a time,
 // lifted) to where it will be needed, so he shuffles sideways and gives ground backwards like a
 // fencer instead of running a forward cycle turned sideways. Blended in by A.strafe.
-const STRAFE = { width: 0.15, reach: 0.17, time: 0.23, lift: 0.07, lead: 0.14, crouch: 0.045 };
+const STRAFE = { width: 0.15, reach: 0.17, time: 0.23, lift: 0.07, lead: 0.14, crouch: 0.045, gallop: 0.2, gap: 0.2, hop: 0.035 };
 function officerStrafe(f, A, dt, delta) {
   const S = A.strafe || 0;
   if (S < 0.01) {
@@ -294,30 +313,52 @@ function officerStrafe(f, A, dt, delta) {
     A.stepper = f.legs.map((l, i) => ({ at: l.ankle.getWorldPosition(new T.Vector3()).setY(home[i].y), step: null }));
   }
   const F = A.stepper;
-  if (!F.some((k) => k.step)) {
-    // The foot furthest from where it belongs steps; the very first step is the foot on the side
-    // he's moving toward, so he opens his stance instead of crossing. At speed the trailing foot
-    // then crosses over, as a quick sideways run does.
-    const side = vel.clone().applyQuaternion(rq.clone().invert()).x,
-      errs = F.map((k, i) => Math.hypot(k.at.x - home[i].x, k.at.z - home[i].z));
-    let pick = errs[0] > errs[1] ? 0 : 1;
-    if (F.first === undefined && Math.abs(side) > 0.3) pick = f.legs.findIndex((l) => Math.sign(l.s) === Math.sign(side));
-    if (errs[pick] > STRAFE.reach || errs[1 - pick] > STRAFE.reach) {
-      F[pick].step = { from: F[pick].at.clone(), t: 0 };
-      F.first = false;
+  const local = vel.clone().applyQuaternion(rq.clone().invert()),
+    side = local.x,
+    gallop = Math.abs(side) > 0.3 && Math.abs(side) > Math.abs(local.z) * 0.8;
+  if (gallop) {
+    // Sideways: a gallop (chasse). The lead foot reaches out, the trailing foot closes up behind it
+    // while the lead is still landing, so there's a short skip with both feet off the floor, and the
+    // feet never cross. Each lands a little ahead of where the body will be.
+    const L = f.legs.findIndex((l) => Math.sign(l.s) === Math.sign(side)),
+      Tr = 1 - L,
+      dir = new T.Vector3(Math.sign(side), 0, 0).applyQuaternion(rq),
+      ahead = Math.abs(side) * STRAFE.gallop * 0.9;
+    const lead = F[L],
+      trail = F[Tr];
+    const leadErr = Math.hypot(lead.at.x - home[L].x, lead.at.z - home[L].z);
+    if (!lead.step && !trail.step && (F.next !== Tr || F.lastSide !== Math.sign(side)) && leadErr > STRAFE.reach * 0.6) {
+      lead.step = { from: lead.at.clone(), t: 0, land: home[L].clone().addScaledVector(dir, ahead), time: STRAFE.gallop };
+      F.next = Tr;
     }
+    if (lead.step && !trail.step && F.next === Tr && lead.step.t > 0.45) {
+      const land = home[Tr].clone().addScaledVector(dir, ahead * 0.9),
+        gap = land.clone().sub(lead.step.land).dot(dir);
+      if (gap > -STRAFE.gap) land.addScaledVector(dir, -STRAFE.gap - gap);
+      trail.step = { from: trail.at.clone(), t: 0, land, time: STRAFE.gallop };
+      F.next = L;
+    }
+    F.lastSide = Math.sign(side);
+  } else if (!F.some((k) => k.step)) {
+    F.next = undefined;
+    // Back or forward: the foot furthest from where it belongs steps, one at a time.
+    const errs = F.map((k, i) => Math.hypot(k.at.x - home[i].x, k.at.z - home[i].z));
+    const pick = errs[0] > errs[1] ? 0 : 1;
+    if (errs[pick] > STRAFE.reach || errs[1 - pick] > STRAFE.reach) F[pick].step = { from: F[pick].at.clone(), t: 0 };
   }
   // Crouch into a fighting stance, bobbing a little with each step.
   const stepping = F.reduce((m, k) => Math.max(m, k.step ? Math.sin(Math.PI * Math.min(1, k.step.t)) : 0), 0);
-  f.body.position.y -= S * (STRAFE.crouch - 0.012 * stepping);
+  // Both feet up at once in a gallop: a small skip.
+  const flight = F.every((k) => k.step) ? Math.min(...F.map((k) => Math.sin(Math.PI * Math.min(1, k.step.t)))) : 0;
+  f.body.position.y -= S * (STRAFE.crouch - 0.012 * stepping - STRAFE.hop * flight);
   f.rig.updateMatrixWorld(true);
   f.legs.forEach((l, i) => {
     const k = F[i];
     let target = k.at.clone();
     if (k.step) {
-      k.step.t += dt / STRAFE.time;
+      k.step.t += dt / (k.step.time || STRAFE.time);
       const u = ease(Math.min(1, k.step.t));
-      const land = home[i];
+      const land = k.step.land || home[i];
       target = k.step.from.clone().lerp(land, u);
       target.y += STRAFE.lift * Math.sin(Math.PI * Math.min(1, k.step.t));
       if (k.step.t >= 1) {

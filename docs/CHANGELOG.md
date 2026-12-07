@@ -2,6 +2,13 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.11.1 · Dec 7, 2026 (review branch)
+From Reid's notes on 0.11.0:
+- Sidesteps are a gallop (chasse) now: the lead foot reaches out, the trailing foot closes up behind it
+  with a short skip, and the legs never cross. Backsteps are unchanged.
+- With the torch planted, the free hand no longer reaches through the body for the pommel: he holds the
+  sword two-handed in front of the belt, blade low and forward.
+
 ## 0.11.0 · Dec 7, 2026 (review branch)
 From Reid's notes on 0.10.0 (foot slide, choppy sprint, the hand contorting in attacks, swings without the body):
 - Sprint: the run clip's loop seam snapped the right shin 54 degrees once per stride (also on 0.9.0). The
