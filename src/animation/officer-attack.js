@@ -59,11 +59,17 @@ function moveFoot(a, M, side, t) {
   return { x, z, lift };
 }
 // Split the hand's rotation into twist about the forearm and the rest (the bend), and share the
-// twist the way an arm does: most of it is the forearm turning (pronation, up to ~105 degrees either
-// way), the wrist itself only twists a little. The twist is kept continuous from frame to frame
-// (taken the short way it can flip sign near a half turn, which spun the hand round); whatever is
-// beyond the arm's range is left out, so the blade rolls a little less than authored.
-const ARM_TWIST = { wrist: 0.3, forearm: 1.85 };
+// twist the way an arm does: most of it is the forearm turning, the wrist itself only twists a little.
+// Real ranges from neutral (thumb forward with the arm hanging; the rig's rest pose): pronation and
+// supination ~90 degrees each, so forearm 75 + wrist 15 (it was 106 + 17, and Reid saw the hand turned an
+// impossible way on cut2). The twist is kept continuous from frame to frame (taken the short way it can flip
+// sign near a half turn, which spun the hand round); whatever is beyond the arm's range is left out, so the
+// blade rolls a little less than authored.
+const ARM_TWIST = { wrist: 0.26, forearm: 1.31 };
+// Wrist bend limits in the hand's frame (radians; the bone's +Y runs up the arm, the thumb is on +Z, the palm
+// on +X): about Z, flexion (+, fingers toward the palm) 75 deg / extension 65 deg; about X, ulnar deviation
+// (+, away from the thumb) 35 deg / radial 22 deg. The bend is pulled back onto that ellipse.
+const WRIST_RANGE = { flex: 1.31, ext: 1.13, ulnar: 0.61, radial: 0.38 };
 // The hand's twist about the forearm, continuous with state.twist (without changing it).
 function twistOf(arm, state) {
   const q = arm.hand.quaternion;
@@ -81,13 +87,26 @@ function shareForearmTwist(arm, state) {
   arm.lower.quaternion.multiply(new T.Quaternion().setFromAxisAngle(Y, fore));
   arm.hand.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(Y, -fore));
   if (Math.abs(lost) > 1e-4) arm.hand.quaternion.multiply(new T.Quaternion().setFromAxisAngle(Y, -lost));
-  // The bend itself stops at about 70 degrees.
-  const h = arm.hand.quaternion,
-    tw = new T.Quaternion(0, h.y, 0, h.w).normalize(),
+  clampWristBend(arm.hand.quaternion);
+}
+// Pull the wrist's bend (the swing part, about X and Z) back inside WRIST_RANGE, keeping its direction.
+function clampWristBend(h) {
+  const tw = new T.Quaternion(0, h.y, 0, h.w).normalize(),
     swing = h.clone().multiply(tw.clone().invert());
   if (swing.w < 0) swing.set(-swing.x, -swing.y, -swing.z, -swing.w);
-  const ang = 2 * Math.acos(clamp(Math.abs(swing.w), 0, 1));
-  if (ang > 1.22) h.copy(new T.Quaternion().slerp(swing, 1.22 / ang).multiply(tw));
+  const ang = 2 * Math.acos(clamp(swing.w, 0, 1));
+  if (ang < 1e-4) return;
+  const sn = Math.sin(ang / 2),
+    rx = (swing.x / sn) * ang,
+    rz = (swing.z / sn) * ang;
+  const ax = rx >= 0 ? WRIST_RANGE.ulnar : WRIST_RANGE.radial,
+    az = rz >= 0 ? WRIST_RANGE.flex : WRIST_RANGE.ext,
+    e = Math.hypot(rx / ax, rz / az);
+  if (e <= 1) return;
+  const k = 1 / e,
+    v = new T.Vector3(rx * k, 0, rz * k),
+    a2 = v.length();
+  h.copy(new T.Quaternion().setFromAxisAngle(v.normalize(), a2).multiply(tw));
 }
 const COMMIT = { hipLead: 0.07, chestLead: 0.022, turn: 1.25, load: 0.04, shift: 0.85, lean: 0.2, over: 0.18 };
 // The body's share of a swing, at move time t. Returns extra yaw / pitch / roll for the chest
@@ -241,7 +260,37 @@ function officerAttackPose(f, dt) {
     pole = new T.Vector3(...moveAt(M.elbow, t))
       .applyQuaternion(rigQuat)
       .applyQuaternion(arm.upper.parent.getWorldQuaternion(new T.Quaternion()).invert());
-  limb(arm.upper, arm.lower, arm.hand.position, target, pole);
+  // Elbow swivel for the wrist: the authored pole is a start; the elbow turns about the shoulder-hand line
+  // (which keeps the hand where it is) to whichever angle lets the wrist point the blade inside its real
+  // range (WRIST_RANGE). Without it the wrist was asked for ~100 degrees of radial deviation in some frames.
+  // The swivel is smoothed from frame to frame so the elbow doesn't jump between solutions.
+  const bWant = new T.Vector3(...moveAt(M.blade, t)).normalize().applyAxisAngle(ATTACK_UP, C.carry + D.yaw).applyQuaternion(f.rig.getWorldQuaternion(new T.Quaternion())),
+    gripQ = new T.Quaternion().setFromEuler(f.weapon.rotation),
+    axis = arm.upper.parent.worldToLocal(target.clone()).sub(arm.upper.position).normalize();
+  const tryPole = (phi) => {
+    limb(arm.upper, arm.lower, arm.hand.position, target, pole.clone().applyAxisAngle(axis, phi));
+    arm.upper.updateMatrixWorld(true);
+    const lq = arm.lower.getWorldQuaternion(new T.Quaternion()),
+      rb = new T.Vector3(0, -1, 0).applyQuaternion(lq.clone().multiply(gripQ)),
+      bend = new T.Quaternion().setFromUnitVectors(rb, bWant),
+      local = lq.clone().invert().multiply(bend).multiply(lq);
+    if (local.w < 0) local.set(-local.x, -local.y, -local.z, -local.w);
+    const ang = 2 * Math.acos(clamp(local.w, 0, 1)),
+      sn = Math.sin(ang / 2) || 1,
+      rx = (local.x / sn) * ang,
+      rz = (local.z / sn) * ang;
+    return Math.hypot(rx / (rx >= 0 ? WRIST_RANGE.ulnar : WRIST_RANGE.radial), rz / (rz >= 0 ? WRIST_RANGE.flex : WRIST_RANGE.ext));
+  };
+  if (officerAnim.swivelFor !== a) officerAnim.swivel = 0;
+  officerAnim.swivelFor = a;
+  let bestPhi = 0,
+    bestCost = Infinity;
+  for (let phi = -1.4; phi <= 1.41; phi += 0.2) {
+    const cost = Math.max(0, tryPole(phi) - 0.8) + 0.12 * Math.abs(phi) + 0.25 * Math.abs(phi - officerAnim.swivel);
+    if (cost < bestCost) (bestCost = cost), (bestPhi = phi);
+  }
+  officerAnim.swivel = T.MathUtils.lerp(officerAnim.swivel, bestPhi, 1 - Math.exp(-(dt || 1 / 60) * 14));
+  limb(arm.upper, arm.lower, arm.hand.position, target, pole.clone().applyAxisAngle(axis, officerAnim.swivel));
   f.rig.updateMatrixWorld(true);
 
   // Turn the hand so the blade points where authored. Start from the sword as a relaxed

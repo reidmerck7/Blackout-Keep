@@ -275,7 +275,7 @@ function springChains(f, chains, dt) {
 
 // The arming sword sits edge-down in the fist; `weapon.rotation.x` stays the pitch control
 // the action code already uses.
-const SWORD_GRIP = { y: -0.135, twoHanded: 0 };
+const SWORD_GRIP = { y: -0.015, twoHanded: -0.015 };
 function equipOfficerSword(f, gltf) {
   const turn = new T.Group();
   turn.rotation.y = Math.PI / 2;
@@ -285,11 +285,11 @@ function equipOfficerSword(f, gltf) {
   });
   f.weapon.add(turn);
   f.weapon.position.set(0, -0.008, 0.004);
-  // Sword hand on the lower half of the grip, toward the pommel (Reid, Dec 7: with the hand under the guard too
-  // much grip and pommel stuck out toward his elbow). The grip runs from the guard top at -0.05 to 0.17 in the
-  // sword's frame (pommel 0.18-0.26); the sword slides along its own axis so the fist (which closes ~6 cm
-  // blade-side of the wrist bone) spans ~0.06-0.15, leaving only the pommel and a finger's width of grip.
-  // Two-handed moves slide it back (SWORD_GRIP.twoHanded) so the free hand fits below it (officer-attack.js).
+  // The standard one-handed grip for a hand-and-a-half sword (Reid, Dec 7, after trying the hand low on the
+  // grip): the fist right under the guard with the forefinger against the crossguard, and the rest of the
+  // grip and the pommel free behind it. The grip runs from the guard top at -0.05 to 0.17 in the sword's
+  // frame; the fist closes ~6 cm blade-side of the wrist bone, so the sword sits 1.5 cm down its own axis.
+  // SWORD_GRIP.twoHanded is where it sits in two-handed moves (the same: the free hand closes below it).
   f.swordMount = turn;
   turn.position.y = SWORD_GRIP.y;
   if (typeof heldItems !== "undefined") heldItems.sword = null;

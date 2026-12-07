@@ -3,7 +3,7 @@ Run `python3 -m http.server 8000` first. usage: python3 tools/review/grip_sheet.
 import asyncio, io, os, sys
 from playwright.async_api import async_playwright
 from PIL import Image, ImageDraw
-SHOTS = [("idle", False, 0), ("cut1 0.50", False, 0.5), ("heavy 0.95", True, 0.95)]
+SHOTS = [(l, h, t) for l, h, t in [x.split("|") and (x.split("|")[0], x.split("|")[1] == "1", float(x.split("|")[2])) for x in os.environ.get("SHOTS", "idle|0|0,cut1 0.50|0|0.5,heavy 0.95|1|0.95").split(",")]]
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
@@ -27,7 +27,7 @@ async def main():
             await pg.evaluate(f"__go({str(heavy).lower()}, {t})")
             for k in range(3):
                 await pg.evaluate(f"__cam({k})"); tiles.append((Image.open(io.BytesIO(await pg.screenshot())), f"{lab} view {k}"))
-        sheet = Image.new("RGB", (3 * 320, 3 * 334), (16, 16, 16)); dr = ImageDraw.Draw(sheet)
+        sheet = Image.new("RGB", (3 * 320, len(SHOTS) * 334), (16, 16, 16)); dr = ImageDraw.Draw(sheet)
         for i, (im, lab) in enumerate(tiles):
             x, y = (i % 3) * 320, (i // 3) * 334; sheet.paste(im, (x, y)); dr.text((x + 4, y + 320), lab, fill=(230, 230, 230))
         sheet.save(sys.argv[1]); await b.close()

@@ -2,6 +2,22 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.15.3 · Dec 7, 2026 (review branch review/attacks-0152, on main 0.14.6)
+Natural grip and wrist (Reid: the grip still looked unnatural; a hand turned an impossible way on a later hit).
+- Standard one-handed grip for a hand-and-a-half sword: fist right under the guard, forefinger at the
+  crossguard, the rest of the grip and the pommel free behind it (SWORD_GRIP.y -0.015; replaces 0.15.2's low
+  grip). Two-handed: the left hand closes on the grip below the right.
+- Real wrist ranges: forearm + wrist twist capped at ~90 degrees each way (was ~123; cut1/cut2 reached -129),
+  and the wrist's bend held inside an anatomical ellipse (flexion 75, extension 65, ulnar 35, radial 22 degrees;
+  before, a 70-degree cone in any direction, which allowed ~100 degrees of radial deviation in the sprint attack).
+- Elbow swivel solves for the wrist: the elbow turns about the shoulder-hand line (the hand stays on its path)
+  to the angle that keeps the wrist in range, smoothed frame to frame. Blade within 30 degrees of its authored
+  line in 118 of 124 combo frames (main: 95), heavy median 10 degrees off.
+- Sprint attack wind-up re-keyed (the blade started pointing backward from a low hand).
+- New tools/review/wrist_check.py: per-frame forearm twist, wrist flexion/deviation and blade error vs real ranges.
+- Known: the heavy's high chamber holds the blade flatter than authored (wrist limit); the free hand leaving
+  the grip at the end of the heavy pops a little more (0.205 vs 0.148 m/step).
+
 ## 0.15.2 · Dec 7, 2026 (review branch review/attacks-0152, on main 0.14.6; includes 0.15.0-0.15.1)
 Grip and stance (Reid: the sword hand should sit on the lower half of the grip, the pommel stuck out toward his
 elbow; the light combo's foot placement should be wider).

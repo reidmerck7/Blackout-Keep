@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.15.2 on review/attacks-0152 (attack rework, smoothness, grip, wider stance); main is 0.14.6
+**Current build:** 0.15.3 on review/attacks-0152 (attack rework, smoothness, standard grip, wrist ranges, wider stance); main is 0.14.6
 **Main branch:** 0.14.6, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -28,7 +28,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-0. Attacks 0.15.2 (review/attacks-0152): Reid's preview. Follow-ups: shield-out attack pose, tune sprint attacks after play.
+0. Attacks 0.15.3 (review/attacks-0152): Reid's preview. Follow-ups: shield-out attack pose, tune sprint attacks after play.
 
 0. Merged 0.14.2: old knight/keeper models and unused assets removed; "Enter the keep" waits for the real
    models. Open branches (light 0.14.1, attacks, deaths, cutscenes) rebase onto it; only docs/build-number conflicts.
@@ -61,6 +61,7 @@ with the officer and Iven rebuilt on real skeletons.
 - Attack speed as in 0.5.0 is right; swings should commit harder (Reid, Dec 6).
 - Environments are built in Blender in layers (layout, kit, materials, props, baked light, atmosphere); textures are CC0 from Poly Haven (Reid, Dec 6).
 - Builds go to review branches; Reid merges to main.
+- Sword hand: standard grip under the guard (Reid, Dec 7, after trying it low on the grip). Wrist stays in real ranges (wrist_check.py).
 - Iven stands 2.25 m, a head over the officer (Reid, Dec 7). Clapper redesign approved (Dec 7).
 
 ## How to check motion
