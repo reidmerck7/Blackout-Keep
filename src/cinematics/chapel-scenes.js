@@ -8,7 +8,7 @@ const film = {
   pa: 0,
   ba: 0,
 };
-const lengthOf = { rope: 12.2, fall: 3.3, bench: 13.8, review: 9.5 };
+const lengthOf = { rope: 12.2, fall: 5.6, bench: 13.8, review: 9.5 };
 const cinCaption = () => el("filmCaption");
 function startFilm(kind) {
   if (kind === "review") {
@@ -23,6 +23,8 @@ function startFilm(kind) {
   film.kind = kind;
   film.cameraReady = false;
   film.catchShot = null;
+  film.fallAim = null;
+  film.fallYaw = undefined;
   film.time = 0;
   film.cues.clear();
   film.p = player.clone();
@@ -82,7 +84,12 @@ function filmAdvance(dt) {
       keeper.x -= away * 0.63;
     }
   } else if (film.kind === "fall") {
-    cinCaption().textContent = t > 0.95 ? "Your watch falters." : "";
+    // Iven finishes his swing and stands over him (collapse.js drives the officer).
+    if (move) {
+      move.t += dt;
+      if (move.t > move.wind + move.active + move.recover) move = null;
+    }
+    cinCaption().textContent = t > 2.6 ? "Your watch falters." : "";
   } else {
     let v = segment(t, 0.3, 2.6);
     player.lerpVectors(film.p, vec(1.01, 0, -4.28), v);
@@ -112,7 +119,7 @@ function filmAdvance(dt) {
   }
   el("filmShade").style.opacity =
     film.kind === "fall"
-      ? String(segment(t, 2.15, 3.24))
+      ? String(segment(t, 4.35, 5.5))
       : String(Math.max(0, 1 - segment(t, 0, 0.34)) * 0.66);
   if (t >= lengthOf[film.kind]) finishFilm();
 }
@@ -231,17 +238,16 @@ function filmCamera() {
     film.cameraTime = performance.now();
     return;
   } else if (k === "fall") {
-    const a = knight.rig.rotation.y + 0.98;
-    pos = player
-      .clone()
-      .add(
-        vec(
-          Math.sin(a) * 2.8,
-          0.88 + segment(t, 0, 2.7) * 0.27,
-          Math.cos(a) * 2.8,
-        ),
-      );
-    aim = player.clone().add(vec(0, 0.88 - segment(t, 0, 2) * 0.31, 0));
+    // Hold on him as he goes down: a slow push in that settles low, beside the body.
+    const rest = collapseRest(knight),
+      body = rest ? rest.hips.clone().lerp(rest.head, 0.35) : player.clone().add(vec(0, 0.9, 0));
+    film.fallAim = film.fallAim || body.clone();
+    film.fallAim.lerp(body, 0.12);
+    if (film.fallYaw === undefined) film.fallYaw = clearShotYaw(player, film.pa, 3.1);
+    const a = film.fallYaw + 0.12 * segment(t, 0, 5);
+    const d = 3.1 - 0.75 * segment(t, 0.4, 4.4);
+    pos = vec(player.x + Math.sin(a) * d, floorHeight(player.z) + 1.55 - 0.5 * segment(t, 0.3, 3.6), player.z + Math.cos(a) * d);
+    aim = film.fallAim.clone();
   } else if (t < 2.55) {
     pos = vec(2.11, 1.48, -4.18);
     aim = vec(1.15, 1.16, -4.65);
@@ -263,6 +269,25 @@ function filmCamera() {
   camera.position.copy(pos);
   camera.lookAt(aim);
   setLens(lens);
+}
+// A camera bearing around a point that keeps the lens out of walls and columns (first clear of
+// the candidates, starting three-quarters behind the facing).
+function clearShotYaw(at, facing, dist) {
+  for (const off of [0.98, -0.98, 1.9, -1.9, 0.3, -0.3, 2.7, -2.7]) {
+    const a = facing + off,
+      ex = at.x + Math.sin(a) * dist,
+      ez = at.z + Math.cos(a) * dist;
+    if (Math.abs(ex) > 5.2 || ez < -9.0 || ez > 17.3) continue;
+    let blocked = false;
+    for (const [ox, oz, r] of obstacles.concat([[keeper.x, keeper.z, 0.75 * IVEN_SIZE]]))
+      for (let k = 0; k <= 10; k++) {
+        const x = at.x + (ex - at.x) * (k / 10),
+          z = at.z + (ez - at.z) * (k / 10);
+        if (Math.hypot(x - ox, z - oz) < r + 0.3) blocked = true;
+      }
+    if (!blocked) return a;
+  }
+  return facing + 0.98;
 }
 function setLens(fov) {
   if (camera.fov !== fov) {
@@ -399,15 +424,7 @@ function filmPose() {
     iven.head.rotation.x = 0.23 * (1 - segment(t, 5.55, 7.75));
     knight.head.rotation.y = -0.43 * segment(t, 6.7, 8);
   } else if (film.kind === "fall") {
-    let drop = segment(t, 0.1, 1.65);
-    knight.body.position.y -= drop * 0.62;
-    knight.body.rotation.x = 0.54 * drop;
-    knight.body.rotation.z = -0.29 * drop;
-    knight.legs[0].thigh.rotation.x = -1.5 * drop;
-    knight.legs[0].shin.rotation.x = 1.83 * drop;
-    knight.legs[1].shin.rotation.x = 1.61 * drop;
-    knight.head.rotation.x = 0.65 * drop;
-    knight.arms[1].upper.rotation.z = 0.7 * drop;
+    // The body is the ragdoll's (collapse.js, applied in officerSettle).
   } else {
     sit(iven, segment(t, 5.42, 6.8));
     sit(knight, segment(t, 10.99, 12.2));

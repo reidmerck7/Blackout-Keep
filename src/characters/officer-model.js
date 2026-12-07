@@ -234,8 +234,11 @@ function springChains(f, chains, dt) {
     for (let i = 0; i < 2; i++) {
       const p = c.tips[i],
         v = c.vel[i];
-      v.addScaledVector(rest[i].clone().sub(p), (i ? 70 : 110) * dt);
-      v.y -= 2.0 * dt;
+      // A body lying on the floor (collapse.js sets clothDrape 0-1): the cloth lets go of its shape
+      // and hangs under its own weight.
+      const drape = f.clothDrape || 0;
+      v.addScaledVector(rest[i].clone().sub(p), (i ? 70 : 110) * (1 - 0.88 * drape) * dt);
+      v.y -= (2.0 + 14 * drape) * dt;
       v.multiplyScalar(Math.exp(-(i ? 7 : 9) * dt));
       p.addScaledVector(v, dt);
     }

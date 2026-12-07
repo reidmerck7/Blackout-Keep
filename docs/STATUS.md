@@ -2,6 +2,14 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
+**Current build:** 0.15.0 on review/death-collapse-0150 (limp deaths, Iven knocked out); main is 0.13.1
+**Main branch:** 0.12.2, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.14.2 on main (old models removed, merged Dec 7)
+**Main branch:** 0.14.2, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.14.3 on main (lighting: brighter room, character fill, perf), merged Dec 7
+**Main branch:** 0.14.3, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.14.4 on main (roll slides along obstacles, one-foot-at-a-time start step)
+**Main branch:** 0.14.4, live at https://reidmerck7.github.io/Blackout-Keep/
 **Current build:** 0.14.6 on main (subtler backpedal lean)
 **Main branch:** 0.14.6, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
@@ -28,6 +36,9 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
+- Review 0.15.0 (deaths: `src/animation/collapse.js`). Open threads in parallel: strafe (0.13.x), shield (0.14.x),
+  cutscene walking (0.16.0, will use `collapseRest` / `collapseRelease` for Iven waking in the ending).
+  Known: after Iven lands his legs can shuffle a little before he goes still.
 0. Merged 0.14.2: old knight/keeper models and unused assets removed; "Enter the keep" waits for the real
    models. Open branches (light 0.14.1, attacks, deaths, cutscenes) rebase onto it; only docs/build-number conflicts.
 

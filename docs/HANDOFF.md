@@ -62,6 +62,11 @@ the chapel (a head over the officer), is the tutorial boss. Current sprint (wint
   arms converted from A-pose to down), `iven-model.js` (Iven model, coat spring chains, yoke hoop anchor).
 - `src/world/` chapel layout (`chapel-architecture.js`, collision in `obstacles`/`floorHeight`), `chapel-model.js`
   (Blender-built shell + kit materials + lightmap/grime shader), `chapel-atmosphere.js` (moon shafts, dust,
+  drips, fog, rope sway), `chapel-fight-light.js` (duel lighting: sconce flare, braziers, moon key + shadows,
+  rim on the fighters; the torch is for exploration, arenas light themselves).
+- `src/animation/collapse.js` deaths and knockouts: a point ragdoll on the shared skeleton with staged muscle
+  tone, joint limits, floor contact and dropped props; scripts `death` (officer) and `knockout` (Iven).
+  Scenes use `collapseStart / collapseRest / collapseRelease`. Check with `tools/review/collapse_sheet.py`.
   drips, fog, rope sway), `chapel-fight-light.js` (room light, tunables in `arenaTune`: ambient fill, soft
   moon with faint shadows, braziers, fill + rim on the fighters, no flare-up in fights; Balanced
   torch-shadow throttling and automatic quality step-down).

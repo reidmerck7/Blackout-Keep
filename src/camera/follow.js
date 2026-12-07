@@ -75,5 +75,35 @@ function view(dt) {
   if (locked) {
     aim.lerp(keeper.clone().add(vec(0, 1.22, 0)), 0.7);
   }
+  knockoutCamera(dt, aim);
   camera.lookAt(aim);
+}
+// Iven knocked out: the camera eases onto him from over the officer's shoulder and holds while he
+// goes down, low enough to see him reach the floor. Moving (after the first second) hands it back.
+function knockoutCamera(dt, aim) {
+  const K = knockoutView;
+  if (!K || mode !== "play") return;
+  K.t += dt;
+  if (K.t > 1.0 && movement().lengthSq() > 0.1) K.t = Math.max(K.t, 4.9);
+  const w = segment(K.t, 0.0, 0.7) * (1 - segment(K.t, 4.9, 5.8));
+  if (K.t > 5.8) {
+    knockoutView = null;
+    return;
+  }
+  const rest = collapseRest(iven);
+  const body = rest ? rest.hips.clone().lerp(rest.head, 0.4) : keeper.clone().add(vec(0, 1.0, 0));
+  K.aim = K.aim ? K.aim.lerp(body, 1 - Math.exp(-dt * 4)) : body.clone();
+  const from = vec(player.x - K.aim.x, 0, player.z - K.aim.z);
+  if (from.lengthSq() < 1e-4) from.set(0, 0, 1);
+  from.normalize();
+  const across = vec(-from.z, 0, from.x);
+  if (!K.eye) {
+    // Over whichever shoulder the camera is already nearer.
+    K.side = across.dot(camera.position.clone().sub(player)) >= 0 ? 1 : -1;
+  }
+  const eye = player.clone().addScaledVector(from, 1.5).addScaledVector(across, 0.95 * K.side);
+  eye.y = floorHeight(player.z) + 1.85 - 0.25 * segment(K.t, 0.8, 3.5);
+  K.eye = eye;
+  camera.position.lerp(eye, w);
+  aim.lerp(K.aim, w);
 }

@@ -287,7 +287,7 @@ function ivenSettle(f, dt, key) {
 function ivenPose(dt) {
   const f = iven;
   if (!f.ivenModel) return;
-  const combat = mode !== "film" && (phase === "duel" || phase === "choice");
+  const combat = (mode !== "film" || film.kind === "fall") && (phase === "duel" || phase === "choice");
   let key;
   ivenAnim.hold = false;
   if (combat && move && IVEN_MOVES[move.type]) {
@@ -323,6 +323,7 @@ function ivenPose(dt) {
     f.rig.updateMatrixWorld(true);
     lagJoint(ivenAnim.lagHead, f.ctrl.head, dt, 11, 0.55, 0.35);
   } else ivenAnim.lagNeck = ivenAnim.lagHead = null;
+  collapseUpdate(f, dt); // knocked out (collapse.js): the ragdoll and the dropped clapper
   ivenCoat(f, dt);
   f.rig.updateMatrixWorld(true);
   updateClapperChain(f.hoop.getWorldPosition(new T.Vector3()), clapperState.eye.clone(), dt);
