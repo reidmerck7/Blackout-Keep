@@ -2,6 +2,27 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.16.0 · Dec 7, 2026 (review branch review/cutscene-walk-0160, from main 0.13.1)
+Walking in the cutscenes (Reid: "they should be walking, not gliding; slower, more dramatic and realistic").
+New `src/cinematics/film-walk.js`; scene timing in `chapel-scenes.js` (`filmScript`).
+- Every walk in the review, rope and ending scenes is a timed path with a speed curve: short first steps to
+  get going, a steady pace, a slowing step into the stop. Both characters walk it on their motion-capture walk
+  (the same one as in play) with the feet held on the floor; the cadence follows the travel, so feet don't skate.
+- Pacing: the officer walks at 1.0 m/s on shorter steps (careful, not slow motion); Iven at 0.8 m/s with long,
+  slow steps, softer knees and the yoke's weight rolling over each step. In the rope scene he comes for the
+  officer faster (1.1 m/s, longer stride) and catches his wrist as he arrives.
+- Big turns are stepped round (one foot at a time) before setting off and after arriving, not spun.
+- Beats wait for the walks: scene lengths follow the distances (rope ~14.5 s, ending ~19.5 s).
+- Iven's first steps come out of his rise from the bench; at the end of the rope scene both back off a step
+  into the fight instead of sliding apart.
+- Iven drags the clapper on its chain when he walks instead of it sliding along beside him.
+- In the ending the officer walks over, turns, and sits on the bench properly (hips onto the seat, boots on the
+  floor, hands on his thighs, by IK) instead of the old figure's sitting angles; he sits a little further from Iven.
+- Check: `tools/review/film_sheet.py` (planted-foot slip per scene plus a contact sheet). Officer frames with a
+  planted foot slipping over 0.15 m/s: review 422 -> 58, rope 376 -> 69, ending 354 -> 139 (the rest are
+  release steps); worst pops 15 m/s -> under 4 m/s.
+- The death ("fall") scene is untouched here (the deaths thread owns it).
+
 ## 0.13.1 · Dec 7, 2026 (review branch)
 Grip on the new sword (Reid: "grip could be slightly adjusted"):
 - The sword sits 7 cm further down in the fist, so the guard is right under the sword hand instead of a hand's

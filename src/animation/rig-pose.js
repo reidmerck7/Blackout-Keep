@@ -28,7 +28,8 @@ function pose(dt) {
     b.position.x = j * 0.19 + crumple * 0.12;
   }
   const moving = mode === "play" ? walkSpeed : 0;
-  const officer = !!knight.officerModel && phase !== "ending";
+  // The ending scene walks and sits him on his locomotion too (film-walk.js).
+  const officer = !!knight.officerModel && (phase !== "ending" || mode === "film");
   if (officer) officerBase(dt);
   else {
     knight.legs.forEach((l) => l.ankle.quaternion.identity());

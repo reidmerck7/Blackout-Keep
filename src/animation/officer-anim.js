@@ -114,7 +114,9 @@ function officerBase(dt) {
   const delta = p.clone().sub(A.last);
   A.last.copy(p);
   delta.y = 0;
-  if (mode !== "play" || roll > 0 || delta.length() > 1) return;
+  // Cutscenes walk on the same locomotion (film-walk.js); the death keeps its own pose.
+  const filming = filmLocoActive();
+  if ((mode !== "play" && !filming) || roll > 0 || delta.length() > 1) return;
   if (attack && attack.move) {
     officerAttackPose(f, dt);
     return;
@@ -126,7 +128,7 @@ function officerBase(dt) {
     localX = delta.x * Math.cos(facing) - delta.z * Math.sin(facing),
     localZ = delta.x * Math.sin(facing) + delta.z * Math.cos(facing),
     angle = Math.atan2(localX, localZ);
-  const backwards = locked && delta.length() > 1e-4 && Math.abs(angle) > 1.75;
+  const backwards = (locked || filming) && delta.length() > 1e-4 && Math.abs(angle) > 1.75;
   // Only while locked on: otherwise the officer turns to face where he walks.
   // Locked on and moving sideways or back: step (officerStrafe) instead of turning the walk cycle.
   const strafeWant = locked && v > 0.25 && Math.abs(angle) > 0.55 ? 1 : 0;
@@ -134,7 +136,7 @@ function officerBase(dt) {
   const wantYaw = locked && delta.length() > 1e-4 ? clamp(backwards ? turn(0, angle - Math.PI, 1) : angle, -1.0, 1.0) * (1 - A.strafe) : 0;
   A.legYaw = T.MathUtils.lerp(A.legYaw, wantYaw * clamp(v / 0.8, 0, 1), 1 - Math.exp(-dt * 10));
 
-  const target = officerWeights(walkSpeed);
+  const target = filming ? filmWeights(v, FILM_GAIT.officer) : officerWeights(walkSpeed);
   // Pick up the stride on the right foot: leaving an attack or a roll, or starting off from standing,
   // the walk cycle resumes at the point that matches where the feet actually are.
   const wasMoving = A.movingWeight > 0.3,
@@ -159,7 +161,8 @@ function officerBase(dt) {
     stride += W[k] * officerClips.clips[k].stride;
     moving += W[k];
   }
-  if (moving > 1e-3) A.phase += ((backwards ? -1 : 1) * delta.length()) / (stride / moving);
+  // In a cutscene the shorter step is the walk blended toward standing: advance by that step.
+  if (moving > 1e-3) A.phase += ((backwards ? -1 : 1) * delta.length()) / ((stride / moving) * (filming ? Math.max(0.3, moving) : 1));
   A.movingWeight = moving;
 
   // Blend the clips. Quaternions are averaged by weight in a shared hemisphere.
@@ -443,7 +446,7 @@ function officerSettle(dt) {
   const f = knight,
     A = officerAnim;
   if (!A.inert) A.inert = new Inertializer(officerJoints(f), f.body);
-  const key = mode === "film" ? "film" : roll > 0 ? "roll" : attack ? "attack" + combo : "loco";
+  const key = mode === "film" && !filmLocoActive() ? "film" : roll > 0 ? "roll" : attack ? "attack" + combo : "loco";
   if (key !== A.key) {
     const kind = key.startsWith("attack") ? "attack" : key;
     let hl = OFFICER_HALFLIFE[kind];
@@ -482,12 +485,23 @@ function officerSettle(dt) {
       });
     }
   }
-  if (key === "loco" && (A.strafe || 0) < 0.3) {
+  if (key === "loco" && filmLocoActive() && A.filmSit > 0) {
+    // Seated (officerSit placed the legs).
+    A.lock = A.filmLock = null;
+  } else if (key === "loco" && filmLocoActive() && A.weights.stand > 0.6 && (A.lastV || 0) < 0.08) {
+    // Standing in a cutscene: turns are stepped.
+    filmStepFeet(f, A, dt);
+    A.lock = null;
+  } else if (key === "loco" && (A.strafe || 0) < 0.3) {
+    // Setting off in a cutscene: the foot lock takes over the feet where the steps left them.
+    if (A.filmLock) A.lock = A.filmLock.map((k) => (k.step ? null : { at: (k.cur || k.w).clone(), w: 1, yaw: k.yaw, out: false }));
+    A.filmLock = null;
     officerFootLock(f, A, dt);
     A.armTwist = null;
     A.lastWeapon = null;
   } else {
     A.lock = null;
+    A.filmLock = null;
     if (key !== "loco") A.stepper = null;
   }
   A.inert.record(dt);

@@ -28,6 +28,10 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
+00. Review 0.16.0 (cutscene walking, review/cutscene-walk-0160). Next on that branch: the ending opens with Iven
+    knocked out (deaths thread, review/death-collapse-0150, `collapseRest`/`collapseRelease`); he stirs at the
+    pipe's answer, gets up to a knee, stands and walks home.
+
 0. Review 0.13.1 (sword grip fit). New sword merged in 0.13.0; Rodin source zip 920d0a5e-... is in the project files, not the repo.
 
 1. Merged 0.12.1 (Rodin Iven at 2.25 m, new clapper, seated/rising/ending on the new body, wrist-catch shot,
