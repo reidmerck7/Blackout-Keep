@@ -6,6 +6,7 @@
   "src/render/mesh-tools.js",
   "src/world/chapel-architecture.js",
   "src/world/chapel-lighting.js",
+  "src/world/chapel-model.js",
   "src/world/chapel-furnishings.js",
   "src/characters/figure-rig.js",
   "src/characters/knight-skin.js",

@@ -2,6 +2,21 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.7.0 · Dec 6, 2026 (review branch, chapel draft)
+- The chapel rebuilt in Blender, in layers (see `production/environments/chapel/README.md`): the same layout,
+  now with depth: rubble plinth and cap course along the walls and up the stairs, brick, a string course,
+  plaster above; cut-stone columns with colonnettes, capitals and stepped imposts; arches of individual
+  voussoirs with keystones; diagonal vault ribs with bosses; stair treads as uneven slabs; the window wall with
+  a stone surround, mullions, transoms and rose.
+- Materials: eight CC0 Poly Haven texture sets (brick, two stones, rubble, plaster, wood, planks, rusted iron).
+  The procedural benches, bell beam, rails and grate bars take the new wood and rust.
+- Baked light: bounce light from the sconces and the moon, the night sky through the openings, and grime
+  (dark crevices, damp rising from the floor, runs under the window, soot above the sconces) baked into one
+  lightmap. Live lights still cast the direct light and shadows. The flat ambient fill is much lower, so the
+  room reads darker and colder between the torches.
+- Collision, the fight and every cutscene are unchanged.
+- Next passes: props (pews, candles, rubble, chains, bell machinery) and atmosphere (light shafts, dust, drips).
+
 ## 0.6.1 · Dec 6, 2026 (review branch)
 - Camera sits 0.65 m higher and looks a little further down, so the officer no longer blocks the view; locked
   on, it sits further to the side so Iven shows past his shoulder.

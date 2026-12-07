@@ -2,7 +2,7 @@
 
 Read this first in every session. Update it before you finish.
 
-**Current build:** 0.6.1 (review branch `review/camera-061`, on top of 0.6.0, which Reid liked)
+**Current build:** 0.7.0 chapel draft (review branch `review/chapel-070`, on top of 0.6.1)
 **Main branch:** 0.5.1 (commit 4e1bb85), live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -26,7 +26,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-1. Reid playtests 0.6.1 (camera height, stairs). Then environment detail: plan proposed Dec 6, waiting for approval.
+1. Reid reviews the 0.7.0 chapel draft (layers 1-3 and 5). Then props (layer 4) and atmosphere (layer 6).
 2. Iven's cutscene poses on the new body (seated, rising, the ending); tune his AI and timings to the new moves.
 3. Getting hit interrupts an attack; turn-in-place and start/stop clips for the officer.
 4. Design bible doc 1: Dungeon and bosses.
@@ -40,6 +40,7 @@ with the officer and Iven rebuilt on real skeletons.
 - Controller support: later, not a priority.
 - Sword in the right hand. Combat pacing close to Elden Ring. Iven's weapon: the great bell's clapper, chained to his yoke.
 - Attack speed as in 0.5.0 is right; swings should commit harder (Reid, Dec 6).
+- Environments are built in Blender in layers (layout, kit, materials, props, baked light, atmosphere); textures are CC0 from Poly Haven (Reid, Dec 6).
 - Builds go to review branches; Reid merges to main.
 
 ## How to check motion
