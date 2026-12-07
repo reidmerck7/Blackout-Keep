@@ -104,14 +104,23 @@ function rollTravelSpeed(f) {
   return keysAt(clamp(f, 0, 1), rollSpeed)[0];
 }
 // Body parts that can touch the floor: [bone, local point, radius]. Measured from the rig.
+// A point given in the body's rest frame, re-expressed on the spine joint that carries it,
+// so contact follows the back as it curls.
+function onSpine(f, joint, p) {
+  if (!f.spine) return [f.body, p];
+  const bone = f.spine[joint],
+    rest = vec();
+  for (let o = bone; o && o !== f.body; o = o.parent) rest.add(o.position);
+  return [bone, p.clone().sub(rest)];
+}
 function rollProbes(f) {
   const probes = [
     [f.head, vec(0, 0.2, 0.02), 0.21],
-    [f.body, vec(0, 1.42, -0.2), 0.07],
-    [f.body, vec(0, 1.16, -0.21), 0.07],
-    [f.body, vec(0, 0.92, -0.23), 0.07],
-    [f.body, vec(0, 0.72, -0.12), 0.1],
-    [f.body, vec(0, 1.32, 0.24), 0.06],
+    [...onSpine(f, "upperChest", vec(0, 1.42, -0.2)), 0.07],
+    [...onSpine(f, "spine", vec(0, 1.16, -0.21)), 0.07],
+    [...onSpine(f, "hips", vec(0, 0.92, -0.23)), 0.07],
+    [...onSpine(f, "hips", vec(0, 0.72, -0.12)), 0.1],
+    [...onSpine(f, "chest", vec(0, 1.32, 0.24)), 0.06],
   ];
   for (const a of f.arms) {
     probes.push([a.upper, vec(0, 0, -0.04), 0.12], [a.lower, vec(), 0.1]);
@@ -210,6 +219,16 @@ function poseDiveRoll(f) {
     a.lower.rotation.set(k[2], 0, 0);
   });
   f.head.rotation.set(headPitch, 0, 0.4 * across);
+  if (f.spine) {
+    // A real skeleton can round its back: curl through the tuck, lean over the feet on the plant.
+    const curl = segment(n, 0.3, 0.42) * (1 - segment(n, 0.7, 0.82));
+    const lean = segment(n, 0.76, 0.84) * (1 - segment(n, 0.9, 1));
+    const reach = segment(n, 0.14, 0.22) * (1 - segment(n, 0.28, 0.34));
+    f.spine.spine.rotation.set(0.34 * curl + 0.12 * lean - 0.08 * reach, 0, 0);
+    f.spine.chest.rotation.set(0.32 * curl + 0.08 * lean - 0.06 * reach, 0, 0);
+    f.spine.upperChest.rotation.set(0.26 * curl, 0, 0);
+    f.spine.neck.rotation.set(0.22 * curl - 0.1 * lean, 0, 0);
+  }
   f.weapon.rotation.set(-0.87, 0, 0);
 
   // Feet carry weight during the gather and from the plant onward.
@@ -243,21 +262,33 @@ function poseDiveRoll(f) {
   const low = lowestClearance(f, { hand: handW, foot: feet });
   f.body.position.y -= low < 0 ? low : low * fit;
   if (feet > 0) plantFeet(f, feet, crouch);
-  if (handW > 0 && diveRoll.planted) {
-    // Hands push off and travel to the tucked carry pose, lifting clear of the floor.
-    const lift = segment(n, 0.37, 0.52);
-    f.rig.updateMatrixWorld(true);
-    f.arms.forEach((a, i) => {
-      const carry = a.hand.getWorldPosition(vec());
-      const target = diveRoll.hands[i].clone().lerp(carry, lift);
-      target.y = Math.max(target.y, floorUnder(target.z, 0.1) + (i === 0 ? 0.13 : 0.14)) + 0.12 * Math.sin(Math.PI * lift);
-      const before = [a.upper.quaternion.clone(), a.lower.quaternion.clone()];
-      // Elbows bend out and back while pushing, then out and forward once on the back.
-      handTo(f, i, target, vec(a.s * 0.9, -0.2, T.MathUtils.lerp(-0.5, 0.6, lift)));
-      a.upper.quaternion.slerpQuaternions(before[0], a.upper.quaternion.clone(), handW);
-      a.lower.quaternion.slerpQuaternions(before[1], a.lower.quaternion.clone(), handW);
+  const holdHands = () => {
+    if (handW > 0 && diveRoll.planted) {
+      // Hands push off and travel to the tucked carry pose, lifting clear of the floor.
+      const lift = segment(n, 0.37, 0.52);
       f.rig.updateMatrixWorld(true);
-    });
+      f.arms.forEach((a, i) => {
+        const carry = a.hand.getWorldPosition(vec());
+        const target = diveRoll.hands[i].clone().lerp(carry, lift);
+        target.y = Math.max(target.y, floorUnder(target.z, 0.1) + (i === 0 ? 0.13 : 0.14)) + 0.12 * Math.sin(Math.PI * lift);
+        const before = [a.upper.quaternion.clone(), a.lower.quaternion.clone()];
+        // Elbows bend out and back while pushing, then out and forward once on the back.
+        handTo(f, i, target, vec(a.s * 0.9, -0.2, T.MathUtils.lerp(-0.5, 0.6, lift)));
+        a.upper.quaternion.slerpQuaternions(before[0], a.upper.quaternion.clone(), handW);
+        a.lower.quaternion.slerpQuaternions(before[1], a.lower.quaternion.clone(), handW);
+        f.rig.updateMatrixWorld(true);
+      });
+    }
+  };
+  holdHands();
+  // The arms can carry an elbow or shoulder under the floor once the hands are placed;
+  // lift the body clear and place the hands again.
+  f.rig.updateMatrixWorld(true);
+  const after = lowestClearance(f, { hand: handW, foot: feet });
+  if (after < 0) {
+    f.body.position.y -= after;
+    if (feet > 0) plantFeet(f, feet, crouch);
+    holdHands();
   }
   // A hand the animation carries below the tread under it is held on that tread instead.
   f.rig.updateMatrixWorld(true);

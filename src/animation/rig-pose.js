@@ -30,6 +30,7 @@ function pose(dt) {
   const moving = mode === "play" ? walkSpeed : 0;
   knight.legs.forEach((l) => l.ankle.quaternion.identity());
   animateBody(knight, step, Math.min(1, moving / 3), phase === "ending");
+  if (knight.spine) for (const k in knight.spine) knight.spine[k].rotation.set(0, 0, 0);
   knight.body.rotation.z = hurt > 0 ? Math.sin(hurt * 22) * 0.095 : 0;
   if (!planted) {
     knight.arms[0].upper.rotation.x = -0.48;
