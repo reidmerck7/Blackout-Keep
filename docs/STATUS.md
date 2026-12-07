@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.15.0 on review/attacks-0150 (attack rework: Elden Ring lunges, sprint attacks); main is 0.14.2
+**Current build:** 0.15.0 on review/attacks-0150-main0142 (attack rework: Elden Ring lunges, sprint attacks); main is 0.14.2
 **Main branch:** 0.14.2, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
