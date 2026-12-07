@@ -128,13 +128,26 @@ function officerBase(dt) {
     angle = Math.atan2(localX, localZ);
   const backwards = locked && delta.length() > 1e-4 && Math.abs(angle) > 1.75;
   // Only while locked on: otherwise the officer turns to face where he walks.
-  // Locked on and moving sideways or back: step (officerStrafe) instead of turning the walk cycle.
-  const strafeWant = locked && v > 0.25 && Math.abs(angle) > 0.55 ? 1 : 0;
-  A.strafe = T.MathUtils.lerp(A.strafe || 0, strafeWant, 1 - Math.exp(-dt * 8));
-  const wantYaw = locked && delta.length() > 1e-4 ? clamp(backwards ? turn(0, angle - Math.PI, 1) : angle, -1.0, 1.0) * (1 - A.strafe) : 0;
+  // Locked on: the run cycle turned into the line of travel (Elden Ring's strafe run), hips opened up
+  // to ~70 degrees with the chest twisted back to the target. Going back, the cycle plays in reverse
+  // (a backpedal) with the hips turned toward the opposite of travel. Past the hip limit the feet are
+  // kept in their own lanes (officerLanes) so the legs never cross.
+  const hipWant = backwards ? turn(0, angle - Math.PI, 1) : angle,
+    hipMax = backwards ? 1.0 : 1.2,
+    residual = Math.abs(hipWant) - hipMax;
+  const laneWant = locked ? clamp((residual + 0.15) / 0.3, 0, 1) * clamp(v / 1.0, 0, 1) : 0;
+  A.lane = T.MathUtils.lerp(A.lane || 0, laneWant, 1 - Math.exp(-dt * 10));
+  const wantYaw = locked && delta.length() > 1e-4 ? clamp(hipWant, -hipMax, hipMax) : 0;
   A.legYaw = T.MathUtils.lerp(A.legYaw, wantYaw * clamp(v / 0.8, 0, 1), 1 - Math.exp(-dt * 10));
 
   const target = officerWeights(walkSpeed);
+  // Backpedal: the jog cycle reversed (the run's high heel kick reads as a moonwalk backwards), with
+  // the forward lean taken out below.
+  A.back = T.MathUtils.lerp(A.back || 0, backwards ? 1 : 0, 1 - Math.exp(-dt * 10));
+  if (backwards) {
+    target.jog += target.run;
+    target.run = 0;
+  }
   // Pick up the stride on the right foot: leaving an attack or a roll, or starting off from standing,
   // the walk cycle resumes at the point that matches where the feet actually are.
   const wasMoving = A.movingWeight > 0.3,
@@ -200,6 +213,8 @@ function officerBase(dt) {
   A.lastV = v;
   A.accel = T.MathUtils.lerp(A.accel || 0, clamp(accel, -12, 12), 1 - Math.exp(-dt * 10));
   f.ctrl.spine.rotation.x += clamp(A.accel * 0.012, -0.1, 0.1);
+  f.ctrl.spine.rotation.x -= 0.2 * A.back;
+  f.ctrl.chest.rotation.x -= 0.08 * A.back;
   f.ctrl.chest.rotation.x += clamp(A.accel * 0.008, -0.07, 0.07);
   // (The legs already turn with the rig, so "hips lead" is the upper body lagging behind them;
   // rotating the hips themselves would drag the planted feet.)
@@ -212,12 +227,14 @@ function officerBase(dt) {
   if (Math.abs(A.legYaw) > 1e-3) {
     const yaw = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), A.legYaw);
     f.ctrl.hips.quaternion.premultiply(yaw);
-    const back = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -A.legYaw * 0.75);
-    f.ctrl.spine.quaternion.premultiply(back);
+    // Twist back up the spine so the chest ends ~20% off the target and the head on it.
+    f.ctrl.spine.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -A.legYaw * 0.5));
+    f.ctrl.chest.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -A.legYaw * 0.3));
+    f.ctrl.head.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -A.legYaw * 0.15));
   }
+  officerLanes(f, A, delta);
   officerCarry(f);
   officerStairs(f, dt);
-  officerStrafe(f, A, dt, delta);
   officerTorchAct(f);
 }
 // Planting the torch: he sinks and leans, the torch hand lowers until the shaft meets the stone
@@ -262,91 +279,28 @@ function officerTorchAct(f) {
   f.rig.updateMatrixWorld(true);
   clearElbow(f, 0);
 }
-// Combat footwork when locked on: sidesteps and backsteps. The hips stay square to the target and
-// each foot stays where it was put until the body has moved off it, then steps (one foot at a time,
-// lifted) to where it will be needed, so he shuffles sideways and gives ground backwards like a
-// fencer instead of running a forward cycle turned sideways. Blended in by A.strafe.
-const STRAFE = { width: 0.15, reach: 0.17, time: 0.23, lift: 0.07, lead: 0.14, crouch: 0.045, gallop: 0.2, gap: 0.2, hop: 0.035 };
-function officerStrafe(f, A, dt, delta) {
-  const S = A.strafe || 0;
-  if (S < 0.01) {
-    A.stepper = null;
-    return;
-  }
-  const yaw = f.rig.rotation.y,
-    rq = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw),
-    vel = delta.clone().divideScalar(Math.max(dt, 1e-4)),
-    p = f.rig.position;
-  // Where each foot belongs now (legs[0] right, legs[1] left), a little ahead along the motion.
-  const home = f.legs.map((l) => {
-    const h = new T.Vector3(l.s * STRAFE.width, 0, 0.02).applyQuaternion(rq).add(p).addScaledVector(vel, STRAFE.lead);
-    h.y = floorHeight(h.z) + 0.1;
-    return h;
-  });
-  if (!A.stepper) {
-    f.rig.updateMatrixWorld(true);
-    A.stepper = f.legs.map((l, i) => ({ at: l.ankle.getWorldPosition(new T.Vector3()).setY(home[i].y), step: null }));
-  }
-  const F = A.stepper;
-  const local = vel.clone().applyQuaternion(rq.clone().invert()),
-    side = local.x,
-    gallop = Math.abs(side) > 0.3 && Math.abs(side) > Math.abs(local.z) * 0.8;
-  if (gallop) {
-    // Sideways: a gallop (chasse). The lead foot reaches out, the trailing foot closes up behind it
-    // while the lead is still landing, so there's a short skip with both feet off the floor, and the
-    // feet never cross. Each lands a little ahead of where the body will be.
-    const L = f.legs.findIndex((l) => Math.sign(l.s) === Math.sign(side)),
-      Tr = 1 - L,
-      dir = new T.Vector3(Math.sign(side), 0, 0).applyQuaternion(rq),
-      ahead = Math.abs(side) * STRAFE.gallop * 0.9;
-    const lead = F[L],
-      trail = F[Tr];
-    const leadErr = Math.hypot(lead.at.x - home[L].x, lead.at.z - home[L].z);
-    if (!lead.step && !trail.step && (F.next !== Tr || F.lastSide !== Math.sign(side)) && leadErr > STRAFE.reach * 0.6) {
-      lead.step = { from: lead.at.clone(), t: 0, land: home[L].clone().addScaledVector(dir, ahead), time: STRAFE.gallop };
-      F.next = Tr;
-    }
-    if (lead.step && !trail.step && F.next === Tr && lead.step.t > 0.45) {
-      const land = home[Tr].clone().addScaledVector(dir, ahead * 0.9),
-        gap = land.clone().sub(lead.step.land).dot(dir);
-      if (gap > -STRAFE.gap) land.addScaledVector(dir, -STRAFE.gap - gap);
-      trail.step = { from: trail.at.clone(), t: 0, land, time: STRAFE.gallop };
-      F.next = L;
-    }
-    F.lastSide = Math.sign(side);
-  } else if (!F.some((k) => k.step)) {
-    F.next = undefined;
-    // Back or forward: the foot furthest from where it belongs steps, one at a time.
-    const errs = F.map((k, i) => Math.hypot(k.at.x - home[i].x, k.at.z - home[i].z));
-    const pick = errs[0] > errs[1] ? 0 : 1;
-    if (errs[pick] > STRAFE.reach || errs[1 - pick] > STRAFE.reach) F[pick].step = { from: F[pick].at.clone(), t: 0 };
-  }
-  // Crouch into a fighting stance, bobbing a little with each step.
-  const stepping = F.reduce((m, k) => Math.max(m, k.step ? Math.sin(Math.PI * Math.min(1, k.step.t)) : 0), 0);
-  // Both feet up at once in a gallop: a small skip.
-  const flight = F.every((k) => k.step) ? Math.min(...F.map((k) => Math.sin(Math.PI * Math.min(1, k.step.t)))) : 0;
-  f.body.position.y -= S * (STRAFE.crouch - 0.012 * stepping - STRAFE.hop * flight);
+// Strafe run: keep each ankle at least LANE from the line of travel, on its own hip's side, so the
+// turned run cycle never crosses the legs. A small abduction of the thigh, so the knee bend and the
+// foot's roll from the clip survive. Blended in by A.lane.
+const LANE = 0.09;
+function officerLanes(f, A, delta) {
+  const w = A.lane || 0;
+  if (w < 0.01 || delta.length() < 1e-5) return;
+  const d = delta.clone().normalize(),
+    n = new T.Vector3(-d.z, 0, d.x);
   f.rig.updateMatrixWorld(true);
-  f.legs.forEach((l, i) => {
-    const k = F[i];
-    let target = k.at.clone();
-    if (k.step) {
-      k.step.t += dt / (k.step.time || STRAFE.time);
-      const u = ease(Math.min(1, k.step.t));
-      const land = k.step.land || home[i];
-      target = k.step.from.clone().lerp(land, u);
-      target.y += STRAFE.lift * Math.sin(Math.PI * Math.min(1, k.step.t));
-      if (k.step.t >= 1) {
-        k.at.copy(land);
-        k.step = null;
-      }
-    }
-    const clip = l.ankle.getWorldPosition(new T.Vector3()),
-      want = clip.lerp(target, S);
-    limb(l.thigh, l.shin, l.ankle.position, want, new T.Vector3(l.s * 0.15, 0.05, 1));
-    f.rig.updateMatrixWorld(true);
-    const flat = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw + l.s * 0.25);
-    l.ankle.quaternion.copy(l.shin.getWorldQuaternion(new T.Quaternion()).invert().multiply(flat));
+  const p = f.ctrl.hips.getWorldPosition(new T.Vector3());
+  f.legs.forEach((l) => {
+    const hip = l.thigh.getWorldPosition(new T.Vector3()),
+      side = Math.sign(hip.clone().sub(p).dot(n)) || l.s,
+      a = l.ankle.getWorldPosition(new T.Vector3()),
+      push = (LANE - a.clone().sub(p).dot(n) * side) * w;
+    if (push <= 0) return;
+    const to = a.clone().sub(hip),
+      want = to.clone().addScaledVector(n, push * side),
+      q = new T.Quaternion().setFromUnitVectors(to.normalize(), want.normalize()),
+      parent = l.thigh.parent.getWorldQuaternion(new T.Quaternion());
+    l.thigh.quaternion.premultiply(parent.clone().invert().multiply(q).multiply(parent));
     f.rig.updateMatrixWorld(true);
   });
 }
@@ -482,13 +436,12 @@ function officerSettle(dt) {
       });
     }
   }
-  if (key === "loco" && (A.strafe || 0) < 0.3) {
+  if (key === "loco") {
     officerFootLock(f, A, dt);
     A.armTwist = null;
     A.lastWeapon = null;
   } else {
     A.lock = null;
-    if (key !== "loco") A.stepper = null;
   }
   A.inert.record(dt);
   // Skirt and capelet swing on springs.

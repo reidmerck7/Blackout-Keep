@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.12.2 on main (0.12.1 + fight lighting for the chapel)
+**Current build:** 0.12.3 on review/strafe-run-0123 (ER-style strafe run, backpedal, rooted attacks, dodge cost 11); main is 0.12.2
 **Main branch:** 0.12.2, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -36,6 +36,8 @@ with the officer and Iven rebuilt on real skeletons.
    Armor: plan in `docs/design/armor-and-equipment.md` (removable slots later).
 
 ## Decisions
+
+- Locked-on sideways movement is a hip-turned run (Elden Ring strafe run), feet in separate lanes, never crossing (Reid, Dec 7). Dodge costs 11 stamina (Reid, Dec 7).
 
 - The torch is mainly an exploration mechanic; boss arenas light themselves from in-world sources (sconces, braziers, moon) when the fight starts, so the fighters read anywhere (Reid, Dec 7).
 

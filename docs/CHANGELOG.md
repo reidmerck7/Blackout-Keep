@@ -2,6 +2,21 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.12.3 · Dec 7, 2026 (review branch)
+Locked-on locomotion to Elden Ring's light-weapon set (ref youtube.com/watch?v=aRRBR4JKEBA: strafe run 7:34).
+Reid picked the hip-turned strafe run over the gallop, then flagged diagonals, forward/back and attacks out of motion.
+- Sideways: the run cycle turned into the line of travel. Hips open up to 1.2 rad (~70°); spine/chest/head twist
+  back (0.5/0.3/0.15 of it) toward the target. The gallop and backstep stepper are removed.
+- `officerLanes`: past the hip limit each ankle stays 9 cm off the line of travel on its own hip's side, so legs
+  never cross. Diagonals (W+D etc.) no longer get the lane push: their hips turn the full angle, feet run straight.
+- Back (S, S+A, S+D): a backpedal, the jog cycle reversed (run is capped to jog), hips turned toward the opposite of
+  travel up to 1.0 rad, forward lean taken out (spine -0.2, chest -0.08).
+- Attacks are rooted: `swing()` zeroes leftover travel velocity. Before, a sprint (3.8 m/s) coasted ~0.7 m and a
+  W+D run (2.9 m/s) ~0.4 m into the swing, sliding the body off the planted feet.
+- Dodge stamina cost halved: 22 -> 11 (`DODGE_COST` in movement.js); stamina max still 100.
+- Measured speeds unchanged: sideways 2.95 m/s, diagonals 2.89, back 2.99 (diagonals are not faster).
+- New `tools/review/strafe_dirs.py`: every WASD combo + attack cases in the duel with Iven frozen, numbers + sheets.
+
 ## 0.12.2 · Dec 7, 2026 (review branch; was 0.11.5)
 Reid: the torch is for exploring; in the boss fight the officer and Iven should catch light wherever the fight
 goes without placing the torch. New `src/world/chapel-fight-light.js` (lighting and world only):
