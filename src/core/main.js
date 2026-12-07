@@ -11,6 +11,10 @@ function frame(now) {
   if (clock > noticeEnd) el("hint").style.opacity = 0;
   if (mode === "play") {
     let left = dt;
+    if (hitStop > 0) {
+      hitStop -= dt;
+      left = dt * 0.1;
+    }
     while (left > 0 && mode === "play") {
       const chunk = Math.min(1 / 60, left);
       update(chunk);

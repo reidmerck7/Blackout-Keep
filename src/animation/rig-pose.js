@@ -96,7 +96,17 @@ function pose(dt) {
   if (planted) {
     torch.quaternion.identity();
     torch.position.copy(plant).add(vec(0, 0.41, 0));
-  } else placeCarriedTorch(knight.arms[0].hand);
+  } else {
+    placeCarriedTorch(knight.arms[0].hand);
+    // Planting: the hand slides up the shaft and the torch comes upright as it nears the stone.
+    const down = (torchAct && knight.torchDown) || 0;
+    if (down > 0) {
+      const up = vec(0, 1, 0).applyQuaternion(torch.quaternion);
+      torch.position.addScaledVector(up, -0.19);
+      torch.quaternion.slerp(new T.Quaternion(), down);
+      torch.position.addScaledVector(vec(0, 1, 0).applyQuaternion(torch.quaternion), 0.19 - 0.33 * down);
+    }
+  }
   fireLight.position.copy(torch.position).add(vec(0, 0.38, 0));
   if (!planted && knight.officerModel) {
     // A flame at arm's length would blow out the armour nearest it. Keep the light at least

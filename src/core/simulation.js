@@ -1,6 +1,7 @@
 function update(dt) {
   let sprinting = false;
   elapsed += dt;
+  if (torchAct) advanceTorchAct(dt);
   hurt = Math.max(0, hurt - dt);
   bossHurt = Math.max(0, bossHurt - dt);
   ropeWait = Math.max(0, ropeWait - dt);

@@ -128,6 +128,17 @@ function officerCommit(f, a, M, t) {
     carry: (over + coil) * 0.7,
   };
 }
+// A blow Iven guards kicks the blade back the way it came, and up: the hand is thrown back toward
+// the officer and the blade turned aside, then the swing carries on from there.
+function officerDeflect(a) {
+  const none = { offset: new T.Vector3(), yaw: 0 };
+  if (!a.deflect) return none;
+  const u = a.time - a.deflect.at;
+  if (u < 0 || u > 0.6) return none;
+  const env = u < 0.05 ? u / 0.05 : Math.exp(-(u - 0.05) * 8),
+    k = a.deflect.across;
+  return { offset: new T.Vector3(-k * 0.13 * env, 0.07 * env, -0.16 * env), yaw: -k * 0.55 * env };
+}
 function officerAttackPose(f, dt) {
   const a = attack,
     M = OFFICER_MOVES[a.move],
@@ -178,7 +189,8 @@ function officerAttackPose(f, dt) {
   // Sword arm: reach the hand along its path. A hand above the shoulder lifts the shoulder
   // with it (the clavicle rises and comes forward), so a high chamber isn't cramped.
   const arm = f.arms[1],
-    hand = new T.Vector3(...moveAt(M.hand, t)).applyAxisAngle(ATTACK_UP, C.carry).add(new T.Vector3(C.shift.x, 0, C.shift.z)),
+    D = officerDeflect(a),
+    hand = new T.Vector3(...moveAt(M.hand, t)).applyAxisAngle(ATTACK_UP, C.carry).add(new T.Vector3(C.shift.x, 0, C.shift.z)).add(D.offset),
     shrug = 0.32 * clamp((hand.y - 1.2) / 0.45, 0, 1);
   if (f.clavicles) {
     f.clavicles[0].rotation.set(0, 0.35 * shrug, -shrug, "YXZ");
@@ -202,7 +214,7 @@ function officerAttackPose(f, dt) {
   // roll it about its own length so the edge faces along the cut (the cut's plane is set
   // before the swing starts and held through it, as a swordsman sets his edge on the wind-up).
   const rigQ = f.rig.getWorldQuaternion(new T.Quaternion());
-  const bladeAt = (u) => new T.Vector3(...moveAt(M.blade, clamp(u, 0, M.duration))).normalize().applyAxisAngle(ATTACK_UP, C.carry);
+  const bladeAt = (u) => new T.Vector3(...moveAt(M.blade, clamp(u, 0, M.duration))).normalize().applyAxisAngle(ATTACK_UP, C.carry + D.yaw);
   const tipAt = (u) => new T.Vector3(...moveAt(M.hand, clamp(u, 0, M.duration))).addScaledVector(bladeAt(u), 0.85);
   const b = bladeAt(t).applyQuaternion(rigQ);
   const grip = new T.Quaternion().setFromEuler(f.weapon.rotation);

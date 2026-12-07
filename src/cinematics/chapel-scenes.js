@@ -56,6 +56,10 @@ function filmAdvance(dt) {
     player.lerpVectors(film.p, vec(0.75, 0, -4.30696), progress);
     knight.rig.rotation.y = turn(Math.PI, direction(player, keeper), segment(t, 3.8, 4.75));
     walkSpeed = t > 0.55 && t < 3.55 ? 1.1 : 0;
+    // His first step starts while he is still straightening.
+    const step = segment(t, 6.35, 7.55);
+    keeper.x = film.b.x + Math.sin(0.18) * 0.3 * step;
+    keeper.z = film.b.z + Math.cos(0.18) * 0.3 * step;
   } else if (film.kind === "rope") {
     // At the loop, the player reaches while the keeper is still listening on the bench.
     player.lerpVectors(film.p, vec(1.06, 0, -4.27), segment(t, 0, 1.9));
@@ -259,20 +263,55 @@ function strides(f, n, amount) {
   }
   f.body.position.y += 0.03 * Math.sin(n * 2) * amount;
 }
+// Astra's note: stillness at the knock, the hand lingers on the pipe, a boot is drawn under, the
+// weight comes forward over it, he pushes up, and the first step starts before he is fully upright.
+function ivenRise(t) {
+  const f = iven,
+    ease = (x) => x * x * (3 - 2 * x),
+    listen = ease(segment(t, 3.25, 4.3)),
+    draw = ease(segment(t, 4.45, 5.25)),
+    shift = ease(segment(t, 4.95, 5.8)),
+    push = ease(segment(t, 5.55, 7.05)),
+    step = segment(t, 6.35, 7.55),
+    release = ease(segment(t, 5.0, 5.75));
+  // Breath, held while he listens.
+  const breath = 0.012 * Math.sin(t * 2.2) * (1 - segment(t, 2.9, 3.25) + segment(t, 4.6, 5.2));
+  sit(f, 1 - push);
+  const lead = f.legs.find((l) => Math.sign(l.s) === Math.sign(f.arms[1].s)) || f.legs[0];
+  for (const l of f.legs) {
+    const under = l === lead ? draw : 0.35 * draw;
+    l.shin.rotation.x += 0.42 * under * (1 - push);
+    l.thigh.rotation.x += 0.1 * under * (1 - push);
+  }
+  if (step > 0) {
+    const swing = Math.sin(Math.PI * step);
+    lead.thigh.rotation.x += -0.45 * swing;
+    lead.shin.rotation.x += 0.55 * swing;
+    const back = f.legs.find((l) => l !== lead);
+    if (back) back.thigh.rotation.x += 0.2 * step * (1 - step);
+  }
+  // Weight forward over the drawn boot, then up through it.
+  f.body.rotation.x += 0.24 * shift * (1 - push) + 0.1 * Math.sin(Math.PI * push) + breath;
+  f.body.rotation.z += -0.05 * Math.sign(lead.s) * shift * (1 - push);
+  f.body.position.y += 0.03 * Math.sin(Math.PI * step) * step;
+  f.head.rotation.y = -0.3 + 0.62 * listen;
+  f.head.rotation.z = -0.13 * (1 - listen);
+  f.head.rotation.x += 0.08 * listen - 0.06 * shift * (1 - push) - 0.04 * push;
+  // The hand stays on the pipe after the knock, then lets go as the weight comes off the bench.
+  if (release < 1) {
+    scene.updateMatrixWorld(true);
+    const rest = f.arms[0].hand.getWorldPosition(vec());
+    handTo(f, 0, pipeMouth.clone().add(vec(0.04, 0.105, 0.018)).lerp(rest, release));
+  }
+  f.arms[0].upper.rotation.z += -0.72 * (1 - push) * release;
+  f.arms[0].lower.rotation.x += -0.5 * (1 - push) * release;
+}
 function filmPose() {
   let t = film.time;
   knight.weapon.visible = film.kind === "fall";
   if (film.kind === "review") {
     knight.weapon.visible = true;
-    const listen = segment(t, 3.05, 4.15);
-    const rise = segment(t, 5.0, 7.4);
-    sit(iven, 1 - rise);
-    iven.body.rotation.x += 0.18 * Math.sin(Math.PI * rise);
-    iven.head.rotation.y = -0.3 + 0.65 * listen;
-    iven.head.rotation.z = -0.13 * (1 - listen);
-    iven.head.rotation.x += 0.08 * listen - 0.06 * rise;
-    iven.arms[0].upper.rotation.z = -0.72 * (1 - rise);
-    iven.arms[0].lower.rotation.x = -0.78 * (1 - rise);
+    ivenRise(t);
   } else if (film.kind === "rope") {
     if (!planted) {
       knight.arms[0].upper.rotation.set(0.22, -0.19, -0.48);

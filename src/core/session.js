@@ -20,6 +20,7 @@ let mode = "cover",
   pitch = 0,
   locked = false,
   planted = false,
+  torchAct = null,
   plant = vec(),
   step = 0,
   keeperStep = 0;

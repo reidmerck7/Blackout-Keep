@@ -34,8 +34,22 @@ function restart() {
   resume();
   announce("The chapel checkpoint · Approach the rope and press E.", 4);
 }
+// The plant and the pick-up are short actions (officer only): the torch hand lowers, the shaft
+// touches stone, the hand lets go and goes straight to the sword grip; the pick-up reverses it.
+// `planted` flips at the contact. See officerTorchAct (officer-anim.js).
+const TORCH_ACT = { time: 0.62, contact: 0.52 };
 function plantTorch() {
-  if (mode !== "play" || roll || attack) return;
+  if (mode !== "play" || roll || attack || torchAct) return;
+  if (knight.officerModel && !(planted && flatDist(player, plant) > 1.7)) {
+    const lift = planted;
+    if (!lift) {
+      const a = knight.rig.rotation.y;
+      plant.copy(player).add(vec(Math.sin(a + 0.55) * 0.45, 0, Math.cos(a + 0.55) * 0.45));
+      plant.y = floorHeight(plant.z);
+    }
+    torchAct = { lift, t: 0, flipped: false };
+    return;
+  }
   if (planted && flatDist(player, plant) > 1.7) {
     announce("Return to the flame to recover your torch.", 2);
     return;
@@ -48,6 +62,9 @@ function plantTorch() {
       .add(vec(Math.sin(a + 0.7) * 0.6, 0, Math.cos(a + 0.7) * 0.6));
     plant.y = floorHeight(plant.z);
   }
+  torchContactSound();
+}
+function torchContactSound() {
   sound(140, 0.13, "triangle", 0.1, 65);
   announce(
     planted
@@ -55,4 +72,25 @@ function plantTorch() {
       : "Torch recovered",
     2,
   );
+}
+function advanceTorchAct(dt) {
+  const a = torchAct;
+  a.t += dt;
+  // A roll or a hit cuts it short: finish the half that matters at once.
+  const cut = roll > 0 || hurt > 0.18 || mode !== "play";
+  if (!a.flipped && (cut || a.t >= TORCH_ACT.time * TORCH_ACT.contact)) {
+    a.flipped = true;
+    // The shaft stands where it met the stone.
+    if (!a.lift && !cut) {
+      plant.x = torch.position.x;
+      plant.z = torch.position.z;
+      plant.y = floorHeight(plant.z);
+    }
+    planted = !a.lift;
+    torchContactSound();
+  }
+  if (cut || a.t >= TORCH_ACT.time) {
+    torchAct = null;
+    if (a.queued && !cut) swing(a.queued === "heavy");
+  }
 }

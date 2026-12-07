@@ -128,7 +128,10 @@ function officerBase(dt) {
     angle = Math.atan2(localX, localZ);
   const backwards = locked && delta.length() > 1e-4 && Math.abs(angle) > 1.75;
   // Only while locked on: otherwise the officer turns to face where he walks.
-  const wantYaw = locked && delta.length() > 1e-4 ? clamp(backwards ? turn(0, angle - Math.PI, 1) : angle, -1.0, 1.0) : 0;
+  // Locked on and moving sideways or back: step (officerStrafe) instead of turning the walk cycle.
+  const strafeWant = locked && v > 0.25 && Math.abs(angle) > 0.55 ? 1 : 0;
+  A.strafe = T.MathUtils.lerp(A.strafe || 0, strafeWant, 1 - Math.exp(-dt * 8));
+  const wantYaw = locked && delta.length() > 1e-4 ? clamp(backwards ? turn(0, angle - Math.PI, 1) : angle, -1.0, 1.0) * (1 - A.strafe) : 0;
   A.legYaw = T.MathUtils.lerp(A.legYaw, wantYaw * clamp(v / 0.8, 0, 1), 1 - Math.exp(-dt * 10));
 
   const target = officerWeights(walkSpeed);
@@ -214,6 +217,122 @@ function officerBase(dt) {
   }
   officerCarry(f);
   officerStairs(f, dt);
+  officerStrafe(f, A, dt, delta);
+  officerTorchAct(f);
+}
+// Planting the torch: he sinks and leans, the torch hand lowers until the shaft meets the stone
+// (sliding up the shaft to just under the head), lets go, and goes straight to the sword's pommel,
+// where it stays while the torch is planted. Picking it up runs the other way. torchAct.t is the
+// clock (interaction.js); `planted` flips at the contact.
+const TORCH_PLANT = { drop: 0.36, lean: 0.7, grip: 0.55 };
+function officerTorchAct(f) {
+  const a = torchAct,
+    c = TORCH_ACT.contact,
+    free = f.arms[0];
+  let down = 0,
+    grip = planted ? 1 : 0;
+  if (a) {
+    const n = clamp(a.t / TORCH_ACT.time, 0, 1),
+      before = n < c,
+      u = before ? ease(n / c) : ease((n - c) / (1 - c));
+    down = before ? u : 1 - u;
+    grip = a.lift ? (before ? 1 - u : 0) : before ? 0 : u;
+  }
+  f.torchDown = down;
+  f.pommelHold = grip > 0.5;
+  if (down < 1e-3 && grip < 1e-3) return;
+  if (down > 0) {
+    f.rig.updateMatrixWorld(true);
+    const feet = f.legs.map((l) => l.ankle.getWorldPosition(new T.Vector3()));
+    f.body.position.y -= TORCH_PLANT.drop * down;
+    const lean = new T.Quaternion().setFromEuler(new T.Euler(TORCH_PLANT.lean * 0.6 * down, 0.25 * free.s * down, 0));
+    f.ctrl.spine.quaternion.premultiply(lean);
+    f.ctrl.chest.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), TORCH_PLANT.lean * 0.4 * down));
+    f.rig.updateMatrixWorld(true);
+    f.legs.forEach((l, i) => {
+      limb(l.thigh, l.shin, l.ankle.position, feet[i], OFFICER_STAIR_POLE);
+      f.rig.updateMatrixWorld(true);
+    });
+  }
+  f.rig.updateMatrixWorld(true);
+  const base = free.hand.getWorldPosition(new T.Vector3()),
+    pommel = f.weapon.localToWorld(new T.Vector3(0, 0.16, 0)),
+    stone = plant.clone().add(new T.Vector3(0, TORCH_PLANT.grip, 0)),
+    target = base.lerp(pommel, grip).lerp(stone, down),
+    pole = new T.Vector3(free.s * 0.7, -0.75 + 0.5 * down, -0.25 - 0.3 * down);
+  const handWas = free.hand.getWorldQuaternion(new T.Quaternion());
+  handTo(f, 0, target, pole);
+  f.rig.updateMatrixWorld(true);
+  const sword = f.arms[1].hand.getWorldQuaternion(new T.Quaternion()),
+    want = handWas.slerp(sword, grip);
+  free.hand.quaternion.copy(free.lower.getWorldQuaternion(new T.Quaternion()).invert().multiply(want));
+  f.rig.updateMatrixWorld(true);
+}
+// Combat footwork when locked on: sidesteps and backsteps. The hips stay square to the target and
+// each foot stays where it was put until the body has moved off it, then steps (one foot at a time,
+// lifted) to where it will be needed, so he shuffles sideways and gives ground backwards like a
+// fencer instead of running a forward cycle turned sideways. Blended in by A.strafe.
+const STRAFE = { width: 0.15, reach: 0.17, time: 0.23, lift: 0.07, lead: 0.14, crouch: 0.045 };
+function officerStrafe(f, A, dt, delta) {
+  const S = A.strafe || 0;
+  if (S < 0.01) {
+    A.stepper = null;
+    return;
+  }
+  const yaw = f.rig.rotation.y,
+    rq = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw),
+    vel = delta.clone().divideScalar(Math.max(dt, 1e-4)),
+    p = f.rig.position;
+  // Where each foot belongs now (legs[0] right, legs[1] left), a little ahead along the motion.
+  const home = f.legs.map((l) => {
+    const h = new T.Vector3(l.s * STRAFE.width, 0, 0.02).applyQuaternion(rq).add(p).addScaledVector(vel, STRAFE.lead);
+    h.y = floorHeight(h.z) + 0.1;
+    return h;
+  });
+  if (!A.stepper) {
+    f.rig.updateMatrixWorld(true);
+    A.stepper = f.legs.map((l, i) => ({ at: l.ankle.getWorldPosition(new T.Vector3()).setY(home[i].y), step: null }));
+  }
+  const F = A.stepper;
+  if (!F.some((k) => k.step)) {
+    // The foot furthest from where it belongs steps; the very first step is the foot on the side
+    // he's moving toward, so he opens his stance instead of crossing. At speed the trailing foot
+    // then crosses over, as a quick sideways run does.
+    const side = vel.clone().applyQuaternion(rq.clone().invert()).x,
+      errs = F.map((k, i) => Math.hypot(k.at.x - home[i].x, k.at.z - home[i].z));
+    let pick = errs[0] > errs[1] ? 0 : 1;
+    if (F.first === undefined && Math.abs(side) > 0.3) pick = f.legs.findIndex((l) => Math.sign(l.s) === Math.sign(side));
+    if (errs[pick] > STRAFE.reach || errs[1 - pick] > STRAFE.reach) {
+      F[pick].step = { from: F[pick].at.clone(), t: 0 };
+      F.first = false;
+    }
+  }
+  // Crouch into a fighting stance, bobbing a little with each step.
+  const stepping = F.reduce((m, k) => Math.max(m, k.step ? Math.sin(Math.PI * Math.min(1, k.step.t)) : 0), 0);
+  f.body.position.y -= S * (STRAFE.crouch - 0.012 * stepping);
+  f.rig.updateMatrixWorld(true);
+  f.legs.forEach((l, i) => {
+    const k = F[i];
+    let target = k.at.clone();
+    if (k.step) {
+      k.step.t += dt / STRAFE.time;
+      const u = ease(Math.min(1, k.step.t));
+      const land = home[i];
+      target = k.step.from.clone().lerp(land, u);
+      target.y += STRAFE.lift * Math.sin(Math.PI * Math.min(1, k.step.t));
+      if (k.step.t >= 1) {
+        k.at.copy(land);
+        k.step = null;
+      }
+    }
+    const clip = l.ankle.getWorldPosition(new T.Vector3()),
+      want = clip.lerp(target, S);
+    limb(l.thigh, l.shin, l.ankle.position, want, new T.Vector3(l.s * 0.15, 0.05, 1));
+    f.rig.updateMatrixWorld(true);
+    const flat = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw + l.s * 0.25);
+    l.ankle.quaternion.copy(l.shin.getWorldQuaternion(new T.Quaternion()).invert().multiply(flat));
+    f.rig.updateMatrixWorld(true);
+  });
 }
 // Walk-cycle phase table per clip: how far the left foot is ahead of the right at each phase.
 const officerFootTables = {};
@@ -347,11 +466,14 @@ function officerSettle(dt) {
       });
     }
   }
-  if (key === "loco") {
+  if (key === "loco" && (A.strafe || 0) < 0.3) {
     officerFootLock(f, A, dt);
     A.armTwist = null;
     A.lastWeapon = null;
-  } else A.lock = null;
+  } else {
+    A.lock = null;
+    if (key !== "loco") A.stepper = null;
+  }
   A.inert.record(dt);
   // Skirt and capelet swing on springs.
   if (f.cloth) springChains(f, f.cloth, dt);
@@ -439,7 +561,7 @@ function kind_allows_plant(key) {
 function officerGrip(f) {
   if (!f.grips) return;
   f.grips.forEach((g, i) => {
-    const holding = i === 1 || !planted;
+    const holding = i === 1 || !planted || (i === 0 && f.pommelHold);
     g.fingers.rotation.set(0, 0, holding ? -g.s * 1.35 : -g.s * 0.35);
     g.thumb.rotation.set(holding ? -0.3 : 0, 0, holding ? -g.s * 0.7 : -g.s * 0.2);
   });

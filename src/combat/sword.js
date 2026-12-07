@@ -1,6 +1,11 @@
 // Light presses chain through the combo (cut1 -> cut2 -> cut3 -> cut1); a press during a
 // move is kept and plays at that move's chain point. A heavy needs the torch planted.
 function swing(heavy, chained = false) {
+  // Pressed while planting or lifting the torch: play it when the hand is free.
+  if (torchAct && mode === "play" && !roll) {
+    torchAct.queued = heavy ? "heavy" : "light";
+    return;
+  }
   if (attack && !roll && mode === "play") {
     queuedAttack = heavy ? "heavy" : "light";
     return;
@@ -9,6 +14,7 @@ function swing(heavy, chained = false) {
     mode !== "play" ||
     roll ||
     attack ||
+    torchAct ||
     hurt > 0.18 ||
     phase === "choice" ||
     phase === "after"
@@ -32,6 +38,15 @@ function swing(heavy, chained = false) {
   sound(170, heavy ? 0.24 : 0.14, "triangle", 0.1, 38);
 }
 const attackMove = () => (attack ? OFFICER_MOVES[attack.move] : null);
+// Seconds of hit-stop left: the game runs at a tenth of its speed for a beat when a blow lands.
+let hitStop = 0;
+// Which way the officer's swing travels across Iven (+1 toward the officer's left), from the
+// authored chest turn across the hit; 0 for a straight overhead blow.
+function swingAcross(M) {
+  const a = moveAt(M.chest, Math.max(0, M.hit[0] - 0.08))[0],
+    b = moveAt(M.chest, Math.min(M.hit[1], M.duration))[0];
+  return Math.abs(b - a) < 0.15 ? 0 : Math.sign(b - a);
+}
 // Called every frame of the hit window until the blade connects. Returns true on a hit.
 function resolveHit() {
   const M = attackMove();
@@ -45,6 +60,13 @@ function resolveHit() {
   guard = Math.max(0, guard - damage);
   bossHurt = 0.19;
   bossHits++;
+  // Reactions: guarded, Iven braces and the blade kicks aside; caught in his recovery, his near
+  // shoulder buckles, the yoke tips and a boot steps back to catch him (iven-anim.js).
+  const across = swingAcross(M);
+  // A blade travelling toward the officer's left meets Iven's left side first (they face each other).
+  ivenReact(exposed ? "stagger" : "guard", across);
+  if (!exposed && attack) attack.deflect = { at: attack.time, across: across || 1 };
+  hitStop = exposed ? 0.085 : 0.055;
   ivenStruck();
   chime(exposed ? 175 : 310);
   event(exposed ? "opening hit" : "guard hit");

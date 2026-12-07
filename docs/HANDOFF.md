@@ -96,13 +96,17 @@ files stay with Reid (`base_basic_pbr.glb` is the one used; also `base_basic_sha
 Done in 0.10.0: decimated to 45k, xatlas UVs, colour / metal-rough / normal / AO baked at 2K, shared skeleton
 re-fitted, heat weights plus rules, skirt and capelet spring chains (`springChains`, shared with Iven),
 full PBR in game. Pipeline and notes: `production/characters/officer/rodin/README.md`.
-Still to do: the glint pass (`docs/design/armor-and-equipment.md`: material split, chapel reflection probe,
-bloom); peak planted-foot slide is a little higher than 0.9.0 on walk start and walk turn.
+Done in 0.11.0: glint pass (`src/render/glint.js`: chapel reflection probe as the environment, bloom on the
+finished frame via `vendor/postprocessing.js`, steel wear on roughness; bloom off on Low quality). Motion:
+foot lock (`officerFootLock`), clean loop seams in the clip builder, continuous blade edge and forearm twist,
+whole-body commit (`officerCommit`), locked-on footwork (`officerStrafe`), torch plant action
+(`torchAct` / `officerTorchAct`), Iven's hit reactions (`ivenReact`) and rising (`ivenRise`).
 Later: an unarmored base body and removable armor slots (head, chest, arms, legs, cloak), per that doc.
 
 ## Next priorities after the Rodin officer
 
-From Astra's 0.9.0 playtest (good notes; Claude agrees):
+From Astra's 0.9.0 playtest (good notes; Claude agrees). 1-4 done in 0.11.0 (attacks that start from the
+boot carrying the weight still slide the planted foot; next pass):
 1. **Hit reactions**: line the blade pass up with the reaction; guarded hit → Iven braces, the officer's blade
    kicks aside; hit during recovery → his near shoulder buckles, the yoke tips, a boot catches him.
 2. **Combat sidesteps and backstep** for the officer (dedicated strafe/back motion instead of the forward

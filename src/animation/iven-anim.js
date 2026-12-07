@@ -300,8 +300,11 @@ function ivenPose(dt) {
     ivenRestClapper(f);
   }
   ivenSettle(f, dt, key);
-  // The blend moves the hands; put them back on the clapper where it is.
-  if (ivenAnim.hold && ivenAnim.age < ivenAnim.blend) {
+  const reacting = combat && !!ivenAnim.react;
+  if (combat) ivenReactPose(f, dt);
+  else ivenAnim.react = null;
+  // The blend (or a hit reaction) moves the hands; put them back on the clapper where it is.
+  if (ivenAnim.hold && (ivenAnim.age < ivenAnim.blend || reacting)) {
     f.rig.updateMatrixWorld(true);
     const aim = new T.Vector3(0, -1, 0).applyQuaternion(clapper.quaternion);
     handTo(f, 1, clapperState.grip.clone(), new T.Vector3(0.8, -0.4, -0.5));
@@ -320,6 +323,68 @@ function ivenPose(dt) {
   f.rig.updateMatrixWorld(true);
   updateClapperChain(f.hoop.getWorldPosition(new T.Vector3()), clapperState.eye.clone(), dt);
   ivenAnim.feet = [f.ctrl.footL, f.ctrl.footR].map((b) => b.getWorldPosition(new T.Vector3()));
+}
+// Hit reactions, layered on whatever he is doing. kind "guard": a brace (knees give a little, he
+// leans into the blow, chin tucks). kind "stagger" (struck in his recovery): the near shoulder
+// buckles and the yoke tips toward it, the chest turns away and leans back, his weight drops, and the
+// near boot steps back to catch him, then returns. across: which way the blade travelled (+1 toward
+// the officer's left, i.e. it met Iven's left side first; 0 straight down).
+const IVEN_REACT = { guard: 0.42, stagger: 1.0 };
+function ivenReact(kind, across) {
+  ivenAnim.react = { kind, side: across, t: 0, pushed: 0 };
+}
+function ivenReactPose(f, dt) {
+  const R = ivenAnim.react;
+  if (!R) return;
+  R.t += dt;
+  const u = R.t;
+  if (u > IVEN_REACT[R.kind]) {
+    ivenAnim.react = null;
+    return;
+  }
+  const s = R.side; // +1: his left side was hit
+  if (R.kind === "guard") {
+    const env = u < 0.06 ? u / 0.06 : Math.exp(-(u - 0.06) * 8);
+    f.body.position.y -= 0.035 * env;
+    f.ctrl.chest.rotateX(0.1 * env); // into the blow
+    f.ctrl.upperChest.rotateZ(-s * 0.05 * env);
+    f.ctrl.head.rotateX(0.12 * env);
+    f.ctrl.spine.rotateY(s * 0.06 * env);
+    return;
+  }
+  const env = u < 0.09 ? ease(u / 0.09) : Math.exp(-(u - 0.09) * 3.4);
+  const side = s || 1;
+  f.body.position.y -= 0.075 * env;
+  f.ctrl.spine.rotateY(side * 0.26 * env); // the struck shoulder goes back
+  f.ctrl.chest.rotateX(-0.16 * env); // knocked back
+  f.ctrl.upperChest.rotateZ(-side * 0.2 * env); // the yoke tips toward the struck side
+  const clav = side > 0 ? f.ctrl.clavicleL : f.ctrl.clavicleR;
+  if (clav) clav.rotateZ(-side * 0.28 * env); // the near shoulder buckles
+  f.ctrl.head.rotateX(0.15 * env);
+  // Shoved back a little (real travel, away from the officer).
+  const push = 0.12 * clamp(u / 0.22, 0, 1);
+  const away = new T.Vector3(keeper.x - player.x, 0, keeper.z - player.z);
+  if (away.lengthSq() > 1e-6 && push > R.pushed) {
+    away.normalize().multiplyScalar(push - R.pushed);
+    keeper.add(away);
+    R.pushed = push;
+  }
+  // The near boot steps back and catches him, then comes back under him.
+  const step = segment(u, 0.08, 0.32) * (1 - segment(u, 0.62, 0.92));
+  const lifting = (u > 0.08 && u < 0.32) || (u > 0.62 && u < 0.92);
+  const leg = side > 0 ? f.legs[1] : f.legs[0];
+  if (step > 0.001 && leg) {
+    f.rig.updateMatrixWorld(true);
+    const at = leg.ankle.getWorldPosition(new T.Vector3()),
+      back = new T.Vector3(0, 0, -1).applyQuaternion(f.rig.getWorldQuaternion(new T.Quaternion()));
+    at.addScaledVector(back, 0.22 * step);
+    at.x += 0; // keep the line
+    if (lifting) at.y += 0.07 * Math.sin(Math.PI * (u < 0.5 ? segment(u, 0.08, 0.32) : segment(u, 0.62, 0.92)));
+    const footQ = leg.ankle.getWorldQuaternion(new T.Quaternion());
+    limb(leg.thigh, leg.shin, leg.ankle.position, at, new T.Vector3(leg.s * 0.15, 0.05, 1));
+    f.rig.updateMatrixWorld(true);
+    leg.ankle.quaternion.copy(leg.shin.getWorldQuaternion(new T.Quaternion()).invert().multiply(footQ));
+  }
 }
 // Root motion for a move between two times (keeper travel along his facing).
 function ivenMoveTravel(m, t0, t1) {

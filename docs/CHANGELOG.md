@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.11.0 · Dec 7, 2026 (review branch, in progress)
+## 0.11.0 · Dec 7, 2026 (review branch)
 From Reid's notes on 0.10.0 (foot slide, choppy sprint, the hand contorting in attacks, swings without the body):
 - Sprint: the run clip's loop seam snapped the right shin 54 degrees once per stride (also on 0.9.0). The
   clip builder now searches for the cleanest loop and spreads what's left of the seam over the cycle
@@ -22,6 +22,23 @@ From Reid's notes on 0.10.0 (foot slide, choppy sprint, the hand contorting in a
 - Glint: a reflection probe of the chapel (rendered once after loading) is now the environment, so the steel
   reflects the window, candles and sconces; bloom on highlights only, on the finished frame (High and
   Balanced quality); wear noise breaks up the roughness of the officer's metal so highlights travel.
+From Astra's 0.9.0 notes:
+- Hit reactions: a guarded hit makes Iven brace and kicks the officer's blade aside; a hit in his recovery
+  buckles his near shoulder, tips the yoke, turns his chest away and drops his weight while the near boot
+  steps back to catch him. The reaction follows the direction the blade travelled. Short hit-stop on contact
+  (0.055 s guarded, 0.085 s clean).
+- Locked-on sidesteps and backstep: the hips stay square to Iven and the feet step one at a time (lead foot
+  first, a lifted step each) instead of the forward cycle turned sideways. Planted-foot slide strafing right
+  5.3 (0.9.0) -> 0.9 m/s, left 5.0 -> 0.9, back 1.9 -> 0.03. Speeds unchanged.
+- Iven rising in the review scene: still while he listens, his hand stays on the pipe, a boot draws under,
+  the weight comes forward over it, he pushes up, and the first step starts before he is upright.
+- Torch plant is now an action (0.6 s): he sinks and leans, the hand slides up the shaft as it lowers, the
+  torch stands where it meets the stone, and the freed hand goes straight to the pommel and stays there
+  while it is planted. Picking it up runs the other way. An attack pressed during it plays when the hand
+  is free; a roll or a hit finishes it at once.
+Known: stopping from a walk slides a planted foot a little more than 0.9.0 (1.65 vs 0.89 m/s); attacks still
+slide a planted foot (heavy 3.7 m/s) - stepping in attacks is a next pass. Not done: Astra's note 5 (wrist
+catch framing) and getting hit interrupting an attack.
 
 ## 0.10.0 · Dec 7, 2026 (review branch)
 The officer rebuilt from Reid's Rodin model (`production/characters/officer/rodin/`):
