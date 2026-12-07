@@ -2,6 +2,18 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.13.2 · Dec 7, 2026 (review branch)
+Reid: the moonlight is a bit much; no flaring of the light sources in the fight; the characters should be
+better lit and less shadowed, and the game overall is darker than he'd like and leans too much on placed lights.
+(`src/world/chapel-fight-light.js`, `src/render/renderer-materials.js`)
+- No duel flare-up: the sconces stay as they are, the two braziers are simply lit; the light is the same in
+  and out of the fight.
+- Moon x0.8, and only 30% of it casts shadows (was 60%), so its shadows are faint.
+- Brighter room: sky/bounce fill 0.3 -> 0.72, exposure 1.18 -> 1.3; the torch is 20% weaker so it no longer
+  blows out whatever it is next to.
+- The officer, Iven and the clapper get a soft fill from above (their own colour, never into black) and keep
+  a gentler rim (cool moon / warm fire) plus 1.3x probe glint, at all times.
+
 ## 0.13.1 · Dec 7, 2026 (review branch)
 Grip on the new sword (Reid: "grip could be slightly adjusted"):
 - The sword sits 7 cm further down in the fist, so the guard is right under the sword hand instead of a hand's
