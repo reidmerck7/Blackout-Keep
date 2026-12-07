@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.14.4 on review/roll-0144 (roll slides along obstacles, one-foot-at-a-time start step); main is 0.14.3
-**Main branch:** 0.14.3, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.14.4 on main (roll slides along obstacles, one-foot-at-a-time start step)
+**Main branch:** 0.14.4, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
