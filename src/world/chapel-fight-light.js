@@ -47,7 +47,13 @@ const arena = { k: 0, last: null, braziers: [], rims: [], patched: new Set(), ba
   moon.target.position.set(0.5, 0, -1);
   moon.position.copy(moon.target.position).addScaledVector(dir, 7.5);
   moon.castShadow = true;
-  moon.shadow.mapSize.set(1024, 1024);
+  moon.shadow.mapSize.set(768, 768); // a little softer at the edges
+  // Soft shadows: part of the moonlight comes from an unshadowed twin, so shade under a pew or a fighter
+  // keeps some of it (r160 has no shadow intensity).
+  arena.moonFill = new T.DirectionalLight(moon.color, 0);
+  arena.moonFill.position.copy(moon.position);
+  arena.moonFill.target = moon.target;
+  scene.add(arena.moonFill);
   Object.assign(moon.shadow.camera, { left: -7.5, right: 7.5, top: 8.5, bottom: -8.5, near: 0.1, far: 22 });
   moon.shadow.camera.updateProjectionMatrix();
   moon.shadow.bias = -0.0008;
@@ -174,7 +180,10 @@ function arenaLight() {
   });
   arena.coalMat.emissiveIntensity = 0.12 + 1.6 * flare(0.3, 0.9);
   hemi.intensity = arena.base.hemi * (1 + 0.2 * ease);
-  moon.intensity = arena.base.moon * (1 + 0.55 * ease);
+  const moonAll = arena.base.moon * (1 + 0.55 * ease),
+    shadowShare = moon.castShadow ? 0.6 : 1;
+  moon.intensity = moonAll * shadowShare;
+  arena.moonFill.intensity = moonAll * (1 - shadowShare);
 
   // Rims: patch the models once they exist, then aim each rim every frame.
   if (typeof knight !== "undefined" && knight.officerModel) arenaRimRoot(knight.rig, () => knight.rig.getWorldPosition(arenaTmp.p).setY(1.2));
