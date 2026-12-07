@@ -1,6 +1,6 @@
 # Blackout Keep · Status
 
-Read this first in every session. Update it before you finish.
+Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
 **Current build:** 0.9.0, on main (merged Dec 7)
 **Main branch:** 0.9.0 (commit 420276f), live at https://reidmerck7.github.io/Blackout-Keep/
@@ -21,12 +21,13 @@ with the officer and Iven rebuilt on real skeletons.
 | Officer model: textured, rigged, in game | Claude | Done in 0.3.0 |
 | Officer movement and weapons (mocap locomotion, sword, grips) | Claude | Done in 0.4.0, on main |
 | Officer attacks redesigned (Elden Ring pacing) | Claude | Done in 0.5.1, on main |
-| Iven: model, clapper weapon, new moves | Claude | Done in 0.6.0, waiting for Reid's playtest |
+| Iven: model, clapper weapon, new moves | Claude | Done, on main (0.9.0) |
+| Rodin officer (paid tool): game-ready model with PBR | Claude | Files received (Reid re-attaches in new chat); not started |
 | GitHub access for Claude | Reid | Done; Claude pushes review branches |
 
 ## Next
 
-1. Motion approved and merged (0.9.0). Next: armor glint pass; Rodin trial for the base body.
+1. Rodin officer into the game (plan in HANDOFF.md), then the glint pass. Then Astra's 0.9.0 notes: hit reactions, sidesteps, Iven rising, torch-plant contact.
    Armor: plan in `docs/design/armor-and-equipment.md` (glint first, then removable slots); Reid to decide on a paid 3D tool (Rodin trial suggested).
 2. Next areas use the same environment layers; the kit textures and scripts carry over.
 2. Iven's cutscene poses on the new body (seated, rising, the ending); tune his AI and timings to the new moves.

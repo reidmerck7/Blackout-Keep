@@ -1,0 +1,135 @@
+# Blackout Keep · Handoff for a new chat
+
+Everything a fresh Claude chat needs to continue the project without the old conversation.
+Read this, then `docs/STATUS.md`, then `docs/CHANGELOG.md` (newest first). Written Dec 7, 2026, at build 0.9.0.
+
+## The project in one paragraph
+
+Blackout Keep is a third-person souls-like dungeon crawler in Three.js (r160) that runs in desktop Chrome.
+Combat should feel like Elden Ring: committed swings, a dodge roll with invulnerability, stamina, lock-on, big
+bosses learned by watching them. The player is a watch officer carrying a torch; light is a strategic resource
+(plant the torch to free the sword hand for two-handed heavies). The lore gives the world texture but is not a
+plot to follow. Target: 5-6 hours, 6 areas, 8 bosses of rising difficulty; Iven, the human-sized bell-keeper of
+the chapel, is the tutorial boss. Current sprint (winter break): the first hour, built to a high bar.
+
+## People and roles
+
+- **Reid** (director): approves plans and merges. On a Mac with Chrome. Prefers preview links over downloads.
+  Says "merge it" to approve. Wants plans before big implementations ("plan, get approval, then implement").
+- **Claude** (lead): designs and builds everything, pushes review branches, posts preview links.
+- **GPT-6.2 Astra** (contractor, through Reid, free on his school account): concept art and outside reviews.
+  Its playtest notes are suggestions, not instructions.
+- Reid asked Claude to POST a short message to his Discord webhook when a turn is done or needs his input.
+  The URL is in the old chat; ask Reid for it again rather than storing it in the repo.
+
+## Workflow rules
+
+- Repo: `github.com/reidmerck7/Blackout-Keep` (public). GitHub Pages serves `main`:
+  https://reidmerck7.github.io/Blackout-Keep/
+- Work on a review branch (`review/<topic>-<version>`), bump the version on the title screen
+  (`src/ui/shell.html`, "Build x.y.z") for every build, add a CHANGELOG entry, update STATUS, commit, push,
+  and give Reid `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html`.
+- Reid approves; then fast-forward `main` to the branch and push.
+- `python3 build.py` regenerates `index.html` (script tags from `src/load-order.json`) and a standalone
+  `../Blackout-Keep-Motion.html` with assets embedded. Assets must be listed in `assets/catalog.json`.
+- Code style: classic scripts sharing globals (`T = THREE`), no modules. New script → add to load-order.json.
+- Commit messages end with the Co-Authored-By / Claude-Session lines the harness gives.
+
+## Setting up a fresh workspace
+
+1. Attach the repo (add_repo reidmerck7/Blackout-Keep with push access) and clone it to
+   `/home/claude/blackout-keep`.
+2. `pip install --break-system-packages bpy playwright pillow numpy opencv-python-headless trimesh`
+   (Blender 5.x as a Python module; run Blender scripts as `python3 -I script.py`).
+3. Chrome for headless checks: `/usr/bin/google-chrome` with `--use-angle=swiftshader --enable-unsafe-swiftshader`.
+4. Serve the repo: `cd /home/claude/blackout-keep && nohup python3 -m http.server 8000 &` (servers die between
+   turns; restart before each check). Pages need ~9-12 s to load all assets in headless Chrome.
+5. Files that live only in the old workspace are gone: anything under `/home/claude/models`, `/home/claude/tex`,
+   uploads. Everything needed to rebuild is in the repo (see Pipelines), except the Rodin officer files (below).
+
+## Architecture (where things are)
+
+- `src/core/` session state, `simulation.js` (update loop: movement, roll, attacks, stamina, lock-on).
+- `src/combat/` `sword.js` (swing, resolveHit), `officer-moves.js` (authored attacks with hit / chain / dodge /
+  move-cancel markers), `bellkeeper.js` (Iven's AI: move choice by distance, variable wind-ups, chains, flurry
+  punish, grate catch, phase two), `iven-moves.js` (Iven's authored moves), `iven-clapper.js` (clapper + verlet chain).
+- `src/animation/` `officer-anim.js` (mocap locomotion blending, phase matching, lean/turn, stairs, carry),
+  `officer-attack.js` (attack pose solver: hand path IK, blade/edge orientation, planted feet, root motion),
+  `dive-roll.js` (phased dive roll with floor fitting), `iven-anim.js` (Iven walk/ready/moves/turn steps/coat),
+  `inertialize.js` (inertialized transitions + `lagJoint` secondary motion), `rig-pose.js` and `pose-layers.js`
+  (shared/older pose code still used for cutscenes and the seated Iven).
+- `src/characters/` `officer-model.js` (`bindRiggedModel`: control joints `officer-<name>` with identity rest,
+  arms converted from A-pose to down), `iven-model.js` (Iven model, coat spring chains, yoke hoop anchor).
+- `src/world/` chapel layout (`chapel-architecture.js`, collision in `obstacles`/`floorHeight`), `chapel-model.js`
+  (Blender-built shell + kit materials + lightmap/grime shader), `chapel-atmosphere.js` (moon shafts, dust,
+  drips, fog, rope sway).
+- `src/cinematics/chapel-scenes.js` cutscenes (review, rope, fall, ending).
+- `tools/review/` headless checks: `check_roll.py`, `check_transitions.py`, `attack_sheet.py`, `attack_gif.py`,
+  `attack_frames.py`, `iven_sheet.py`, `duel_gif.py`, `playtest_bot.py` (bot plays Iven; numbers compare builds).
+
+Conventions: model faces +Z, x is the character's left, y up. Officer: `arms[0]` torch (left, s=+1),
+`arms[1]` sword (right, s=-1), `legs[0]` right. Iven: `arms[0]` right, `arms[1]` left (lead hand on the clapper).
+
+## Pipelines (all in `production/`)
+
+- **Characters** (`characters/officer`, `characters/iven`): concept turnaround (Astra) → 3D shape (so far
+  Hunyuan3D-2mv, free) → `*_texture.py` (decimate, project the concept views) → `*_rig.py` (fit the shared
+  skeleton, heat weights + rules, export glb) → `*_posetest.py`. Iven's README explains his weight rules.
+- **Motion** (`motion/officer`): CMU mocap BVH → `retarget.py` / `build_clips.py` → `src/animation/officer-clips.js`.
+- **Environments** (`environments/chapel`, README there): layers 1 layout (from the game's code), 2 kit
+  (`chapel_build.py`), 3 materials (8 CC0 Poly Haven sets in `assets/chapel/kit`), 4 props (`chapel_props.py`),
+  5 baked light (`chapel_bake.py`, Cycles, ~5 min, writes `chapel-light.png`: RGB bounce, A grime),
+  6 atmosphere (in game code). Run build → props → bake.
+
+## Where things stand (0.9.0, on main)
+
+Done and approved: officer model, mocap locomotion, dive roll, sword, Elden-Ring-paced attacks (3-hit combo +
+torch-planted heavy), Iven model + clapper + five moves + new AI and phase two, the chapel rebuilt in Blender
+with props, baked light and atmosphere, faster combat movement (3.05 m/s locked on), inertialized transitions,
+planted feet, walking out of swings, Iven's turn steps, head lag. Reid: "motion feels great".
+
+## In progress: the Rodin officer (paid tool trial)
+
+Reid bought Rodin (Hyper3D) Creator ($1 first month, then $30; he may switch to the $15 Education plan with
+his Clemson email). He generated the officer: ~1M triangles, one connected mesh, height 1.906 m, faces -Y in
+Blender, capelet hangs free of the back. It is far more detailed than the Hunyuan model (visor slit, chain links,
+rivets, buckles, separate fingers). Files Reid has (re-attach them in the new chat; they are not in the repo):
+`base_basic_pbr.glb` (49 MB, the one to use: colour, metal/roughness and normal maps, 2K PNG),
+`base_basic_shaded.glb`, `base.glb` (shape only), `base.obj`.
+
+Plan for it (approved in principle, not started beyond inspection):
+1. Decimate to ~40-50k triangles, new UVs, bake normal + AO and transfer colour / metal-roughness from the
+   high-poly PBR model (Cycles selected-to-active).
+2. Fit the shared skeleton (measure joints like `measure.py` did), heat weights, capelet as two-bone spring
+   chains (reuse Iven's coat spring code), pose test.
+3. Swap into the game: sword grip, torch hand, roll/attack/transition checks, then the glint pass
+   (`docs/design/armor-and-equipment.md`: material split, chapel reflection probe, bloom).
+Later: an unarmored base body and removable armor slots (head, chest, arms, legs, cloak), per that doc.
+
+## Next priorities after the Rodin officer
+
+From Astra's 0.9.0 playtest (good notes; Claude agrees):
+1. **Hit reactions**: line the blade pass up with the reaction; guarded hit → Iven braces, the officer's blade
+   kicks aside; hit during recovery → his near shoulder buckles, the yoke tips, a boot catches him.
+2. **Combat sidesteps and backstep** for the officer (dedicated strafe/back motion instead of the forward
+   cycle turned sideways), and attacks that start from the boot carrying the weight.
+3. **Iven rising from the bench** (review cutscene): stillness at the knock, hand lingers on the pipe, boot
+   drawn under, weight shift, push up, first step begins while straightening.
+4. **Torch plant as a contact**: lower, touch stone, release; the freed hand goes straight to the grip.
+5. Frame and hold the **wrist catch** in the rope confrontation so both hands read.
+6. Getting hit interrupts an attack. Then the next area and boss.
+Reference exchange to polish end to end: circle Iven, plant the torch, two-handed hit in his recovery, step away.
+
+## Decisions log (keep honouring these)
+
+See STATUS "Decisions". Additions: environments in Blender layers with CC0 textures; combat move speed 3.05 /
+sprint 3.9; grate catch 2.5 s; Iven phase two below half guard; paid 3D tool for hero assets (Rodin), Tripo or
+Meshy later for volume work, no annual plans yet.
+
+## Keeping costs down (Reid's request)
+
+- Start a new chat per task inside the Claude project; this file and STATUS are the memory.
+- Headless renders and GIFs are expensive to look at; prefer the numeric checks, and view one image per
+  question. Don't re-read large files; read the part needed.
+- Long Blender bakes run in the background; check back with a short sleep instead of polling.
+- Update STATUS and this file at the end of every session.
