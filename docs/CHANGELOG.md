@@ -10,7 +10,7 @@ The shield (Reid: Elden Ring hand slots, torch or shield in the left hand; a rea
 - Block: with the shield out, hold right click (or K); it replaces the two-handed heavy. Blocks blows within
   70 degrees of his front: 25% chip, no stagger, stamina by Iven's move (slam 42, sweep 36, shoulder 30,
   hook 28, cast 24), refill at a third while raised, slide back 0.1-0.2 m. Out of stamina = guard break
-  (arm knocked wide, 1 s stagger, no roll). Guarded movement 1.9 m/s, no sprint, hips turn into travel less.
+  (arm knocked wide, 1 s stagger, no roll). Guarded movement 1.9 m/s, no sprint.
 - Block pressed during a swing is buffered (Reid asked; Elden Ring does this): the wind-up and hit play out,
   and the shield comes up at the move's recovery cancel point (dodgeAt, e.g. 0.62 s into cut1). Held, it
   stays up; a tap that was let go by then still raises it for 0.3 s.
