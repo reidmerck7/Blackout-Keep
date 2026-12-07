@@ -32,11 +32,12 @@ function update(dt) {
   } else {
     const input = attack ? vec(0, 0, 0) : movement();
     sprinting = !attack && input.lengthSq() > 0 && stamina > 1 && (keys.has("ShiftLeft") || keys.has("ShiftRight"));
-    const wish = input.multiplyScalar(sprinting ? 2.85 : phase === "duel" ? 2.15 : 1.75);
+    // In the fight he moves at a run (Reid: strafing felt painstakingly slow at 2.15 m/s).
+    const wish = input.multiplyScalar(sprinting ? 3.9 : phase === "duel" ? 3.05 : 1.75);
     if (sprinting) stamina = Math.max(0, stamina - 10 * dt);
     const change = wish.clone().sub(travelVelocity);
     travelVelocity.add(
-      change.clampLength(0, dt * (wish.lengthSq() > 0 ? 8.4 : 10.3)),
+      change.clampLength(0, dt * (wish.lengthSq() > 0 ? (phase === "duel" ? 12 : 8.4) : 10.3)),
     );
     walkSpeed = travelVelocity.length();
     let v = travelVelocity.clone().normalize();

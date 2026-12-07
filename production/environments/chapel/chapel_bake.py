@@ -60,8 +60,18 @@ bg.inputs[1].default_value = 0.0
 img = target("bounce")
 bpy.ops.object.bake(type="DIFFUSE", pass_filter={"INDIRECT"}, use_clear=True)
 bounce = pixels(img)
-# Night sky entering through the window and the stair opening, with its own bounce.
+# Candles: static, so their whole light (direct and bounce) is baked; only a little live light flickers.
+props = json.load(open(f"{OUT}/chapel-props.json"))
 for o in lamps: o.hide_render = True
+candle_lamps = []
+for c in props["clusters"]:
+    L = bpy.data.lights.new("candles", "POINT"); L.energy = 18; L.color = (1.0, 0.66, 0.32); L.shadow_soft_size = 0.2
+    o = bpy.data.objects.new("candles", L); o.location = G(*c); sc.collection.objects.link(o); candle_lamps.append(o)
+img = target("candles")
+bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, use_clear=True)
+candle_light = pixels(img)
+for o in candle_lamps: o.hide_render = True
+# Night sky entering through the window and the stair opening, with its own bounce.
 bg.inputs[1].default_value = 1.0
 img = target("sky")
 bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"}, use_clear=True)
@@ -85,7 +95,7 @@ pos = pixels(img)
 
 # Denoise the light gently (bake noise at these sample counts), keep the AO crisp.
 import cv2
-light = bounce + sky
+light = bounce + sky + candle_light
 light = cv2.bilateralFilter(light.astype(np.float32), 7, 0.08, 4)
 covered = (np.abs(pos).sum(-1) > 1e-4)
 # Grime: corners and crevices, damp rising from the floor line, runs under the window.

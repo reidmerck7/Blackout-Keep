@@ -11,7 +11,9 @@
    `assets/chapel/kit/` (`<name>-color/normal/orm.jpg`): medieval_red_brick (brick), medieval_blocks_03 (block),
    medieval_blocks_05 (floor), rustic_stone_wall (rubble), medieval_wall_01 (plaster), medieval_wood (wood),
    dark_wooden_planks (planks), rusty_metal_02 (rust). UVs are projected in world space per face.
-4. **Props** — next pass. For now the procedural benches, bell beam, rails and grate take the kit's wood and rust.
+4. **Props** — `chapel_props.py` (run after chapel_build.py, before chapel_bake.py): pews, altar and candles,
+   rubble, chains, rope coil, the bell frame and wheel. Writes `assets/chapel/chapel-props.json` (candle flame
+   positions, cluster light positions). The candles' light is baked as its own pass.
 5. **Light** — `chapel_bake.py` (Cycles) bakes into one 1024 lightmap (`assets/chapel/chapel-light.png`):
    RGB = bounce light from the six sconces and the moon plus night sky through the openings (sRGB-encoded,
    divided by 4); A = grime: crevice occlusion, damp rising from the floor line, runs under the window and soot
@@ -20,6 +22,6 @@
    shadows; the flat hemisphere fill drops from 0.84 to 0.3.
 6. **Atmosphere** — next pass (light shafts, dust, drips, low fog, the bell rope).
 
-Run with Blender's Python (`pip install bpy`): `python3 -I chapel_build.py` then `python3 -I chapel_bake.py`
+Run with Blender's Python (`pip install bpy`): `chapel_build.py`, then `chapel_props.py`, then `chapel_bake.py`
 (about five minutes on two cores). Output: `assets/chapel/chapel.glb` (one mesh per material, UV0 tiling,
 UV1 lightmap) and `chapel-light.png`.

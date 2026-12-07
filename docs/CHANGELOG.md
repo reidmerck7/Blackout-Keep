@@ -2,6 +2,19 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.7.1 · Dec 6, 2026 (review branch)
+- Chapel props (layer 4, `production/environments/chapel/chapel_props.py`), baked into the same lightmap so they
+  get the bounce light and grime and darken the floor where they stand:
+  - Pews with carved ends, back boards and kneelers replace the procedural benches (same places, same seat
+    height; Iven's is a plain one).
+  - A stone altar under the window with candles; candle clusters at the foot of the window wall and on the wall
+    ledges. Their warm light is baked, two clusters flicker live, and every lit candle has a flame.
+  - Rubble and fallen bricks in the corners and along the walls; loose stones at the edges of the stairs.
+  - Chains hanging from the vault bosses, ending in hooks; a coil of rope by the bell rope.
+  - The bell's frame: timbers from the beam to the walls, diagonal braces on stone corbels, a wheel on the axle.
+- The altar and the two floor candle clusters are obstacles.
+- Combat movement: 3.05 m/s locked on (was 2.15), sprint 3.9 (was 2.85), and he reaches speed faster in a fight.
+
 ## 0.7.0 · Dec 6, 2026 (review branch, chapel draft)
 - The chapel rebuilt in Blender, in layers (see `production/environments/chapel/README.md`): the same layout,
   now with depth: rubble plinth and cap course along the walls and up the stairs, brick, a string course,

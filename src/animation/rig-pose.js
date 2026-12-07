@@ -111,6 +111,7 @@ function pose(dt) {
   }
   fireLight.intensity =
     37 + Math.sin(clock * 12) * 1.8 + Math.sin(clock * 19) * 1.2;
+  chapelFlicker();
   if (mode === "film" && film.kind === "rope")
     fireLight.intensity *= 1 - 0.65 * segment(film.time, 3.2, 6.1);
   for (let i = 0; i < flames.length; i++) {

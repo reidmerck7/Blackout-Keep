@@ -195,13 +195,15 @@ curveRod(
   0.045,
 );
 tor(root, brass, ropeX, 0.99, ropeZ, 0.13, 0.036);
+// Kept in their own group (not merged by bake) so the modelled pews can replace them.
+const benchGroup = group(root);
 function bench(x, z) {
-  box(root, wood, x, 0.51, z, 2.3, 0.14, 0.61);
-  box(root, wood, x, 0.97, z - 0.26, 2.25, 0.34, 0.11);
+  box(benchGroup, wood, x, 0.51, z, 2.3, 0.14, 0.61);
+  box(benchGroup, wood, x, 0.97, z - 0.26, 2.25, 0.34, 0.11);
   for (const s of [-1, 1]) {
-    box(root, iron, x + s * 0.85, 0.25, z, 0.12, 0.5, 0.43);
+    box(benchGroup, iron, x + s * 0.85, 0.25, z, 0.12, 0.5, 0.43);
     rod(
-      root,
+      benchGroup,
       iron,
       [x + s * 0.85, 0.4, z - 0.24],
       [x + s * 0.85, 1.14, z - 0.24],
