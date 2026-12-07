@@ -99,10 +99,17 @@ function officerAttackPose(f, dt) {
     l.ankle.quaternion.copy(l.shin.getWorldQuaternion(new T.Quaternion()).invert().multiply(flat));
   });
 
-  // Sword arm: reach the hand along its path.
+  // Sword arm: reach the hand along its path. A hand above the shoulder lifts the shoulder
+  // with it (the clavicle rises and comes forward), so a high chamber isn't cramped.
   const arm = f.arms[1],
     hand = new T.Vector3(...moveAt(M.hand, t)),
-    target = f.rig.localToWorld(hand.clone().add(new T.Vector3(0, lift, 0)));
+    shrug = 0.32 * clamp((hand.y - 1.2) / 0.45, 0, 1);
+  if (f.clavicles) {
+    f.clavicles[0].rotation.set(0, 0.35 * shrug, -shrug, "YXZ");
+    if (M.twoHanded) f.clavicles[1].rotation.set(0, -0.35 * shrug, shrug, "YXZ");
+  }
+  f.rig.updateMatrixWorld(true);
+  const target = f.rig.localToWorld(hand.clone().add(new T.Vector3(0, lift, 0)));
   f.rig.updateMatrixWorld(true);
   const shoulder = arm.upper.getWorldPosition(new T.Vector3()),
     reach = 0.98 * (arm.lower.position.length() + arm.hand.position.length());

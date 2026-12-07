@@ -2,6 +2,13 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.5.1 · Dec 6, 2026 (review branch)
+- More commitment, same speed (from Reid's 0.5.0 playtest): hips and chest turn about 30% further, the pelvis
+  drops deeper into each strike, and every step and lunge is 25% longer. Dodge-cancel points come later
+  (light 0.56 to 0.80 s, heavy 1.14 s) and he stops turning toward the target earlier in the wind-up.
+- Wider wind-ups: the first cut and the finisher raise the sword arm at the shoulder, with the elbow out and up
+  and the fist above the helmet line; a hand above the shoulder now lifts the shoulder with it.
+
 ## 0.5.0 · Dec 6, 2026 (review branch)
 - Officer attacks rebuilt at Elden Ring pacing (`src/combat/officer-moves.js`, `src/animation/officer-attack.js`).
   Each move is authored as a path for the sword hand plus the body that drives it: hips lead, chest follows,
