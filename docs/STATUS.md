@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.14.0 on review/shield-0140 (shield: hand slots, block, brace, Rodin shield, input buffer) on top of 0.13.4 (review/strafe-run-0134); main is 0.13.1
-**Main branch:** 0.12.2, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.14.0 on main (shield + strafe 0.13.4 merged Dec 7)
+**Main branch:** 0.14.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
