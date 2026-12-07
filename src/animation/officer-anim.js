@@ -544,7 +544,13 @@ function officerFootLock(f, A, dt) {
     const target = now.clone();
     if (L) {
       const twist = Math.abs(Math.atan2(Math.sin(f.rig.rotation.y - L.yaw), Math.cos(f.rig.rotation.y - L.yaw)));
-      if (!down || planting || twist > FOOT_LOCK.yaw || Math.hypot(now.x - L.at.x, now.z - L.at.z) > FOOT_LOCK.reach) {
+      const away = Math.hypot(now.x - L.at.x, now.z - L.at.z),
+        other = A.lock[1 - i],
+        // One foot at a time: while the other foot is stepping, this one stays planted (it carries the
+        // weight) unless it is stretched really far. Starting off sideways from a stand this turns the
+        // hips' swing over both planted feet into a step and then a pivot, instead of both feet skating.
+        waitTurn = A.weights.stand > 0.2 && other && other.out && !planting && away < FOOT_LOCK.reach * 1.8;
+      if (!waitTurn && (!down || planting || twist > FOOT_LOCK.yaw || away > FOOT_LOCK.reach)) {
         // Let go while still on the floor (a turn, or the stance stretched too far): take a short step.
         if (!L.out) L.step = down;
         L.out = true;
