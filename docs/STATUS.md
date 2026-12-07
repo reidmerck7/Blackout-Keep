@@ -28,6 +28,9 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
+0. Review 0.14.2 (review/remove-old-models-0142): old knight/keeper models and other unused assets removed;
+   "Enter the keep" waits for the real models, so no stand-in ever shows.
+
 0. Starting sideways from standing still slides (~0.9 m): add a first turn-step so the hips don't rotate over planted feet. Then the attack rework (docs/design/animation-method.md).
 
 0. Shield (0.14.0, on top of strafe 0.13.2): merges together with strafe after Reid's preview. Attacks with the shield out still use the old free-arm pose.

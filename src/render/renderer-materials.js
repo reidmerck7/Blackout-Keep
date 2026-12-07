@@ -26,10 +26,23 @@ scene.fog = new T.FogExp2(0x26313b, 0.026);
 const loadManager = new T.LoadingManager(),
   loader = new T.TextureLoader(loadManager);
 let assetsReady = false;
-loadManager.onLoad = () => {
+// The loading manager can report done before the glTF models are parsed and attached, so "Enter the
+// keep" also waits for each model to say it is in place (modelReady). No stand-in is ever shown.
+const modelsNeeded = new Set(["officer", "iven", "clapper", "shield"]);
+let filesLoaded = false;
+function assetsCheck() {
+  if (assetsReady || !filesLoaded || modelsNeeded.size) return;
   assetsReady = true;
   el("begin").disabled = false;
   el("begin").textContent = "Enter the keep  →";
+}
+function modelReady(name) {
+  modelsNeeded.delete(name);
+  assetsCheck();
+}
+loadManager.onLoad = () => {
+  filesLoaded = true;
+  assetsCheck();
 };
 function mapFile(name, color) {
   const tx = loader.load((window.EMBED || {})[name] || window.assetPaths[name]);

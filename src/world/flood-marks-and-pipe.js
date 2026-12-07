@@ -1,3 +1,6 @@
+// Worn-metal roughness for the horn and the hand bell .
+const coatRough = mapFile("keeper-rough.jpg"),
+  oxide = mat(0x534733, 0.39, 0.78, { roughnessMap: coatRough });
 // A flared listening horn and polished lip give his fingertips a real target.
 const pipeMouth = new T.Vector3(-2.25, 1.26, -5.87);
 curveRod(

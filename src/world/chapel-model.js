@@ -100,7 +100,6 @@ function chapelModelReady(gltf, lightMap) {
   root.traverse((o) => {
     if (o.isMesh && replaced.has(o.material)) o.visible = false;
   });
-  benchGroup.visible = false; // the modelled pews replace them
   // The bake now carries the ambient light in the room; the flat sky fill can drop.
   hemi.intensity = 0.3;
 }
@@ -129,7 +128,7 @@ function chapelModelReady(gltf, lightMap) {
   loader.load(files["chapel-light.png"] || window.assetPaths["chapel-light.png"], (t) => ((light = t), done()));
 })();
 
-// The furnishings that stay procedural for now (benches, the bell beam, posts, rails, grate bars,
+// The furnishings that stay procedural for now (the bell beam, posts, rails, grate bars,
 // sconce arms) take the kit's old wood and rusted iron. bake(root) maps them in world space.
 (() => {
   const kit = (m, name, tile, tint, metal) => {

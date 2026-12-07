@@ -20,34 +20,31 @@ const SHIELD_POSE = {
   flung: [0.5, 0.12, 0.05], flungPole: [0.6, -0.8, -0.4], // guard break
 };
 // The shield: Reid's Rodin model (production/props/officer-shield, 0.62 m round with a boss), origin on
-// the back where the forearm lies, +z out of the face, the forearm along x. A plain disc stands in until
-// it loads.
+// the back where the forearm lies, +z out of the face, the forearm along x. It loads with the rest of the
+// game (the menu waits for it), so it is in place before he first appears; nothing stands in for it.
+const shieldModel = new T.Group();
+shieldModel.name = "officer-shield";
+new GLTFLoader(loadManager).load(
+  (window.EMBED || {})["officer-shield.glb"] || window.assetPaths["officer-shield.glb"],
+  (gltf) => {
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = o.receiveShadow = true;
+      const m = o.material;
+      m.color.setScalar(1);
+      m.metalness = m.roughness = 1;
+      m.envMapIntensity = 1.0;
+      for (const t of [m.map, m.normalMap, m.metalnessMap]) if (t) t.anisotropy = 8;
+      if (typeof glintWear === "function") glintWear(m);
+    });
+    shieldModel.add(gltf.scene);
+    modelReady("shield");
+  },
+  undefined,
+  (e) => console.error("officer-shield.glb failed to load", e),
+);
 function makeShield() {
-  const g = new T.Group();
-  g.name = "officer-shield";
-  const disc = new T.Mesh(new T.CylinderGeometry(0.31, 0.31, 0.03, 32).rotateX(Math.PI / 2).translate(0, 0, 0.05),
-    new T.MeshStandardMaterial({ color: 0x27333f, roughness: 0.8, metalness: 0.15 }));
-  g.add(disc);
-  new GLTFLoader(loadManager).load(
-    (window.EMBED || {})["officer-shield.glb"] || window.assetPaths["officer-shield.glb"],
-    (gltf) => {
-      disc.visible = false;
-      gltf.scene.traverse((o) => {
-        if (!o.isMesh) return;
-        o.castShadow = o.receiveShadow = true;
-        const m = o.material;
-        m.color.setScalar(1);
-        m.metalness = m.roughness = 1;
-        m.envMapIntensity = 1.0;
-        for (const t of [m.map, m.normalMap, m.metalnessMap]) if (t) t.anisotropy = 8;
-        if (typeof glintWear === "function") glintWear(m);
-      });
-      g.add(gltf.scene);
-    },
-    undefined,
-    (e) => console.error("officer-shield.glb failed to load", e),
-  );
-  return g;
+  return shieldModel;
 }
 // Where it sits: strapped on the left forearm (enarmes), or slung on his back.
 const SHIELD_MOUNT = {

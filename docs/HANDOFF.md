@@ -73,9 +73,10 @@ Conventions: model faces +Z, x is the character's left, y up. Officer: `arms[0]`
 
 ## Pipelines (all in `production/`)
 
-- **Characters** (`characters/officer`, `characters/iven`): concept turnaround (Astra) → 3D shape (so far
-  Hunyuan3D-2mv, free) → `*_texture.py` (decimate, project the concept views) → `*_rig.py` (fit the shared
-  skeleton, heat weights + rules, export glb) → `*_posetest.py`. Iven's README explains his weight rules.
+- **Characters** (`characters/officer/rodin`, `characters/iven/rodin`): concept turnaround (Astra) → Rodin
+  (paid; source zips live in the Claude project files) → `*_bake.py` → `*_rig.py` (fit the shared skeleton,
+  heat weights + rules, export glb) → `*_posetest.py`. The old Hunyuan models and scripts were removed in 0.14.2.
+  Until its glb loads a character is an invisible joint frame (`figure-rig.js`); there is no stand-in model.
 - **Motion** (`motion/officer`): CMU mocap BVH → `retarget.py` / `build_clips.py` → `src/animation/officer-clips.js`.
 - **Environments** (`environments/chapel`, README there): layers 1 layout (from the game's code), 2 kit
   (`chapel_build.py`), 3 materials (8 CC0 Poly Haven sets in `assets/chapel/kit`), 4 props (`chapel_props.py`),

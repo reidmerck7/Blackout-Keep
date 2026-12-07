@@ -42,7 +42,7 @@ async def main():
         await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html"))
         await pg.wait_for_function("() => typeof knight !== 'undefined' && !!knight.officerModel", timeout=60000); await pg.wait_for_timeout(1500)
         await pg.evaluate(SETUP)
-        await pg.evaluate("__step(1/60)"); await pg.wait_for_function("() => knight.shield && knight.shield.children.length > 1", timeout=60000)
+        await pg.evaluate("__step(1/60)"); await pg.wait_for_function("() => knight.shield && knight.shield.children.length > 0", timeout=60000)
         st = lambda t: pg.evaluate(f"__step({t})")
         shots = []
         async def snap(label, cams=("front", "side")):

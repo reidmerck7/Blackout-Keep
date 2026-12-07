@@ -270,7 +270,7 @@ function setLens(fov) {
     camera.updateProjectionMatrix();
   }
 }
-// The listening bench: seat top 0.58 m, its depth centred at z -6.25 (chapel-architecture.js).
+// The listening bench: seat top 0.58 m, its depth centred at z -6.25 (the plain pew in chapel_props.py).
 const IVEN_SEAT = { y: 0.69, z: -6.27 };
 // Iven on the Rodin model sits by placing his hips on the bench and his boots on the floor in front of
 // it (the joint-angle sit below was made for the old figure's proportions). v: 0 standing, 1 seated.
