@@ -8,6 +8,7 @@ function swing(heavy, chained = false) {
   }
   if (attack && !roll && mode === "play") {
     queuedAttack = heavy ? "heavy" : "light";
+    attack.dodgeQueued = false;
     return;
   }
   if (

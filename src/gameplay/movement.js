@@ -18,7 +18,11 @@ function dodge() {
     return;
   }
   if (attack && attack.time < attackMove().dodgeAt) {
-    dodgeBuffer = 0.3;
+    // Buffered for the rest of the swing (Reid, as with the block): it fires at the recovery cancel
+    // point. The latest press wins: a dodge drops a queued attack, an attack press drops the dodge.
+    attack.dodgeQueued = true;
+    queuedAttack = false;
+    dodgeBuffer = 0;
     return;
   }
   if (attack) { attack = null; queuedAttack = false; }
