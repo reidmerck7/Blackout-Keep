@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.14.2 on main (old models removed, merged Dec 7)
+**Current build:** 0.15.0 on review/attacks-0150 (attack rework: Elden Ring lunges, sprint attacks); main is 0.14.2
 **Main branch:** 0.14.2, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -28,6 +28,8 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
+0. Attack rework 0.15.0 (review/attacks-0150): Reid's preview. Follow-ups: smooth accel peaks in the lunges, shield-out attack pose, tune sprint attacks after play.
+
 0. Merged 0.14.2: old knight/keeper models and unused assets removed; "Enter the keep" waits for the real
    models. Open branches (light 0.14.1, attacks, deaths, cutscenes) rebase onto it; only docs/build-number conflicts.
 
@@ -46,7 +48,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Decisions
 
-- Locked-on sideways movement is a hip-turned run (Elden Ring strafe run), legs never cross (Reid, Dec 7). Dodge costs 11 stamina (Reid, Dec 7). Officer attacks get reworked with the same method (docs/design/animation-method.md).
+- Locked-on sideways movement is a hip-turned run (Elden Ring strafe run), legs never cross (Reid, Dec 7). Dodge costs 11 stamina (Reid, Dec 7). Officer attacks get reworked with the same method (docs/design/animation-method.md). Attacks use Elden Ring step-in (~0.85 m per light, Reid Dec 7).
 
 - The torch is mainly an exploration mechanic; boss arenas light themselves from in-world sources (sconces, braziers, moon) when the fight starts, so the fighters read anywhere (Reid, Dec 7).
 

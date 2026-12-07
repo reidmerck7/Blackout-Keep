@@ -48,3 +48,10 @@ look just as good." This is the loop that got it there.
    shoulder -> arm wave keyed from the measured timings, blade path checked against the new sword's reach.
 4. Same checks: per-move contact sheets beside the reference sheet, jitter pass across chains and transitions
    (attack <-> strafe, sprint -> attack, attack -> dodge), then preview.
+
+## 5. Done for the attacks (0.15.0)
+- Ref timecodes (1WO0ynl4EpI): 1H light chain 0:23 (clean side profile ~37.4-39.3 s), 1H heavy 1:40, running light
+  2:48, running heavy 3:20, 2H heavy 10:48. Seeks far ahead stall while the browser pane is hidden: time out each seek.
+- Measured: lunge stance 1.1-1.3 m, hips -0.25-0.3 m, torso 35-40 deg, arm held extended ~0.2 s, off arm back,
+  stays low between hits, ~0.6-0.7 s per hit. Our timings already matched, so only bodies were re-keyed.
+- Check: `tools/review/attack_review.py OUT [cases]` (open floor, follows the officer).
