@@ -151,16 +151,16 @@ function lowestClearance(f, held = {}) {
 }
 // Bring each foot from wherever the tuck carried it to its place on the floor. The IK
 // always solves to a point that is never below the floor, so feet arrive rather than dip.
-function plantFeet(f, weight, crouchForward) {
+function plantFeet(f, weight, crouchForward, anchors) {
   if (weight <= 0) return;
   const orient = f.rig.quaternion;
   f.rig.updateMatrixWorld(true);
   for (const l of f.legs) {
     const carried = l.ankle.getWorldPosition(vec());
-    const dest = f.rig.position
-      .clone()
-      .add(vec(l.s * 0.155, 0.109, 0.03 + crouchForward).applyQuaternion(orient));
-    dest.y = floorUnder(dest.z + 0.05, 0.12) + 0.109;
+    const dest = anchors
+      ? anchors[f.legs.indexOf(l)].clone()
+      : f.rig.position.clone().add(vec(l.s * 0.155, 0.109, 0.03 + crouchForward).applyQuaternion(orient));
+    if (!anchors) dest.y = floorUnder(dest.z + 0.05, 0.12) + 0.109;
     const target = carried.lerp(dest, weight);
     target.y = Math.max(target.y, floorUnder(target.z + 0.05, 0.12) + 0.109);
     limb(l.thigh, l.shin, l.ankle.position, target, vec(l.s * 0.12, 0.04, 1));
@@ -206,6 +206,7 @@ function poseDiveRoll(f) {
   if (diveRoll.count !== rollCount) {
     diveRoll.count = rollCount;
     diveRoll.planted = false;
+    diveRoll.gatherFeet = null;
   }
   const [pitch, hipH, hipZ] = rollCurve(n, rollBody);
   // Roll slightly across the sword shoulder rather than straight over the head.
@@ -245,9 +246,23 @@ function poseDiveRoll(f) {
   f.weapon.rotation.set(-0.87, 0, 0);
 
   // Feet carry weight during the gather and from the plant onward.
-  const feet = Math.max(1 - segment(n, 0.12, 0.22), segment(n, 0.76, 0.84));
+  // In the gather the feet stay where they stood (fixed in the world, not dragged along with the body),
+  // so the body loads over them and pushes off; they then peel off over a longer window instead of
+  // snapping into the dive in a few frames.
+  const gather = 1 - segment(n, 0.1, 0.3),
+    land = segment(n, 0.76, 0.84);
   const crouch = 0.12 * segment(n, 0.76, 0.86) * (1 - segment(n, 0.88, 1));
-  plantFeet(f, feet, crouch);
+  if (!diveRoll.gatherFeet) {
+    const o = f.rig.quaternion;
+    diveRoll.gatherFeet = f.legs.map((l) => {
+      const d = f.rig.position.clone().add(vec(l.s * 0.155, 0.109, 0.03).applyQuaternion(o));
+      d.y = floorUnder(d.z + 0.05, 0.12) + 0.109;
+      return d;
+    });
+  }
+  const feet = Math.max(gather, land),
+    plant = () => (gather >= land ? plantFeet(f, gather, 0, diveRoll.gatherFeet) : plantFeet(f, land, crouch));
+  plant();
 
   // Hands meet the floor ahead of the shoulders and stay there while the body passes over.
   const handW = segment(n, 0.23, 0.29) * (1 - segment(n, 0.52, 0.62));
@@ -275,7 +290,7 @@ function poseDiveRoll(f) {
   f.rig.updateMatrixWorld(true);
   const low = lowestClearance(f, { hand: handW, foot: feet });
   f.body.position.y -= low < 0 ? low : low * fit;
-  if (feet > 0) plantFeet(f, feet, crouch);
+  if (feet > 0) plant();
   let carryPos = null; // where the animation carries each hand, read once before any IK
   const holdHands = () => {
     if (handW > 0 && diveRoll.planted) {

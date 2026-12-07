@@ -2,6 +2,16 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.13.4 · Dec 7, 2026 (review branch)
+Reid's follow-ups from the strafe glide.
+- Foot lock: grabs a stance foot up to 4.5 cm above the floor (was 3 cm; mid-blend stance feet hovered just over it and
+  skated) and holds it until it is 26 cm from its clip spot (was 16 cm). Stop slide 0.67 -> 0.33 m, D<->A 1.0 -> 0.84 m.
+  Starts from standing sideways are unchanged (~0.9 m): the hips turn 90 degrees over the planted feet in ~10 frames;
+  the real fix is a first turn-step (next).
+- Dodge: in the gather the feet stay where he stood instead of being carried with the body, and peel off over
+  n 0.10-0.30 (was 0.12-0.22). Worst single-frame foot jump 0.39 m -> 0.33 m spread over a ramp; check_roll clearances unchanged.
+- Iven circling (measured only): planted-foot slide mean 0.29 m/s, peak 3.8 m/s while moving. Mild; not worth a pass yet.
+
 ## 0.13.3 · Dec 7, 2026 (review branch)
 Reid: idle stance more like Elden Ring's; backpedal should tilt back.
 - `officerIdleStance` (ref aRRBR4JKEBA 0:00), layered on the stand weight: feet out to 17 cm each side and staggered

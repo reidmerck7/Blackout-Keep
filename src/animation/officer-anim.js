@@ -524,7 +524,7 @@ function officerSettle(dt) {
 // whole stance (the clip's stride never matches the ground exactly, and turns drag it), and lets go
 // smoothly as the clip lifts it. The leg reaches it by IK; the knee keeps the clip's direction and
 // the foot keeps its own orientation.
-const FOOT_LOCK = { height: 0.03, speed: 1.4, reach: 0.16, release: 0.11, yaw: 0.9, clear: 0.04 };
+const FOOT_LOCK = { height: 0.045, speed: 1.4, reach: 0.26, release: 0.11, yaw: 0.9, clear: 0.04 };
 function officerFootLock(f, A, dt) {
   if (!A.lock) A.lock = [null, null];
   f.rig.updateMatrixWorld(true);
