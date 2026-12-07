@@ -176,14 +176,14 @@ const collapseState = new Map();
 const COLLAPSE_DEBUG = {}; // review switches (tools/review): noTone, noSupport, noLimits, noRanges, ...
 // The camera's hold on Iven as he goes down (follow.js): { t }.
 let knockoutView = null;
-const _v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
+const _cv = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   _q = () => new T.Quaternion();
 
 // Rest geometry (rig units, all controls unrotated; body at the rig origin).
 function collapseRig(f) {
   if (f.collapseRig) return f.collapseRig;
   const restOf = (o) => {
-    const p = _v();
+    const p = _cv();
     for (; o && o !== f.rig; o = o.parent) if (o !== f.ctrl.body) p.add(o.position);
     return p;
   };
@@ -212,13 +212,13 @@ function collapseRig(f) {
     restDirs: {},
   };
   // Rest frames for the solve (rig units).
-  const lat = _v(1, 0, 0);
+  const lat = _cv(1, 0, 0);
   for (const [c, o, a, side] of COLLAPSE_SOLVE) {
     const prim = rest(a).clone().sub(rest(o));
     let sec;
     if (side === "head") sec = rest("headFront").clone().sub(rest("head"));
-    else if (side === "armL" || side === "armR") sec = _v(-1, 0, 0);
-    else if (side === "legL" || side === "legR") sec = _v(1, 0, 0);
+    else if (side === "armL" || side === "armR") sec = _cv(-1, 0, 0);
+    else if (side === "legL" || side === "legR") sec = _cv(1, 0, 0);
     else sec = lat.clone();
     R.restDirs[c] = collapseBasis(prim, sec).invert();
   }
@@ -231,7 +231,7 @@ function collapseBasis(aim, side) {
     e2 = side.clone().addScaledVector(e1, -side.dot(e1));
   if (e2.lengthSq() < 1e-10) e2.set(e1.y, -e1.x, 0.3).addScaledVector(e1, -0.3 * e1.z);
   e2.normalize();
-  const e3 = _v().crossVectors(e1, e2);
+  const e3 = _cv().crossVectors(e1, e2);
   return new T.Matrix4().makeBasis(e1, e2, e3);
 }
 
@@ -241,7 +241,7 @@ function collapseTrack(f, dt) {
   collapseState.set(f, S);
   const R = collapseRig(f);
   f.rig.updateMatrixWorld(true);
-  const now = R.pts.map((p) => (p.offset ? p.ctrl.localToWorld(p.offset.clone()) : p.ctrl.getWorldPosition(_v())));
+  const now = R.pts.map((p) => (p.offset ? p.ctrl.localToWorld(p.offset.clone()) : p.ctrl.getWorldPosition(_cv())));
   S.prevPts = S.pts || now;
   S.prevDt = Math.max(dt, 1e-3);
   S.pts = now;
@@ -260,14 +260,14 @@ function collapseStart(f, kind, opts = {}) {
     s = R.s;
   const vel = S.pts.map((p, i) => p.clone().sub(S.prevPts[i]).divideScalar(S.prevDt).clampLength(0, 4));
   // The blow: away from where it came from, flat.
-  const from = opts.from || f.rig.localToWorld(_v(0, 1, 1));
+  const from = opts.from || f.rig.localToWorld(_cv(0, 1, 1));
   const away = S.pts[CP.hips].clone().sub(from);
   away.y = 0;
   if (away.lengthSq() < 1e-6) away.set(0, 0, -1).applyQuaternion(f.rig.quaternion);
   away.normalize();
   // Pose targets: each point's place relative to the hips at the blow, held upright.
   const hips0 = S.pts[CP.hips];
-  const yawQ = _q().setFromAxisAngle(_v(0, 1, 0), f.rig.rotation.y),
+  const yawQ = _q().setFromAxisAngle(_cv(0, 1, 0), f.rig.rotation.y),
     unyaw = yawQ.clone().invert();
   const shape = S.pts.map((p) => p.clone().sub(hips0).applyQuaternion(unyaw));
   const sideSign = opts.side || (Math.random() < 0.5 ? -1 : 1);
@@ -281,7 +281,7 @@ function collapseStart(f, kind, opts = {}) {
     asleep: false,
     release: null,
     away,
-    side: _v(-away.z, 0, away.x).multiplyScalar(sideSign),
+    side: _cv(-away.z, 0, away.x).multiplyScalar(sideSign),
     yawQ,
     shape,
     p: S.pts.map((p) => p.clone()),
@@ -325,7 +325,7 @@ function collapseSnapshot(f) {
   f.rig.updateMatrixWorld(true);
   return {
     q,
-    bodyWorld: f.ctrl.body.getWorldPosition(_v()),
+    bodyWorld: f.ctrl.body.getWorldPosition(_cv()),
     bodyWorldQ: f.ctrl.body.getWorldQuaternion(_q()),
   };
 }
@@ -337,7 +337,7 @@ function collapseRest(f) {
   const P = S.p,
     up = P[CP.spine].clone().sub(P[CP.hips]),
     lat = P[CP.thighL].clone().sub(P[CP.thighR]),
-    fwd = _v().crossVectors(lat, up).normalize(),
+    fwd = _cv().crossVectors(lat, up).normalize(),
     flat = up.clone().setY(0);
   return {
     hips: P[CP.hips].clone(),
@@ -363,7 +363,7 @@ function collapseStep(f, S) {
     const [at, name, along, up, sideways] = sc.shove[k];
     if (t < at || S.shoved.has(k)) continue;
     S.shoved.add(k);
-    const dv = S.away.clone().multiplyScalar(along).add(_v(0, up, 0)).addScaledVector(S.side, sideways);
+    const dv = S.away.clone().multiplyScalar(along).add(_cv(0, up, 0)).addScaledVector(S.side, sideways);
     // Spread over the block the point belongs to.
     const g = COLLAPSE_GROUP(name);
     for (let i = 0; i < n; i++) {
@@ -401,7 +401,7 @@ function collapseStep(f, S) {
   // The held shape turns with the pelvis' heading so a twist in the fall is not undone.
   const lat = P[CP.thighL].clone().sub(P[CP.thighR]);
   const yaw = Math.atan2(-lat.z, lat.x);
-  const held = _q().setFromAxisAngle(_v(0, 1, 0), yaw);
+  const held = _q().setFromAxisAngle(_cv(0, 1, 0), yaw);
   for (let i = 0; i < n; i++) {
     if (i === CP.hips) continue;
     const k = tone[S.group[i]] || 0;
@@ -491,7 +491,7 @@ function collapseFrame(P, l, r, lo, hi) {
   const x = P[l].clone().sub(P[r]).normalize(),
     y = P[hi].clone().sub(lo === null ? P[l].clone().add(P[r]).multiplyScalar(0.5) : P[lo]);
   y.addScaledVector(x, -y.dot(x)).normalize();
-  return { x, y, z: _v().crossVectors(x, y) };
+  return { x, y, z: _cv().crossVectors(x, y) };
 }
 function collapseLimits(S, R) {
   const P = S.p;
@@ -561,7 +561,7 @@ function collapseLimits(S, R) {
     const c = A.clone().addScaledVector(u, K.clone().sub(A).dot(u)),
       d = K.clone().sub(c),
       dl = d.length();
-    const pref = _v().crossVectors(u, axis).multiplyScalar(sign);
+    const pref = _cv().crossVectors(u, axis).multiplyScalar(sign);
     if (dl < 1e-5 || pref.lengthSq() < 1e-8) return;
     pref.normalize();
     const cosA = d.dot(pref) / dl;
@@ -646,7 +646,7 @@ function collapseWrite(f, S, blendIn) {
   const hingeOf = (key, a, b, c, rest) => {
     const u = P[CP[b]].clone().sub(P[CP[a]]),
       w = P[CP[c]].clone().sub(P[CP[b]]),
-      n = _v().crossVectors(u, w),
+      n = _cv().crossVectors(u, w),
       strength = clamp(n.length() / (u.length() * w.length() * 0.25), 0, 1);
     let prev = S.hinge[key];
     if (!prev) {
@@ -665,10 +665,10 @@ function collapseWrite(f, S, blendIn) {
     chest: chestLat,
     both: pelvisLat.clone().add(chestLat).normalize(),
     head: P[CP.headFront].clone().sub(P[CP.head]),
-    armL: hingeOf("armL", "upperArmL", "forearmL", "handL", _v(-1, 0, 0)),
-    armR: hingeOf("armR", "upperArmR", "forearmR", "handR", _v(-1, 0, 0)),
-    legL: hingeOf("legL", "thighL", "shinL", "footL", _v(1, 0, 0)),
-    legR: hingeOf("legR", "thighR", "shinR", "footR", _v(1, 0, 0)),
+    armL: hingeOf("armL", "upperArmL", "forearmL", "handL", _cv(-1, 0, 0)),
+    armR: hingeOf("armR", "upperArmR", "forearmR", "handR", _cv(-1, 0, 0)),
+    legL: hingeOf("legL", "thighL", "shinL", "footL", _cv(1, 0, 0)),
+    legR: hingeOf("legR", "thighR", "shinR", "footR", _cv(1, 0, 0)),
   };
   const world = new Map();
   world.set(f.rig, rigQ);
@@ -726,9 +726,9 @@ function collapseProps(f, S) {
         box.union(b);
       }
     });
-    if (box.isEmpty()) box.set(_v(-0.1, -1.05, -0.02), _v(0.1, 0.2, 0.02));
-    const size = box.getSize(_v());
-    const flatAxis = size.x < size.z ? _v(1, 0, 0) : _v(0, 0, 1);
+    if (box.isEmpty()) box.set(_cv(-0.1, -1.05, -0.02), _cv(0.1, 0.2, 0.02));
+    const size = box.getSize(_cv());
+    const flatAxis = size.x < size.z ? _cv(1, 0, 0) : _cv(0, 0, 1);
     const top = box.max.y,
       bottom = box.min.y,
       restPos = f.weapon.position.clone();
@@ -737,14 +737,14 @@ function collapseProps(f, S) {
         name: "sword",
         hand: 1,
         at: s.handR,
-        ends: () => [f.weapon.localToWorld(_v(0, top, 0)), f.weapon.localToWorld(_v(0, bottom, 0))],
+        ends: () => [f.weapon.localToWorld(_cv(0, top, 0)), f.weapon.localToWorld(_cv(0, bottom, 0))],
         normal: () => flatAxis.clone().transformDirection(f.weapon.matrixWorld),
         radius: [0.04, 0.025],
         clank: [880, 0.09],
         write: (a, b, nrm) => {
           const y = a.clone().sub(b).normalize(),
             z = nrm.clone().addScaledVector(y, -nrm.dot(y)).normalize(),
-            x = _v().crossVectors(y, z);
+            x = _cv().crossVectors(y, z);
           const basis = new T.Matrix4().makeBasis(x, y, z);
           // flatAxis may be x: swap so that axis carries the normal.
           if (flatAxis.x) basis.makeBasis(z, y, x.negate());
@@ -767,17 +767,17 @@ function collapseProps(f, S) {
           at: s.handL,
           late: true, // placed after the animation code places the carried torch
           ends: () => {
-            const up = _v(0, 1, 0).applyQuaternion(torch.quaternion);
+            const up = _cv(0, 1, 0).applyQuaternion(torch.quaternion);
             return [torch.position.clone().addScaledVector(up, 0.18), torch.position.clone().addScaledVector(up, -0.48)];
           },
-          normal: () => _v(1, 0, 0).applyQuaternion(torch.quaternion),
+          normal: () => _cv(1, 0, 0).applyQuaternion(torch.quaternion),
           radius: [0.06, 0.03],
           clank: [300, 0.06],
           write: (a, b) => {
             const up = a.clone().sub(b).normalize();
-            torch.quaternion.setFromUnitVectors(_v(0, 1, 0), up);
+            torch.quaternion.setFromUnitVectors(_cv(0, 1, 0), up);
             torch.position.copy(b).addScaledVector(up, 0.48);
-            fireLight.position.copy(a).add(_v(0, 0.22, 0));
+            fireLight.position.copy(a).add(_cv(0, 0.22, 0));
           },
         }),
       );
@@ -790,16 +790,16 @@ function collapseProps(f, S) {
         swing: true,
         hand: 0, // his lead hand is arms[1] = the left control hand
         at: s.handL,
-        ends: () => [clapper.localToWorld(_v(0, CLAPPER.eye, 0)), clapper.localToWorld(_v(0, CLAPPER.flight, 0))],
-        normal: () => _v(1, 0, 0).applyQuaternion(clapper.quaternion),
+        ends: () => [clapper.localToWorld(_cv(0, CLAPPER.eye, 0)), clapper.localToWorld(_cv(0, CLAPPER.flight, 0))],
+        normal: () => _cv(1, 0, 0).applyQuaternion(clapper.quaternion),
         radius: [0.05 * k, 0.12 * k],
         mass: [1, 3],
         clank: [210, 0.12],
         write: (a, b, nrm) => {
           const y = a.clone().sub(b).normalize();
           const grip = a.clone().addScaledVector(y, -CLAPPER.eye * k);
-          const side = _v().crossVectors(nrm, y);
-          placeClapper(grip, y.clone().negate(), side.lengthSq() > 1e-6 ? side.normalize() : _v(0, 0, 1));
+          const side = _cv().crossVectors(nrm, y);
+          placeClapper(grip, y.clone().negate(), side.lengthSq() > 1e-6 ? side.normalize() : _cv(0, 0, 1));
         },
       }),
     );
@@ -858,8 +858,8 @@ function collapsePropStep(f, S, p, dt) {
       return;
     }
     // Velocity carries into the drop.
-    p.pa.copy(p.a).addScaledVector(p.va || _v(), -COLLAPSE_H);
-    if (!p.swing) p.pb.copy(p.b).addScaledVector(p.va || _v(), -COLLAPSE_H);
+    p.pa.copy(p.a).addScaledVector(p.va || _cv(), -COLLAPSE_H);
+    if (!p.swing) p.pb.copy(p.b).addScaledVector(p.va || _cv(), -COLLAPSE_H);
     // Slipping from the fingers: the top tips away a little (nothing lands balanced on its end).
     const tip = S.away.clone().multiplyScalar(0.6).addScaledVector(S.side, 0.5);
     p.pa.addScaledVector(tip, -COLLAPSE_H);
@@ -913,7 +913,7 @@ function collapsePropStep(f, S, p, dt) {
     const up = p.contact[1] ? 0 : 1,
       axis = ends[up].clone().sub(ends[1 - up]).normalize();
     if (axis.y > 0.5) {
-      const over = _v(axis.x, 0, axis.z);
+      const over = _cv(axis.x, 0, axis.z);
       if (over.lengthSq() < 1e-6) over.copy(S.side);
       over.normalize();
       ends[up].addScaledVector(over, 2.5 * axis.y * h * h);
@@ -922,7 +922,7 @@ function collapsePropStep(f, S, p, dt) {
   // Lying on the floor, a flat thing settles flat.
   if (p.contact[0] || p.contact[1]) {
     const axis = p.a.clone().sub(p.b).normalize();
-    const flat = _v(0, 1, 0).addScaledVector(axis, -axis.y);
+    const flat = _cv(0, 1, 0).addScaledVector(axis, -axis.y);
     if (flat.lengthSq() > 1e-6) {
       flat.normalize();
       if (flat.dot(p.n) < 0) flat.negate();
