@@ -115,7 +115,9 @@ function officerBase(dt) {
   const delta = p.clone().sub(A.last);
   A.last.copy(p);
   delta.y = 0;
-  if (mode !== "play" || roll > 0 || delta.length() > 1) return;
+  // Cutscenes walk on the same locomotion (film-walk.js); the death keeps its own pose.
+  const filming = filmLocoActive();
+  if ((mode !== "play" && !filming) || roll > 0 || delta.length() > 1) return;
   if (attack && attack.move) {
     officerAttackPose(f, dt);
     return;
@@ -131,6 +133,7 @@ function officerBase(dt) {
     localZ = A.vel.x * Math.sin(facing) + A.vel.z * Math.cos(facing),
     angle = Math.atan2(localX, localZ),
     moved = A.vel.length() > 0.05;
+  const backwards = filming && delta.length() > 1e-4 && Math.abs(angle) > 1.75; // cutscene back steps
   // Only while locked on: otherwise the officer turns to face where he walks.
   // Locked on: the run cycle turned into the line of travel (Elden Ring's strafe run), hips opened up
   // the full way into travel (up to ~90 degrees, so sideways the planted foot does not skate) with the
@@ -150,7 +153,7 @@ function officerBase(dt) {
   const wantYaw = locked && moved ? hipYaw : 0;
   A.legYaw = T.MathUtils.lerp(A.legYaw, wantYaw * clamp(v / 0.8, 0, 1), 1 - Math.exp(-dt * 12));
 
-  const target = officerWeights(walkSpeed);
+  const target = filming ? filmWeights(v, FILM_GAIT.officer) : officerWeights(walkSpeed);
   // Backpedal: the jog cycle reversed (the run's high heel kick reads as a moonwalk backwards), with
   // the forward lean taken out below.
   target.jog += target.run * b;
@@ -180,9 +183,11 @@ function officerBase(dt) {
     moving += W[k];
   }
   // The cycle advances by the travel along the way the legs point, so it runs backwards in a backpedal
-  // and slows through a reversal instead of flipping direction.
+  // and slows through a reversal instead of flipping direction. In a cutscene the shorter step is the
+  // walk blended toward standing: advance by that step.
   const legDir = new T.Vector3(Math.sin(facing + A.legYaw), 0, Math.cos(facing + A.legYaw));
-  if (moving > 1e-3) A.phase += (locked ? delta.dot(legDir) : delta.length()) / (stride / moving);
+  if (moving > 1e-3 && filming) A.phase += ((backwards ? -1 : 1) * delta.length()) / ((stride / moving) * Math.max(0.3, moving));
+  else if (moving > 1e-3) A.phase += (locked ? delta.dot(legDir) : delta.length()) / (stride / moving);
   A.movingWeight = moving;
 
   // Blend the clips. Quaternions are averaged by weight in a shared hemisphere.
@@ -455,7 +460,7 @@ function officerSettle(dt) {
   const f = knight,
     A = officerAnim;
   if (!A.inert) A.inert = new Inertializer(officerJoints(f), f.body);
-  const key = mode === "film" ? "film" : roll > 0 ? "roll" : attack ? "attack" + combo : "loco";
+  const key = mode === "film" && !filmLocoActive() ? "film" : roll > 0 ? "roll" : attack ? "attack" + combo : "loco";
   if (key !== A.key) {
     const kind = key.startsWith("attack") ? "attack" : key;
     let hl = OFFICER_HALFLIFE[kind];
@@ -494,12 +499,23 @@ function officerSettle(dt) {
       });
     }
   }
-  if (key === "loco") {
+  if (key === "loco" && filmLocoActive() && A.filmSit > 0) {
+    // Seated (officerSit placed the legs).
+    A.lock = A.filmLock = null;
+  } else if (key === "loco" && filmLocoActive() && A.weights.stand > 0.6 && (A.lastV || 0) < 0.08) {
+    // Standing in a cutscene: turns are stepped.
+    filmStepFeet(f, A, dt);
+    A.lock = null;
+  } else if (key === "loco") {
+    // Setting off in a cutscene: the foot lock takes over the feet where the steps left them.
+    if (A.filmLock) A.lock = A.filmLock.map((k) => (k.step ? null : { at: (k.cur || k.w).clone(), w: 1, yaw: k.yaw, out: false }));
+    A.filmLock = null;
     officerFootLock(f, A, dt);
     A.armTwist = null;
     A.lastWeapon = null;
   } else {
     A.lock = null;
+    A.filmLock = null;
   }
   A.inert.record(dt);
   // A body that has gone limp (collapse.js) overrides the pose; the cloth still swings on it.

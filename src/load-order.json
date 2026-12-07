@@ -30,6 +30,7 @@
   "src/animation/knight-locomotion.js",
   "src/audio/score.js",
   "src/cinematics/chapel-scenes.js",
+  "src/cinematics/film-walk.js",
   "src/core/session.js",
   "src/audio/foley.js",
   "src/ui/menu.js",

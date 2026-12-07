@@ -36,6 +36,9 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
+00. Review 0.16.0 (cutscene walking, review/cutscene-walk-0160). Next on that branch: the ending opens with Iven
+    knocked out (deaths thread, review/death-collapse-0150, `collapseRest`/`collapseRelease`); he stirs at the
+    pipe's answer, gets up to a knee, stands and walks home.
 - Review 0.15.0 (deaths: `src/animation/collapse.js`). Open threads in parallel: strafe (0.13.x), shield (0.14.x),
   cutscene walking (0.16.0, will use `collapseRest` / `collapseRelease` for Iven waking in the ending).
   Known: after Iven lands his legs can shuffle a little before he goes still.

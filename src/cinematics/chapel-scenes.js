@@ -31,6 +31,11 @@ function startFilm(kind) {
   film.b = keeper.clone();
   film.pa = knight.rig.rotation.y;
   film.ba = iven.rig.rotation.y;
+  officerAnim.filmSit = 0;
+  officerAnim.lock = officerAnim.filmLock = null; // he may have been placed: feet start from the pose
+  ivenAnim.drag = null;
+  film.S = filmScript(kind);
+  film.length = film.S.length || lengthOf[kind];
   mode = "film";
   keys.clear();
   drag = false;
@@ -44,6 +49,58 @@ function startFilm(kind) {
   cinCaption().textContent = "";
   event("film " + kind);
 }
+// Each scene's timeline: walks are timed paths (film-walk.js) whose length follows the distance, and
+// the beats after a walk wait for it to arrive.
+function filmScript(kind) {
+  const G = FILM_GAIT,
+    S = {};
+  if (kind === "review") {
+    const stop = vec(0.75, 0, -4.31);
+    S.walk = filmPath([film.p, stop], 0.55, G.officer, { from: Math.PI, face: direction(stop, keeper) });
+    // His first steps start while he is still straightening (push 5.55-7.05): two heavy steps on.
+    S.ivenGo = 6.35;
+    const on = vec(film.b.x + Math.sin(0.18) * 1.0, 0, film.b.z + Math.cos(0.18) * 1.0);
+    S.iven = filmPath([film.b, on], S.ivenGo, G.iven, { from: 0.18 });
+    S.length = Math.max(9.5, S.iven.end + 0.7);
+  } else if (kind === "rope") {
+    const at = vec(1.06, 0, -4.27);
+    S.walk = filmPath([film.p, at], 0, G.officer, { from: film.pa, face: Math.PI });
+    // The beats after the reach (knocks at 1.43, the keeper rising at 3.04) wait for him to arrive.
+    S.d = Math.max(0, S.walk.arrive - 1.9);
+    // The keeper rises (3.04-4.46) and comes for him with urgency: a longer, quicker heavy stride.
+    const meet = vec(0.58, 0, -4.95);
+    S.iven = filmPath([film.b, meet], S.d + 3.95, { ...G.iven, cruise: 1.1, ramp: 0.9, stride: 0.85 }, { from: 0.57, face: direction(meet, at) });
+    S.catchAt = S.iven.arrive - 0.7; // his hand closes on the wrist as he arrives
+    S.catchShot = S.catchAt - 0.1;
+    S.catchEnd = S.catchShot + 5.0;
+    // Then they separate, each backing off a step or two into the fight.
+    const pFrom = at,
+      iFrom = meet;
+    S.awayP = filmPath([pFrom, vec(1.06, 0, -3.61)], S.catchEnd - 0.05, G.officer);
+    S.awayI = filmPath([iFrom, vec(-0.05, 0, -4.95)], S.catchEnd + 0.1, G.iven);
+    S.awayP.hold = S.awayI.hold = true;
+    S.length = Math.max(S.awayP.end, S.awayI.end) + 0.35;
+  } else if (kind === "bench") {
+    const rope = vec(1.01, 0, -4.28);
+    S.clear = filmPath([film.p, rope], 0.3, G.officer, { from: film.pa, face: Math.PI });
+    S.answer = Math.max(1.05, S.clear.arrive - 0.6);
+    S.letGo = [S.answer, S.answer + 1.45];
+    // The keeper walks home and turns to sit.
+    const home = vec(-1.87, 0, -6.02);
+    S.home = filmPath([film.b, home], Math.max(2.55, S.answer + 1.5), G.iven, { from: film.ba, face: 0.2 });
+    S.sitI = S.home.arrive + S.home.settle * 0.55;
+    const d = S.sitI + 1.38 - 6.8; // the beats after he sits wait for him
+    S.speak = 6.91 + d;
+    S.scoot = 7.1 + d;
+    // The officer walks over, turns, and sits beside him.
+    const beside = vec(-1.05, 0, -5.96);
+    S.join = filmPath([rope, beside], 8.1 + d, G.officer, { from: Math.PI, face: 0.18 });
+    S.sitP = S.join.arrive + S.join.settle * 0.7;
+    S.last = S.sitP + 1.2;
+    S.length = S.last + 1.7;
+  }
+  return S;
+}
 function cue(name, at, fn) {
   if (film.time >= at && !film.cues.has(name)) {
     film.cues.add(name);
@@ -54,35 +111,32 @@ function filmAdvance(dt) {
   if (document.hidden) return;
   film.time += dt;
   let t = film.time;
+  const S = film.S;
   if (film.kind === "review") {
-    const progress = segment(t, 0.55, 3.55);
-    player.lerpVectors(film.p, vec(0.75, 0, -4.30696), progress);
-    knight.rig.rotation.y = turn(Math.PI, direction(player, keeper), segment(t, 3.8, 4.75));
-    walkSpeed = t > 0.55 && t < 3.55 ? 1.1 : 0;
-    // His first step starts while he is still straightening.
-    const step = segment(t, 6.35, 7.55);
-    keeper.x = film.b.x + Math.sin(0.18) * 0.3 * step;
-    keeper.z = film.b.z + Math.cos(0.18) * 0.3 * step;
+    // He walks in, stops, and turns to the keeper; the keeper's first steps come out of his rise.
+    walkSpeed = filmMove(knight.rig, player, S.walk, t).v;
+    if (t > S.ivenGo) filmMove(iven.rig, keeper, S.iven, t);
   } else if (film.kind === "rope") {
-    // At the loop, the player reaches while the keeper is still listening on the bench.
-    player.lerpVectors(film.p, vec(1.06, 0, -4.27), segment(t, 0, 1.9));
-    knight.rig.rotation.y = turn(film.pa, Math.PI, segment(t, 0, 1.9));
-    const travel = segment(t, 4.15, 6.74);
-    keeper.lerpVectors(film.b, vec(0.58, 0, -4.95), travel);
-    iven.rig.rotation.y = turn(0.18, 0.57, segment(t, 3.2, 6.15));
-    cue("pipe", 1.43, knocks);
-    cue("link", 3.9, () => chime(145));
+    // He walks up to the rope and reaches as he arrives; the keeper, still listening on the bench,
+    // rises at the knocks and comes for him, fast and heavy, and catches his wrist.
+    walkSpeed = filmMove(knight.rig, player, S.walk, t).v;
+    const u = t - S.d; // the beats after his arrival
+    if (t > S.iven.start) filmMove(iven.rig, keeper, S.iven, t);
+    else iven.rig.rotation.y = turn(0.18, 0.57, segment(u, 3.2, 4.2));
+    cue("pipe", S.d + 1.43, knocks);
+    cue("link", S.d + 3.9, () => chime(145));
     cinCaption().textContent =
-      t > 1.43 && t < 3.15
+      u > 1.43 && u < 3.15
         ? "[Three knocks in the pipe]"
-        : t > 6.95 && t < 10.7
+        : t > S.catchAt + 1.0 && t < S.catchEnd + 0.5
           ? "“Wait. There’s someone down there.”"
           : "";
-    if (t > 10.65) {
-      const away = segment(t, 10.65, 12.16);
-      player.z += away * 0.66;
-      keeper.x -= away * 0.63;
+    // Then both back off a step into the fight.
+    if (t > S.awayP.start) {
+      filmMove(knight.rig, player, S.awayP, t);
+      knight.rig.rotation.y = turn(Math.PI, direction(player, keeper), segment(t, S.awayP.start, S.awayP.end + 0.3));
     }
+    if (t > S.awayI.start) filmMove(iven.rig, keeper, S.awayI, t);
   } else if (film.kind === "fall") {
     // Iven finishes his swing and stands over him (collapse.js drives the officer).
     if (move) {
@@ -91,29 +145,18 @@ function filmAdvance(dt) {
     }
     cinCaption().textContent = t > 2.6 ? "Your watch falters." : "";
   } else {
-    let v = segment(t, 0.3, 2.6);
-    player.lerpVectors(film.p, vec(1.01, 0, -4.28), v);
-    knight.rig.rotation.y = turn(film.pa, Math.PI, v);
-    let home = segment(t, 2.55, 5.85);
-    keeper.lerpVectors(film.b, vec(-1.87, 0, -6.02), home);
-    iven.rig.rotation.y = turn(
-      film.ba,
-      direction(film.b, vec(-1.87, 0, -6.02)),
-      segment(t, 2.4, 3.0),
-    );
-    iven.rig.rotation.y = turn(iven.rig.rotation.y, 0.2, segment(t, 5.05, 6.3));
-    keeper.x -= 0.34 * segment(t, 7.1, 8.35);
-    if (t > 8.1) {
-      let join = segment(t, 8.1, 11.45);
-      player.lerpVectors(vec(1.01, 0, -4.28), vec(-1.29, 0, -6.01), join);
-      knight.rig.rotation.y = turn(-2.12, 0.18, segment(t, 10.9, 11.9));
-    }
-    cue("answer", 1.05, knocks);
-    cue("last", 12.12, knocks);
+    // The ending: he lets the rope go and steps clear; the keeper walks home to the bench, turns and
+    // sits, and makes room; the officer walks over and sits beside him.
+    filmMove(knight.rig, player, t < S.join.start ? S.clear : S.join, t);
+    if (t > S.home.start) filmMove(iven.rig, keeper, S.home, t);
+    // Shuffling along the bench to make room (seated).
+    keeper.x -= 0.34 * segment(t, S.scoot, S.scoot + 1.25);
+    cue("answer", S.answer, knocks);
+    cue("last", S.last, knocks);
     cinCaption().textContent =
-      t > 1.12 && t < 2.6
+      t > S.answer + 0.07 && t < S.answer + 1.55
         ? "[The pipe answers]"
-        : t > 6.91 && t < 10.25
+        : t > S.speak && t < S.speak + 3.34
           ? "“Here. You can hear better here.”"
           : "";
   }
@@ -121,7 +164,7 @@ function filmAdvance(dt) {
     film.kind === "fall"
       ? String(segment(t, 4.35, 5.5))
       : String(Math.max(0, 1 - segment(t, 0, 0.34)) * 0.66);
-  if (t >= lengthOf[film.kind]) finishFilm();
+  if (t >= (film.length || lengthOf[film.kind])) finishFilm();
 }
 function finishFilm() {
   if (mode !== "film") return;
@@ -165,7 +208,7 @@ function finishFilm() {
 // Score candidate shots by subject separation, distance and clear sight lines.
 function confrontationCamera(dt) {
   const people = [player.clone().add(vec(0, 1.1, 0)), keeper.clone().add(vec(0, 1.1, 0))];
-  const points = film.time < 10.5 ? [...people, vec(ropeX, 1.13, ropeZ)] : people;
+  const points = film.time < film.S.catchEnd - 0.2 ? [...people, vec(ropeX, 1.13, ropeZ)] : people;
   const centre = points.reduce((sum, p) => sum.add(p), vec()).multiplyScalar(1 / points.length);
   let best = null, bestScore = -Infinity;
   for (let i = 0; i < 16; i++) {
@@ -212,7 +255,7 @@ function filmCamera() {
     pos = vec(3.8, 1.65, -2.0);
     aim = vec(-0.45, 1.05, -4.55);
     lens = 47;
-  } else if (k === "rope" && t >= 5.7 && t < 10.7) {
+  } else if (k === "rope" && t >= film.S.catchShot && t < film.S.catchEnd) {
     // The wrist catch, framed and held (Astra's note 5): a two-shot from the side, low enough that
     // the officer's hand on the rope and Iven's hand closing on the wrist read, with both faces above.
     if (!film.catchShot) {
@@ -227,7 +270,7 @@ function filmCamera() {
       film.catchShot = { aim: aim0, eye: aim0.clone().addScaledVector(side, 3.1).add(vec(0, 0.12, 0)), side };
     }
     const S = film.catchShot,
-      push = ease(segment(t, 5.7, 10.7));
+      push = ease(segment(t, film.S.catchShot, film.S.catchEnd));
     camera.position.copy(S.eye).addScaledVector(S.side, -0.35 * push);
     camera.lookAt(S.aim);
     setLens(44);
@@ -248,22 +291,22 @@ function filmCamera() {
     const d = 3.1 - 0.75 * segment(t, 0.4, 4.4);
     pos = vec(player.x + Math.sin(a) * d, floorHeight(player.z) + 1.55 - 0.5 * segment(t, 0.3, 3.6), player.z + Math.cos(a) * d);
     aim = film.fallAim.clone();
-  } else if (t < 2.55) {
+  } else if (t < film.S.home.start) {
     pos = vec(2.11, 1.48, -4.18);
     aim = vec(1.15, 1.16, -4.65);
     lens = 43;
-  } else if (t < 6.77) {
+  } else if (t < film.S.sitI + 1.35) {
     pos = vec(0.59, 1.6, -2.17);
     aim = keeper.clone().add(vec(0, 1.25, 0));
     lens = 45;
-  } else if (t < 9.72) {
+  } else if (t < film.S.join.start + 1.6) {
     pos = vec(-0.57, 1.44, -4.59);
     aim = iven.head.localToWorld(vec(0, 0.15, 0));
     lens = 40;
   } else {
     pos = vec(-0.29, 1.57, -2.6);
     aim = vec(-1.79, 1.16, -6.13);
-    pos.z += segment(t, 9.72, 13.8) * 0.39;
+    pos.z += segment(t, film.S.join.start + 1.6, film.length) * 0.39;
     lens = 40;
   }
   camera.position.copy(pos);
@@ -305,15 +348,18 @@ function ivenSit(f, v) {
     seat = f.rig.worldToLocal(vec(f.rig.position.x, IVEN_SEAT.y, IVEN_SEAT.z)),
     sitAt = seat.clone().sub(hipsRest);
   sitAt.x = 0;
-  f.body.position.set(0, 0, 0).lerp(sitAt, v);
+  // From whatever is underneath (standing on his locomotion in cutscenes, 0.16.0) to seated.
+  if (v <= 0) return;
+  const ankles = f.legs.map((l) => l.ankle.getWorldPosition(vec()));
+  f.body.position.lerp(sitAt, v);
   f.body.rotation.x *= 1 - v; // the body pivots at the floor; lean with the spine instead
-  f.ctrl.spine.rotation.set(0.1 * v, 0, 0);
+  f.ctrl.spine.quaternion.slerp(new T.Quaternion().setFromEuler(new T.Euler(0.1, 0, 0)), v);
   f.rig.updateMatrixWorld(true);
   for (const l of f.legs) {
-    const stand = f.rig.localToWorld(vec(l.s * 0.17, 0, 0.02)),
+    const stand = ankles[f.legs.indexOf(l)],
       foot = f.rig.localToWorld(vec(l.s * 0.2, 0, sitAt.z + 0.5));
     foot.y = floorHeight(foot.z) + IVEN_ANKLE;
-    stand.y = floorHeight(stand.z) + IVEN_ANKLE;
+    stand.y = Math.max(stand.y, floorHeight(stand.z) + IVEN_ANKLE);
     limb(l.thigh, l.shin, l.ankle.position, stand.lerp(foot, v), vec(l.s * 0.1, 0.1, 1));
     f.rig.updateMatrixWorld(true);
     const flat = new T.Quaternion().setFromAxisAngle(vec(0, 1, 0), f.rig.rotation.y + l.s * 0.15);
@@ -345,7 +391,6 @@ function ivenRise(t) {
     draw = ease(segment(t, 4.45, 5.25)),
     shift = ease(segment(t, 4.95, 5.8)),
     push = ease(segment(t, 5.55, 7.05)),
-    step = segment(t, 6.35, 7.55),
     release = ease(segment(t, 5.0, 5.75));
   // Breath, held while he listens.
   const breath = 0.012 * Math.sin(t * 2.2) * (1 - segment(t, 2.9, 3.25) + segment(t, 4.6, 5.2));
@@ -356,17 +401,10 @@ function ivenRise(t) {
     l.shin.rotation.x += 0.42 * under * (1 - push);
     l.thigh.rotation.x += 0.1 * under * (1 - push);
   }
-  if (step > 0) {
-    const swing = Math.sin(Math.PI * step);
-    lead.thigh.rotation.x += -0.45 * swing;
-    lead.shin.rotation.x += 0.55 * swing;
-    const back = f.legs.find((l) => l !== lead);
-    if (back) back.thigh.rotation.x += 0.2 * step * (1 - step);
-  }
+  // (His first steps, from 6.35 while he is still straightening, are the walk underneath.)
   // Weight forward over the drawn boot, then up through it.
   f.body.rotation.x += 0.24 * shift * (1 - push) + 0.1 * Math.sin(Math.PI * push) + breath;
   f.body.rotation.z += -0.05 * Math.sign(lead.s) * shift * (1 - push);
-  f.body.position.y += 0.03 * Math.sin(Math.PI * step) * step;
   f.head.rotation.y = -0.3 + 0.62 * listen;
   f.head.rotation.z = -0.13 * (1 - listen);
   f.head.rotation.x += 0.08 * listen - 0.06 * shift * (1 - push) - 0.04 * push;
@@ -379,31 +417,37 @@ function ivenRise(t) {
   f.arms[0].upper.rotation.z += -0.72 * (1 - push) * release;
   f.arms[0].lower.rotation.x += -0.5 * (1 - push) * release;
 }
-function filmPose() {
+// Iven on his locomotion in a cutscene (walking, standing, stepping round); sitting layers on top.
+function ivenFilmLoco(dt, gait = FILM_GAIT.iven) {
+  if (!iven.ivenModel) return;
+  ivenAnim.filmWalk = true;
+  ivenLoco(iven, dt, gait);
+  iven.rig.updateMatrixWorld(true);
+}
+function filmPose(dt) {
   let t = film.time;
+  const S = film.S;
+  ivenAnim.filmWalk = false;
   knight.weapon.visible = film.kind === "fall";
   if (film.kind === "review") {
     knight.weapon.visible = true;
+    if (t > 5.55) ivenFilmLoco(dt);
     ivenRise(t);
   } else if (film.kind === "rope") {
-    if (!planted) {
+    if (!planted && !knight.officerModel) {
       knight.arms[0].upper.rotation.set(0.22, -0.19, -0.48);
       knight.arms[0].lower.rotation.x = -0.25;
     }
-    let rise = segment(t, 3.04, 4.46);
+    const u = t - S.d;
+    let rise = segment(u, 3.04, 4.46);
+    if (u > 3.04) ivenFilmLoco(dt, t < S.awayI.start ? S.iven.gait : FILM_GAIT.iven);
     sit(iven, 1 - rise);
-    iven.body.rotation.x = 0.23 + 0.35 * Math.sin(rise * Math.PI);
+    iven.body.rotation.x = T.MathUtils.lerp(0.23, 0.12, segment(u, 4.0, 5.0)) + 0.35 * Math.sin(rise * Math.PI);
     iven.head.rotation.y = -0.53 * (1 - rise) + 0.24 * rise;
     iven.head.rotation.z = -0.19 * (1 - rise);
-    if (t < 4.15)
+    if (u < 4.15)
       handTo(iven, 0, pipeMouth.clone().add(vec(0.04, 0.105, 0.018)));
-    if (t > 4.15 && t < 6.74)
-      strides(
-        iven,
-        (t - 4.15) * 7.1,
-        Math.sin(Math.PI * segment(t, 4.15, 6.74)),
-      );
-    const reach = segment(t, 0.75, 1.9) * (1 - segment(t, 10.5, 11.8));
+    const reach = segment(t, S.walk.arrive - 0.9, S.walk.arrive + 0.2) * (1 - segment(t, S.catchEnd - 0.2, S.catchEnd + 1.1));
     if (reach > 0) {
       scene.updateMatrixWorld(true);
       const palm = knight.arms[1].hand.getWorldPosition(vec());
@@ -411,37 +455,37 @@ function filmPose() {
       handTo(knight, 1, palm);
       scene.updateMatrixWorld(true);
     }
-    if (t > 5.8) {
+    if (t > S.catchAt) {
       let wrist = knight.arms[1].lower.localToWorld(vec(0, -0.24, 0));
       handTo(
         iven,
         1,
         iven.arms[1].hand
           .getWorldPosition(vec())
-          .lerp(wrist, segment(t, 5.8, 6.77) * (1 - segment(t, 10.6, 11.55))),
+          .lerp(wrist, segment(t, S.catchAt, S.catchAt + 0.97) * (1 - segment(t, S.catchEnd - 0.1, S.catchEnd + 0.85))),
       );
     }
-    iven.head.rotation.x = 0.23 * (1 - segment(t, 5.55, 7.75));
-    knight.head.rotation.y = -0.43 * segment(t, 6.7, 8);
+    iven.head.rotation.x = 0.23 * (1 - segment(t, S.catchAt - 0.25, S.catchAt + 1.95));
+    knight.head.rotation.y = -0.43 * segment(t, S.catchAt + 0.9, S.catchAt + 2.2);
   } else if (film.kind === "fall") {
     // The body is the ragdoll's (collapse.js, applied in officerSettle).
   } else {
-    sit(iven, segment(t, 5.42, 6.8));
-    sit(knight, segment(t, 10.99, 12.2));
-    if (t < 5.55 && t > 2.6) strides(iven, (t - 2.6) * 6.3, 0.76);
-    if (t < 11.2 && t > 8.1) strides(knight, (t - 8.1) * 6.8, 0.84);
-    if (t < 2.5) {
+    // The keeper walks on his locomotion until he has settled on the bench, then his seated pose.
+    const down = segment(t, S.sitI, S.sitI + 1.38);
+    if (t < S.sitI + 1.5) ivenFilmLoco(dt);
+    sit(iven, down);
+    officerSit(knight, segment(t, S.sitP, S.sitP + 1.2));
+    // Holding the rope until the pipe answers (if he is at it), then letting go.
+    const onRope = (1 - segment(t, S.letGo[0], S.letGo[1])) * clamp((1.0 - flatDist(player, rope)) / 0.4, 0, 1);
+    if (onRope > 0) {
+      scene.updateMatrixWorld(true);
       const palm = knight.arms[1].hand.getWorldPosition(vec());
-      handTo(
-        knight,
-        1,
-        palm.lerp(vec(1.19, 1.19, -4.71), 1 - segment(t, 1.05, 2.5)),
-      );
+      handTo(knight, 1, palm.lerp(vec(1.19, 1.19, -4.71), onRope));
     }
-    if (t > 6.3) {
-      iven.head.rotation.y = 0.58 * (1 - segment(t, 8.3, 11.9));
+    if (t > S.sitI + 0.9) {
+      iven.head.rotation.y = 0.58 * (1 - segment(t, S.speak + 1.4, S.speak + 5.0));
       iven.arms[1].upper.rotation.z =
-        0.29 + 0.69 * Math.sin(Math.PI * segment(t, 6.7, 8.25));
+        0.29 + 0.69 * Math.sin(Math.PI * segment(t, S.sitI + 1.3, S.sitI + 2.85));
       handTo(iven, 0, pipeMouth.clone().add(vec(0.04, 0.105, 0.018)));
     }
   }

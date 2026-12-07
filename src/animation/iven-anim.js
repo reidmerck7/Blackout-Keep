@@ -27,18 +27,24 @@ function ivenJoints(f) {
   return Object.values(f.ctrl);
 }
 // Walking and standing from the officer's clips: same control joints, longer legs.
-function ivenLoco(f, dt) {
+// gait (cutscenes, film-walk.js): the step lengthens with speed and the cadence follows the step.
+function ivenLoco(f, dt, gait) {
   const A = ivenAnim,
     p = f.rig.position;
   if (!A.last) A.last = p.clone();
-  const step = Math.hypot(p.x - A.last.x, p.z - A.last.z);
+  const dx = p.x - A.last.x,
+    dz = p.z - A.last.z,
+    step = Math.hypot(dx, dz);
   A.last.copy(p);
   const v = step > 1 ? 0 : step / Math.max(dt, 1e-4);
-  const want = v < 0.3 ? 0 : clamp((v - 0.3) / 0.6, 0, 1);
+  // Backing away (cutscenes): the walk runs backwards.
+  const yaw = f.rig.rotation.y,
+    back = gait && step > 1e-5 && dx * Math.sin(yaw) + dz * Math.cos(yaw) < -0.3 * step;
+  const want = gait ? Math.min(1, clamp(v / gait.cruise, 0, 1.15) * gait.stride) : v < 0.3 ? 0 : clamp((v - 0.3) / 0.6, 0, 1);
   A.weights.walk = T.MathUtils.lerp(A.weights.walk, want, 1 - Math.exp(-dt * 6));
   A.weights.stand = 1 - A.weights.walk;
   const stride = officerClips.clips.walk.stride * IVEN_SCALE * IVEN_SIZE;
-  if (step < 1) A.phase += step / stride;
+  if (step < 1) A.phase += (back ? -step : step) / (stride * (gait ? Math.max(0.3, A.weights.walk) : 1));
   const joints = officerClips.controls.map((n) => f.ctrl[n]),
     acc = joints.map(() => new T.Quaternion(0, 0, 0, 0)),
     offset = new T.Vector3(),
@@ -65,20 +71,44 @@ function ivenLoco(f, dt) {
   f.ctrl.upperChest.rotation.x += 0.08;
   f.ctrl.neck.rotation.x -= 0.06;
   f.ctrl.head.rotation.x -= 0.05;
+  if (gait) {
+    // Walking in a cutscene he is heavier: knees softer, the yoke's weight rolling over each step.
+    const w = A.weights.walk,
+      roll = Math.sin(A.phase * TAU);
+    f.body.position.y -= 0.02 * w;
+    f.ctrl.spine.rotateZ(0.035 * roll * w);
+    f.ctrl.upperChest.rotateZ(-0.02 * roll * w);
+    f.ctrl.chest.rotateX(0.05 * w);
+  }
   ivenPlantFeet(f, dt);
+  // Walking in a cutscene his feet are held on the stone through each stance (the officer's foot lock).
+  if (gait && A.weights.stand < 0.6) {
+    A.walkFeet = A.walkFeet || {};
+    if (A.standLock) {
+      A.walkFeet.lock = A.standLock.map((k) => (k.step ? null : { at: k.w.clone(), w: 1, yaw: k.yaw, out: false }));
+      A.standLock = null;
+    }
+    officerFootLock(f, A.walkFeet, dt);
+  } else if (A.walkFeet) A.walkFeet = null;
 }
 // Standing, Iven turns by stepping: each foot stays where it is until the stance has turned or
 // drifted away from it, then steps (one foot at a time, lifted) to where the stance wants it.
 function ivenPlantFeet(f, dt) {
   const A = ivenAnim;
   if (A.weights.stand < 0.6) {
+    if (A.lock) A.standLock = A.lock;
     A.lock = null;
     return;
   }
   f.rig.updateMatrixWorld(true);
   const yaw = f.rig.rotation.y,
     want = f.legs.map((l) => l.ankle.getWorldPosition(new T.Vector3()));
-  if (!A.lock) A.lock = want.map((w) => ({ w: w.clone(), yaw, step: null }));
+  // Stopping from a cutscene walk: start from where the walk held the feet.
+  if (!A.lock) {
+    const held = A.walkFeet && A.walkFeet.lock;
+    A.lock = want.map((w, i) => ({ w: held && held[i] && held[i].w > 0.5 ? held[i].at.clone() : w.clone(), yaw, step: null }));
+  }
+  A.standLock = null;
   // Start a step for the foot that is furthest off, if neither is stepping.
   if (!A.lock.some((k) => k.step)) {
     let worst = -1,
@@ -269,15 +299,45 @@ function ivenRestClapper(f) {
     aim = new T.Vector3(0.25, 0, 1).applyQuaternion(f.rig.getWorldQuaternion(new T.Quaternion())).normalize();
   placeClapper(grip, aim, new T.Vector3(0, 1, 0).cross(aim).normalize());
 }
+// Walking in a cutscene he drags the clapper on its chain: it lies where it was and is pulled along
+// the stone behind his left side once the slack is taken up, turning to trail him.
+function ivenDragClapper(f, dt) {
+  f.rig.updateMatrixWorld(true);
+  const rest = f.rig.localToWorld(new T.Vector3(0.55, 0.06, 0.15)),
+    restAim = new T.Vector3(0.25, 0, 1).applyQuaternion(f.rig.getWorldQuaternion(new T.Quaternion())).normalize();
+  let D = ivenAnim.drag;
+  if (!D) D = ivenAnim.drag = { grip: rest.clone(), aim: restAim.clone() };
+  const hoop = f.hoop.getWorldPosition(new T.Vector3()),
+    slack = 0.75 * IVEN_SIZE,
+    pull = new T.Vector3(hoop.x - D.grip.x, 0, hoop.z - D.grip.z),
+    far = pull.length();
+  if (far > slack) {
+    const by = far - slack;
+    pull.normalize();
+    D.grip.addScaledVector(pull, by);
+    // Dragged, the heavy end swings round to trail behind the grip.
+    D.aim.lerp(pull.clone().negate(), clamp(by * 2.5, 0, 1)).normalize();
+  } else {
+    // Standing over it, it settles at his side again.
+    D.grip.lerp(rest, 1 - Math.exp(-dt * 0.6));
+    D.aim.lerp(restAim, 1 - Math.exp(-dt * 0.6)).normalize();
+  }
+  D.grip.y = floorHeight(D.grip.z) + 0.06;
+  D.aim.y = 0;
+  D.aim.normalize();
+  placeClapper(D.grip.clone(), D.aim.clone(), new T.Vector3(0, 1, 0).cross(D.aim).normalize());
+}
 // Inertialized, like the officer (inertialize.js): motion carries through every switch.
 function ivenSettle(f, dt, key) {
   const A = ivenAnim;
   if (!A.inert) A.inert = new Inertializer(ivenJoints(f).filter((j) => !/coat/.test(j.name)), f.body);
   if (key !== A.key) {
-    A.key = key;
     A.age = 0;
-    if (key === "film" || key === "seated") A.inert.off = null;
-    else A.inert.begin(key === "ready" ? 0.16 : 0.12);
+    // Into and out of walking in a cutscene blends; other cutscene cuts are clean.
+    const fromWalk = A.key === "film-walk";
+    if ((key === "film" || key === "seated") && !fromWalk) A.inert.off = null;
+    else A.inert.begin(key === "ready" ? 0.16 : key === "film-walk" || fromWalk ? 0.2 : 0.12);
+    A.key = key;
   }
   A.age += dt;
   A.blend = 0.35;
@@ -299,9 +359,14 @@ function ivenPose(dt) {
     ivenReadyPose(f);
     key = "ready";
   } else {
-    if (!combat) ivenAnim.last = null;
-    key = mode === "film" ? "film" : "seated";
-    ivenRestClapper(f);
+    const walking = mode === "film" && ivenAnim.filmWalk;
+    if (!combat && !walking) ivenAnim.last = null;
+    key = mode === "film" ? (walking ? "film-walk" : "film") : "seated";
+    if (walking) ivenDragClapper(f, dt);
+    else {
+      ivenAnim.drag = null;
+      ivenRestClapper(f);
+    }
   }
   ivenSettle(f, dt, key);
   const reacting = combat && !!ivenAnim.react;

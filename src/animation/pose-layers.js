@@ -276,7 +276,7 @@ function performancePose(dt) {
       iven.arms[1].lower.rotation.x = -0.82 + 0.65 * segment(p, 0, 0.39);
     }
   }
-  if (acting) filmPose();
+  if (acting) filmPose(dt);
   const seated = phase === "walk" || phase === "after" || phase === "ending";
   if (!officer)
     poseOfficerFeet(dt, (!acting && !roll && mode === "play") || (acting && film.kind === "review"));
