@@ -2,6 +2,14 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.11.4 · Dec 7, 2026 (review branch)
+Reid picked Elden Ring's strafe run for the locked-on sidestep (ref: youtube.com/watch?v=aRRBR4JKEBA, strafe run 7:34).
+- Sideways while locked on: the run cycle turned into the line of travel. Hips open up to 1.2 rad (~70°),
+  spine/chest/head twist back (0.5/0.3/0.15 of it) so the chest stays near the target. The gallop is gone.
+- `officerLanes`: each ankle stays at least 9 cm off the line of travel on its own hip's side, so the legs never cross.
+- Straight back (more than ~126° off facing) keeps the old backstep footwork. Speed and gameplay unchanged.
+- Dodge stamina cost halved: 22 → 11 (`DODGE_COST` in movement.js). Stamina max is still 100.
+
 ## 0.11.3 · Dec 7, 2026 (review branch)
 Reid: no two-handed rest. With the torch planted the free hand lets go and falls back to his side; light
 attacks stay one-handed and only the heavy (right click) is two-handed. The heavy keeps 0.11.2's front

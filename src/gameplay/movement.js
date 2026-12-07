@@ -8,9 +8,11 @@ function movement() {
     -x * Math.sin(cameraYaw) + z * Math.cos(cameraYaw),
   ).normalize();
 }
+// Stamina per dodge (Reid, Dec 7: half of the old 22).
+const DODGE_COST = 11;
 function dodge() {
   if (mode !== "play" || roll || hurt > 0.25) return;
-  if (stamina < 22) {
+  if (stamina < DODGE_COST) {
     dodgeBuffer = 0;
     announce("Not enough stamina to dodge", 1.3);
     return;
@@ -22,7 +24,7 @@ function dodge() {
   if (attack) { attack = null; queuedAttack = false; }
   dodgeBuffer = 0;
   roll = ROLL_TIME;
-  stamina -= 22;
+  stamina -= DODGE_COST;
   rollDir = movement();
   if (rollDir.lengthSq() < 0.1) {
     const a = knight.rig.rotation.y;

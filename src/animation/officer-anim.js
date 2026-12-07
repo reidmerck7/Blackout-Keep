@@ -128,10 +128,14 @@ function officerBase(dt) {
     angle = Math.atan2(localX, localZ);
   const backwards = locked && delta.length() > 1e-4 && Math.abs(angle) > 1.75;
   // Only while locked on: otherwise the officer turns to face where he walks.
-  // Locked on and moving sideways or back: step (officerStrafe) instead of turning the walk cycle.
-  const strafeWant = locked && v > 0.25 && Math.abs(angle) > 0.55 ? 1 : 0;
+  // Locked on and moving sideways: the run cycle turned into the line of travel (Elden Ring's strafe
+  // run), hips opened up to ~70 degrees with the chest twisted back to the target, each foot kept in
+  // its own lane so the legs never cross. Straight back: step (officerStrafe) instead.
+  const strafeWant = locked && v > 0.25 && Math.abs(angle) > 2.2 ? 1 : 0;
   A.strafe = T.MathUtils.lerp(A.strafe || 0, strafeWant, 1 - Math.exp(-dt * 8));
-  const wantYaw = locked && delta.length() > 1e-4 ? clamp(backwards ? turn(0, angle - Math.PI, 1) : angle, -1.0, 1.0) * (1 - A.strafe) : 0;
+  const laneWant = locked && !backwards ? clamp((Math.abs(angle) - 0.3) / 0.6, 0, 1) * clamp(v / 1.0, 0, 1) : 0;
+  A.lane = T.MathUtils.lerp(A.lane || 0, laneWant, 1 - Math.exp(-dt * 10));
+  const wantYaw = locked && delta.length() > 1e-4 ? (backwards ? clamp(turn(0, angle - Math.PI, 1), -1.0, 1.0) : clamp(angle, -1.2, 1.2)) * (1 - A.strafe) : 0;
   A.legYaw = T.MathUtils.lerp(A.legYaw, wantYaw * clamp(v / 0.8, 0, 1), 1 - Math.exp(-dt * 10));
 
   const target = officerWeights(walkSpeed);
@@ -212,9 +216,12 @@ function officerBase(dt) {
   if (Math.abs(A.legYaw) > 1e-3) {
     const yaw = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), A.legYaw);
     f.ctrl.hips.quaternion.premultiply(yaw);
-    const back = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -A.legYaw * 0.75);
-    f.ctrl.spine.quaternion.premultiply(back);
+    // Twist back up the spine so the chest ends ~20% off the target and the head on it.
+    f.ctrl.spine.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -A.legYaw * 0.5));
+    f.ctrl.chest.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -A.legYaw * 0.3));
+    f.ctrl.head.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -A.legYaw * 0.15));
   }
+  officerLanes(f, A, delta);
   officerCarry(f);
   officerStairs(f, dt);
   officerStrafe(f, A, dt, delta);
@@ -262,7 +269,32 @@ function officerTorchAct(f) {
   f.rig.updateMatrixWorld(true);
   clearElbow(f, 0);
 }
-// Combat footwork when locked on: sidesteps and backsteps. The hips stay square to the target and
+// Strafe run: keep each ankle at least LANE from the line of travel, on its own hip's side, so the
+// turned run cycle never crosses the legs. A small abduction of the thigh, so the knee bend and the
+// foot's roll from the clip survive. Blended in by A.lane.
+const LANE = 0.09;
+function officerLanes(f, A, delta) {
+  const w = A.lane || 0;
+  if (w < 0.01 || delta.length() < 1e-5) return;
+  const d = delta.clone().normalize(),
+    n = new T.Vector3(-d.z, 0, d.x);
+  f.rig.updateMatrixWorld(true);
+  const p = f.ctrl.hips.getWorldPosition(new T.Vector3());
+  f.legs.forEach((l) => {
+    const hip = l.thigh.getWorldPosition(new T.Vector3()),
+      side = Math.sign(hip.clone().sub(p).dot(n)) || l.s,
+      a = l.ankle.getWorldPosition(new T.Vector3()),
+      push = (LANE - a.clone().sub(p).dot(n) * side) * w;
+    if (push <= 0) return;
+    const to = a.clone().sub(hip),
+      want = to.clone().addScaledVector(n, push * side),
+      q = new T.Quaternion().setFromUnitVectors(to.normalize(), want.normalize()),
+      parent = l.thigh.parent.getWorldQuaternion(new T.Quaternion());
+    l.thigh.quaternion.premultiply(parent.clone().invert().multiply(q).multiply(parent));
+    f.rig.updateMatrixWorld(true);
+  });
+}
+// Combat footwork when locked on, straight back: backsteps. The hips stay square to the target and
 // each foot stays where it was put until the body has moved off it, then steps (one foot at a time,
 // lifted) to where it will be needed, so he shuffles sideways and gives ground backwards like a
 // fencer instead of running a forward cycle turned sideways. Blended in by A.strafe.
