@@ -16,6 +16,8 @@
   "src/animation/walk-clip.js",
   "src/animation/pose-layers.js",
   "src/animation/dive-roll.js",
+  "src/animation/officer-clips.js",
+  "src/animation/officer-anim.js",
   "src/animation/transitions.js",
   "src/animation/knight-locomotion.js",
   "src/audio/score.js",

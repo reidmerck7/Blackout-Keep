@@ -133,11 +133,15 @@ function performancePose(dt) {
   const acting = mode === "film",
     f = knight;
   knight.head.rotation.y = 0;
+  const officer = !!f.officerModel;
+  const side = f.arms[1].s;
   if (!roll && !acting) {
-    f.body.rotation.x = 0.055 + Math.min(1, walkSpeed / 3) * 0.065;
-    const breath = 0.012 * Math.sin(clock * 2.4);
-    f.arms[1].lower.rotation.x = -0.22 - breath;
-    f.head.rotation.x -= 0.05;
+    if (!officer) {
+      f.body.rotation.x = 0.055 + Math.min(1, walkSpeed / 3) * 0.065;
+      const breath = 0.012 * Math.sin(clock * 2.4);
+      f.arms[1].lower.rotation.x = -0.22 - breath;
+      f.head.rotation.x -= 0.05;
+    }
     if (attack) {
       let n = attack.time / attack.duration,
         pose = keysAt(n, attack.heavy ? heavyCut : quickCuts[attack.combo - 1]);
@@ -146,7 +150,9 @@ function performancePose(dt) {
         const settle = segment(n, 0.7, 1);
         pose = pose.map((value, i) => T.MathUtils.lerp(value, rest[i], settle));
       }
-      const [twist, raise, out, elbow] = pose;
+      const [twist0, raise, out0, elbow] = pose;
+      const twist = side * twist0,
+        out = side * out0;
       const arm = f.arms[1];
       f.body.rotation.y = twist;
       arm.upper.rotation.set(raise, 0.18 * twist, out);
@@ -154,7 +160,7 @@ function performancePose(dt) {
       f.weapon.rotation.set(-0.87 + 0.22 * Math.sin(n * Math.PI), 0, 0.16 * twist);
       f.body.rotation.x +=
         0.18 * segment(n, 0.3, 0.48) * (1 - segment(n, 0.63, 1));
-      f.body.position.x += 0.035 * Math.sin(Math.PI * n);
+      f.body.position.x += side * 0.035 * Math.sin(Math.PI * n);
       f.head.rotation.y = -0.18 * twist;
       f.legs[0].thigh.rotation.x -= 0.16 * Math.sin(Math.PI * n);
       f.legs[1].thigh.rotation.x += 0.10 * Math.sin(Math.PI * n);
@@ -222,8 +228,10 @@ function performancePose(dt) {
   }
   if (acting) filmPose();
   const seated = phase === "walk" || phase === "after" || phase === "ending";
-  poseOfficerFeet(dt, (!acting && !roll && mode === "play") || (acting && film.kind === "review"));
-  easeActionChange(
+  if (!officer)
+    poseOfficerFeet(dt, (!acting && !roll && mode === "play") || (acting && film.kind === "review"));
+  if (officer) officerSettle(dt);
+  else easeActionChange(
     knight,
     acting
       ? "film"

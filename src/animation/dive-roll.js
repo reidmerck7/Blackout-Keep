@@ -126,11 +126,14 @@ function rollProbes(f) {
     probes.push([a.upper, vec(0, 0, -0.04), 0.12], [a.lower, vec(), 0.1]);
     probes.push([a.hand, vec(0, -0.03, 0), 0.07, "hand"]);
   }
-  for (const l of f.legs) {
+  f.legs.forEach((l, i) => {
     probes.push([l.shin, vec(0, 0, 0.06), 0.1]);
-    probes.push([l.ankle, vec(0, -0.06, 0.04), 0.06, "foot"]);
-    probes.push([l.ankle, vec(0, -0.07, 0.17), 0.04, "foot"]);
-  }
+    probes.push([l.ankle, vec(0, -0.04, 0.02), 0.06, "foot"]);
+    // On the rigged officer the toe is its own joint; elsewhere estimate it from the ankle.
+    const toe = f.ctrl && f.ctrl[i === 0 ? "toeR" : "toeL"];
+    if (toe) probes.push([toe, vec(0, 0, 0.05), 0.03, "foot"]);
+    else probes.push([l.ankle, vec(0, -0.07, 0.17), 0.04, "foot"]);
+  });
   return probes;
 }
 const diveRoll = { count: -1, hands: null, probes: null };
@@ -188,6 +191,15 @@ function plantFeet(f, weight, crouchForward) {
   }
   f.rig.updateMatrixWorld(true);
 }
+// Keep an IK target within 97% of the arm's length: out of reach, the hand lifts away
+// instead of the elbow snapping between solutions.
+function withinReach(a, target) {
+  const shoulder = a.upper.getWorldPosition(vec()),
+    reach = 0.97 * (a.lower.position.length() + a.hand.position.length()),
+    d = target.clone().sub(shoulder);
+  if (d.length() > reach) target.copy(shoulder).addScaledVector(d.normalize(), reach);
+  return target;
+}
 function poseDiveRoll(f) {
   const n = clamp(1 - roll / ROLL_TIME, 0, 1);
   diveRoll.hands = diveRoll.hands || [vec(), vec()];
@@ -198,7 +210,8 @@ function poseDiveRoll(f) {
   const [pitch, hipH, hipZ] = rollCurve(n, rollBody);
   // Roll slightly across the sword shoulder rather than straight over the head.
   const across = 0.56 * Math.sin(Math.PI * segment(n, 0.26, 0.74));
-  const q = new T.Quaternion().setFromEuler(new T.Euler(pitch, 0.18 * across, -across, "XYZ"));
+  const swordSide = f.arms[1].s; // roll across the sword shoulder, whichever side it is
+  const q = new T.Quaternion().setFromEuler(new T.Euler(pitch, swordSide * 0.18 * across, -swordSide * across, "XYZ"));
   const hip = vec(0, 0.87, 0);
   f.body.quaternion.copy(q);
   f.body.position.set(0, hipH, hipZ).sub(hip.applyQuaternion(q));
@@ -218,7 +231,7 @@ function poseDiveRoll(f) {
     a.upper.rotation.set(k[0], 0, a.s * k[1]);
     a.lower.rotation.set(k[2], 0, 0);
   });
-  f.head.rotation.set(headPitch, 0, 0.4 * across);
+  f.head.rotation.set(headPitch, 0, swordSide * 0.4 * across);
   if (f.spine) {
     // A real skeleton can round its back: curl through the tuck, lean over the feet on the plant.
     const curl = segment(n, 0.3, 0.42) * (1 - segment(n, 0.7, 0.82));
@@ -237,9 +250,10 @@ function poseDiveRoll(f) {
   plantFeet(f, feet, crouch);
 
   // Hands meet the floor ahead of the shoulders and stay there while the body passes over.
-  const handW = segment(n, 0.23, 0.29) * (1 - segment(n, 0.5, 0.57));
+  const handW = segment(n, 0.23, 0.29) * (1 - segment(n, 0.52, 0.62));
   if (n >= 0.25 && !diveRoll.planted) {
     diveRoll.planted = true;
+    f.rig.updateMatrixWorld(true); // this frame's arms, not last frame's
     const forward = vec(0, 0, 1).applyQuaternion(f.rig.quaternion);
     const right = vec(1, 0, 0).applyQuaternion(f.rig.quaternion);
     f.arms.forEach((a, i) => {
@@ -262,18 +276,20 @@ function poseDiveRoll(f) {
   const low = lowestClearance(f, { hand: handW, foot: feet });
   f.body.position.y -= low < 0 ? low : low * fit;
   if (feet > 0) plantFeet(f, feet, crouch);
+  let carryPos = null; // where the animation carries each hand, read once before any IK
   const holdHands = () => {
     if (handW > 0 && diveRoll.planted) {
       // Hands push off and travel to the tucked carry pose, lifting clear of the floor.
-      const lift = segment(n, 0.37, 0.52);
+      const lift = segment(n, 0.36, 0.58);
       f.rig.updateMatrixWorld(true);
       f.arms.forEach((a, i) => {
-        const carry = a.hand.getWorldPosition(vec());
+        carryPos = carryPos || [];
+        const carry = (carryPos[i] = carryPos[i] || a.hand.getWorldPosition(vec())).clone();
         const target = diveRoll.hands[i].clone().lerp(carry, lift);
         target.y = Math.max(target.y, floorUnder(target.z, 0.1) + (i === 0 ? 0.13 : 0.14)) + 0.12 * Math.sin(Math.PI * lift);
         const before = [a.upper.quaternion.clone(), a.lower.quaternion.clone()];
         // Elbows bend out and back while pushing, then out and forward once on the back.
-        handTo(f, i, target, vec(a.s * 0.9, -0.2, T.MathUtils.lerp(-0.5, 0.6, lift)));
+        handTo(f, i, withinReach(a, target), vec(a.s * 1.0, -0.25, T.MathUtils.lerp(-0.35, 0.35, lift)));
         a.upper.quaternion.slerpQuaternions(before[0], a.upper.quaternion.clone(), handW);
         a.lower.quaternion.slerpQuaternions(before[1], a.lower.quaternion.clone(), handW);
         f.rig.updateMatrixWorld(true);
@@ -283,9 +299,10 @@ function poseDiveRoll(f) {
   holdHands();
   // The arms can carry an elbow or shoulder under the floor once the hands are placed;
   // lift the body clear and place the hands again.
-  f.rig.updateMatrixWorld(true);
-  const after = lowestClearance(f, { hand: handW, foot: feet });
-  if (after < 0) {
+  for (let pass = 0; pass < 3; pass++) {
+    f.rig.updateMatrixWorld(true);
+    const after = lowestClearance(f, { hand: handW, foot: feet });
+    if (after >= -0.002) break;
     f.body.position.y -= after;
     if (feet > 0) plantFeet(f, feet, crouch);
     holdHands();
@@ -297,7 +314,7 @@ function poseDiveRoll(f) {
       floor = floorUnder(h.z, 0.1) + (i === 0 ? 0.13 : 0.14);
     if (h.y < floor) {
       h.y = floor;
-      handTo(f, i, h, vec(a.s * 0.9, -0.2, T.MathUtils.lerp(-0.5, 0.6, segment(n, 0.37, 0.52))));
+      handTo(f, i, withinReach(a, h), vec(a.s * 1.0, -0.25, T.MathUtils.lerp(-0.35, 0.35, segment(n, 0.36, 0.58))));
       f.rig.updateMatrixWorld(true);
     }
   });
@@ -366,7 +383,7 @@ function swordReach(f) {
     pommel = 0;
   f.weapon.updateMatrixWorld(true);
   const inv = f.weapon.matrixWorld.clone().invert();
-  f.weapon.traverse((o) => {
+  f.weapon.traverseVisible((o) => {
     if (!o.isMesh) return;
     const p = o.geometry.attributes.position,
       m = inv.clone().multiply(o.matrixWorld);

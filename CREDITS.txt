@@ -27,3 +27,8 @@ Officer walking reference: The data used in this project was obtained from mocap
 Relief officer model: shape generated with Tencent Hunyuan3D-2mv (Tencent Hunyuan Community License) from concept
 art made with ChatGPT image generation for this project; textured, rigged and skinned in Blender for Blackout Keep.
 glTF loader: three.js r160 examples/jsm/loaders/GLTFLoader.js (MIT), converted to a classic script.
+
+Officer walk, jog, run and standing motion: retargeted from the CMU Graphics Lab Motion Capture Database
+(mocap.cs.cmu.edu; trials 16_21, 16_35, 09_01, 69_01; BVH conversion by cgspeed via
+github.com/una-dinosauria/cmu-mocap). The database was created with funding from NSF EIA-0196217.
+Officer's arming sword modelled for this project in Blender (production/weapons/officer_sword.py).

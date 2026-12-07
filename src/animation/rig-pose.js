@@ -28,11 +28,18 @@ function pose(dt) {
     b.position.x = j * 0.19 + crumple * 0.12;
   }
   const moving = mode === "play" ? walkSpeed : 0;
-  knight.legs.forEach((l) => l.ankle.quaternion.identity());
-  animateBody(knight, step, Math.min(1, moving / 3), phase === "ending");
-  if (knight.spine) for (const k in knight.spine) knight.spine[k].rotation.set(0, 0, 0);
-  knight.body.rotation.z = hurt > 0 ? Math.sin(hurt * 22) * 0.095 : 0;
-  if (!planted) {
+  const officer = !!knight.officerModel && phase !== "ending";
+  if (officer) officerBase(dt);
+  else {
+    knight.legs.forEach((l) => l.ankle.quaternion.identity());
+    animateBody(knight, step, Math.min(1, moving / 3), phase === "ending");
+    if (knight.spine) for (const k in knight.spine) knight.spine[k].rotation.set(0, 0, 0);
+  }
+  // Rotations below were authored for a sword in the +x hand; `side` mirrors them.
+  const side = knight.arms[1].s;
+  if (hurt > 0) knight.body.rotation.z = Math.sin(hurt * 22) * 0.095;
+  else if (!officer) knight.body.rotation.z = 0;
+  if (!planted && !officer) {
     knight.arms[0].upper.rotation.x = -0.48;
     knight.arms[0].lower.rotation.x = -0.94;
   }
@@ -40,13 +47,13 @@ function pose(dt) {
     const f = attack.time / attack.duration,
       s = Math.sin(Math.PI * f);
     knight.body.rotation.y =
-      (attack.heavy ? 1.1 : 0.78) * Math.sin(f * Math.PI * 2);
+      side * (attack.heavy ? 1.1 : 0.78) * Math.sin(f * Math.PI * 2);
     knight.arms[1].upper.rotation.x = -0.4 - s * 1.75;
-    knight.arms[1].upper.rotation.z = 0.32 + Math.sin(f * 2 * Math.PI) * 1.13;
+    knight.arms[1].upper.rotation.z = side * (0.32 + Math.sin(f * 2 * Math.PI) * 1.13);
     knight.arms[1].lower.rotation.x = -0.32 - s * 0.5;
     if (attack.heavy) {
       knight.arms[0].upper.rotation.x = -1.3;
-      knight.arms[0].upper.rotation.z = -0.5;
+      knight.arms[0].upper.rotation.z = side * -0.5;
     }
   }
   const seated = phase === "walk" || phase === "after" || phase === "ending";
@@ -91,12 +98,15 @@ function pose(dt) {
     torch.position.copy(plant).add(vec(0, 0.41, 0));
   } else placeCarriedTorch(knight.arms[0].hand);
   fireLight.position.copy(torch.position).add(vec(0, 0.38, 0));
-  if (roll > 0 && !planted) {
-    // While the torch is down by the floor, keep its light above and outside the body,
-    // so the armour isn't blown out at the moment the hands touch down.
-    const chest = knight.body.localToWorld(vec(0, 1.2, 0));
-    const out = fireLight.position.clone().sub(chest).setY(0);
-    if (out.lengthSq() > 1e-4) fireLight.position.addScaledVector(out.normalize(), 0.25);
+  if (!planted && knight.officerModel) {
+    // A flame at arm's length would blow out the armour nearest it. Keep the light at least
+    // 0.95 m from the chest (outward and up), and above the floor while rolling.
+    const chest = knight.body.localToWorld(vec(0, 1.25, 0));
+    const away = fireLight.position.clone().sub(chest);
+    if (away.length() < 0.95) {
+      if (away.lengthSq() < 1e-4) away.set(0, 1, 0);
+      fireLight.position.copy(chest).addScaledVector(away.normalize(), 0.95);
+    }
     fireLight.position.y = Math.max(fireLight.position.y, floorHeight(fireLight.position.z) + 0.85);
   }
   fireLight.intensity =

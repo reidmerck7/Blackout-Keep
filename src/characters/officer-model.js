@@ -19,10 +19,14 @@ const OFFICER_JOINTS = [
   ["upperArmL", "upper_armL", "clavicleL"],
   ["forearmL", "forearmL", "upperArmL"],
   ["handL", "handL", "forearmL"],
+  ["fingersL", "fingersL", "handL"],
+  ["thumbL", "thumbL", "handL"],
   ["clavicleR", "clavicleR", "upperChest"],
   ["upperArmR", "upper_armR", "clavicleR"],
   ["forearmR", "forearmR", "upperArmR"],
   ["handR", "handR", "forearmR"],
+  ["fingersR", "fingersR", "handR"],
+  ["thumbR", "thumbR", "handR"],
   ["thighL", "thighL", "hips"],
   ["shinL", "shinL", "thighL"],
   ["footL", "footL", "shinL"],
@@ -62,7 +66,7 @@ function equipOfficer(f, gltf) {
       wrist.sub(shoulder).normalize(),
       new T.Vector3(0, -1, 0),
     );
-    for (const part of ["upperArm", "forearm", "hand"]) {
+    for (const part of ["upperArm", "forearm", "hand", "fingers", "thumb"]) {
       const r = rest[part + side];
       r.p.sub(shoulder).applyQuaternion(down).add(shoulder);
       r.q.premultiply(down);
@@ -102,20 +106,29 @@ function equipOfficer(f, gltf) {
   skin.castShadow = skin.receiveShadow = true;
   skin.bindMode = "attached";
   f.rig.add(skin);
+  // The baked colour already carries the concept art's highlights; keep the live sheen low.
+  skin.material.color.setScalar(0.7);
+  skin.material.metalness = 0.18;
+  skin.material.roughness = 0.74;
   skin.material.envMapIntensity = 0.6;
-  ctrl.handL.add(f.weapon);
+  ctrl.handR.add(f.weapon);
 
-  // Re-point the figure at the new joints. Index 0 is the officer's right side (torch),
-  // index 1 the left (sword), matching the existing rig.
+  // Re-point the figure at the new joints. Index 0 is the torch arm (left), index 1 the sword
+  // arm (right), as in the concept art. `s` is the side's sign on x (+1 left, -1 right).
+  f.ctrl = ctrl;
   f.body = ctrl.body;
   f.head = ctrl.head;
   f.arms = [
-    { upper: ctrl.upperArmR, lower: ctrl.forearmR, hand: ctrl.handR, s: -1 },
     { upper: ctrl.upperArmL, lower: ctrl.forearmL, hand: ctrl.handL, s: 1 },
+    { upper: ctrl.upperArmR, lower: ctrl.forearmR, hand: ctrl.handR, s: -1 },
   ];
   f.legs = [
     { thigh: ctrl.thighR, shin: ctrl.shinR, ankle: ctrl.footR, s: -1 },
     { thigh: ctrl.thighL, shin: ctrl.shinL, ankle: ctrl.footL, s: 1 },
+  ];
+  f.grips = [
+    { fingers: ctrl.fingersL, thumb: ctrl.thumbL, s: 1 },
+    { fingers: ctrl.fingersR, thumb: ctrl.thumbR, s: -1 },
   ];
   f.spine = { hips: ctrl.hips, spine: ctrl.spine, chest: ctrl.chest, upperChest: ctrl.upperChest, neck: ctrl.neck };
   f.clavicles = [ctrl.clavicleR, ctrl.clavicleL];
@@ -125,9 +138,31 @@ function equipOfficer(f, gltf) {
   if (typeof heldItems !== "undefined") heldItems.sword = null;
 }
 
-new GLTFLoader(loadManager).load(
-  (window.EMBED || {})["officer.glb"] || window.assetPaths["officer.glb"],
-  (gltf) => equipOfficer(knight, gltf),
-  undefined,
-  (e) => console.error("officer.glb failed to load", e),
-);
+// The arming sword sits edge-down in the fist; `weapon.rotation.x` stays the pitch control
+// the action code already uses.
+function equipOfficerSword(f, gltf) {
+  f.weapon.children.forEach((o) => (o.visible = false));
+  const turn = new T.Group();
+  turn.rotation.y = Math.PI / 2;
+  turn.add(gltf.scene);
+  gltf.scene.traverse((o) => {
+    if (o.isMesh) o.castShadow = o.receiveShadow = true;
+  });
+  f.weapon.add(turn);
+  f.weapon.position.set(0, -0.078, 0.004);
+  if (typeof heldItems !== "undefined") heldItems.sword = null;
+}
+const officerAssets = {};
+function officerAssetReady(name, gltf) {
+  officerAssets[name] = gltf;
+  if (!officerAssets.body || !officerAssets.sword || knight.officerModel) return;
+  equipOfficer(knight, officerAssets.body.value);
+  equipOfficerSword(knight, officerAssets.sword.value);
+}
+for (const [name, file] of [["body", "officer.glb"], ["sword", "officer-sword.glb"]])
+  new GLTFLoader(loadManager).load(
+    (window.EMBED || {})[file] || window.assetPaths[file],
+    (gltf) => officerAssetReady(name, { value: gltf }),
+    undefined,
+    (e) => console.error(file + " failed to load", e),
+  );
