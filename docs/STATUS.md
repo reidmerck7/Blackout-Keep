@@ -18,7 +18,7 @@ with the officer and Iven rebuilt on real skeletons.
 | --- | --- | --- |
 | Dodge fixes from the 0.2.1 review (stairs, sword, torch, glare) | Claude | Done in 0.2.2, waiting for Reid's playtest |
 | Concept art: officer and Iven turnarounds | Astra | Brief sent via Reid |
-| GitHub access for Claude | Reid | Connect GitHub in claude.ai Settings → Connectors |
+| GitHub access for Claude | Reid | Done; Claude pushes review branches |
 
 ## Next
 
