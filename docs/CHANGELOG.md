@@ -2,6 +2,28 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.13.2 · Dec 7, 2026 (review branch; was strafe 0.12.3/0.13.1)
+Locked-on locomotion to Elden Ring's light-weapon set (ref youtube.com/watch?v=aRRBR4JKEBA: strafe run 7:34).
+Reid picked the hip-turned strafe run over the gallop, then flagged diagonals, forward/back and attacks out of motion.
+- Sideways: the run cycle turned into the line of travel. Hips open up to 1.2 rad (~70°); spine/chest/head twist
+  back (0.5/0.3/0.15 of it) toward the target. The gallop and backstep stepper are removed.
+- `officerLanes`: past the hip limit each ankle stays 9 cm off the line of travel on its own hip's side, so legs
+  never cross. Diagonals (W+D etc.) no longer get the lane push: their hips turn the full angle, feet run straight.
+- Back (S, S+A, S+D): a backpedal, the jog cycle reversed (run is capped to jog), hips turned toward the opposite of
+  travel up to 1.0 rad, forward lean taken out (spine -0.2, chest -0.08).
+- Attacks are rooted: `swing()` zeroes leftover travel velocity. Before, a sprint (3.8 m/s) coasted ~0.7 m and a
+  W+D run (2.9 m/s) ~0.4 m into the swing, sliding the body off the planted feet.
+- Dodge stamina cost halved: 22 -> 11 (`DODGE_COST` in movement.js); stamina max still 100.
+- Measured speeds unchanged: sideways 2.95 m/s, diagonals 2.89, back 2.99 (diagonals are not faster).
+- Smoothing pass: travel direction smoothed (A.vel), forward run and backpedal blend over 1.85-2.2 rad instead of
+  switching, the cycle advances by travel along the legs (slows through a reversal), lanes measured on the hips' own
+  right axis (they flipped sides in reversals). Foot jerk in a D/A/W+D/S+D/S sweep: peak 1977 -> 244 m/s^2, mean 60 -> 36.
+- Transitions (Reid: W+D then release W glided): sideways the hips now turn the full way (up to 1.6 rad); at 1.2 the
+  planted foot skated ~1 m/s across the line of travel. Steady D planted-foot slide 0.76 -> 0.15 m per 0.8 s; W+D -> D
+  0.90 -> 0.47 m. Hips follow faster (velocity smoothing 14 -> 30, hip yaw 10 -> 12). New `tools/review/strafe_transitions.py`.
+- Method write-up for attacks/shield: docs/design/animation-method.md.
+- New `tools/review/strafe_dirs.py`: every WASD combo + attack cases in the duel with Iven frozen, numbers + sheets.
+
 ## 0.13.1 · Dec 7, 2026 (review branch)
 Grip on the new sword (Reid: "grip could be slightly adjusted"):
 - The sword sits 7 cm further down in the fist, so the guard is right under the sword hand instead of a hand's

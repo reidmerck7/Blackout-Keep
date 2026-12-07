@@ -30,6 +30,8 @@ function swing(heavy, chained = false) {
   if (stamina < M.cost) return;
   stamina -= M.cost;
   queuedAttack = false;
+  // Attacks are rooted: leftover run or sprint momentum would slide the body off the planted feet.
+  travelVelocity.set(0, 0, 0);
   // He turns toward the target (or the pressed direction) during the wind-up; see update().
   attack = {
     time: 0, duration: M.duration, heavy, hit: false, combo, move: name,

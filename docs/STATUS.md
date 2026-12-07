@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.13.1 on review/sword-grip-0131 (grip fit for the new sword); main is 0.13.0
+**Current build:** 0.13.2 on review/strafe-run-0132 (ER-style strafe run, backpedal, smoothing + transitions, rooted attacks, dodge cost 11); main is 0.13.1
 **Main branch:** 0.12.2, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -28,6 +28,8 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
+0. Officer idle stance to Elden Ring's (Reid, Dec 7). Follow-ups from the strafe glide: contact-based foot lock (from clip phase, not foot speed) for starts/stops/reversals; same leg-vs-travel check on Iven and the shield guard walk.
+
 0. Review 0.13.1 (sword grip fit). New sword merged in 0.13.0; Rodin source zip 920d0a5e-... is in the project files, not the repo.
 
 1. Merged 0.12.1 (Rodin Iven at 2.25 m, new clapper, seated/rising/ending on the new body, wrist-catch shot,
@@ -38,6 +40,8 @@ with the officer and Iven rebuilt on real skeletons.
    Armor: plan in `docs/design/armor-and-equipment.md` (removable slots later).
 
 ## Decisions
+
+- Locked-on sideways movement is a hip-turned run (Elden Ring strafe run), legs never cross (Reid, Dec 7). Dodge costs 11 stamina (Reid, Dec 7). Officer attacks get reworked with the same method (docs/design/animation-method.md).
 
 - The torch is mainly an exploration mechanic; boss arenas light themselves from in-world sources (sconces, braziers, moon) when the fight starts, so the fighters read anywhere (Reid, Dec 7).
 
