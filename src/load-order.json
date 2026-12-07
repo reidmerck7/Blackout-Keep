@@ -15,6 +15,7 @@
   "src/characters/officer-model.js",
   "src/render/torch-chain-quality.js",
   "src/render/glint.js",
+  "src/world/chapel-fight-light.js",
   "src/characters/iven-costume-and-set.js",
   "src/characters/iven-model.js",
   "src/world/flood-marks-and-pipe.js",

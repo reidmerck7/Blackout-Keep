@@ -1,4 +1,5 @@
 const flames = [];
+const sconceLights = []; // brightened for the duel by chapel-fight-light.js
 function flame(p, x, y, z, scale = 1) {
   let f = group(p, x, y, z);
   f.scale.setScalar(scale);
@@ -25,6 +26,7 @@ for (let s of [-1, 1])
     const l = new T.PointLight(0xff943c, 17, 8, 2);
     l.position.set(x - s * 0.15, 2.8, z);
     scene.add(l);
+    sconceLights.push(l);
   }
 const hemi = new T.HemisphereLight(0xa6bdcf, 0x4d3930, 0.84);
 scene.add(hemi);

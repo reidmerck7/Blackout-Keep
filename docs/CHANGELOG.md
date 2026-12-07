@@ -2,6 +2,17 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.12.2 · Dec 7, 2026 (review branch; was 0.11.5)
+Reid: the torch is for exploring; in the boss fight the officer and Iven should catch light wherever the fight
+goes without placing the torch. New `src/world/chapel-fight-light.js` (lighting and world only):
+- When the duel starts the room wakes over ~3 s: the six wall sconces flare (17 -> 23, reach 8 -> 10 m) and
+  two new iron braziers by the altar steps catch, one after the other. They fade back over 5 s after the fight.
+- The moon is the key light: cool, from the window, a little stronger in the fight (x1.55), and it now casts
+  shadows (its light sits inside the nave so the window wall doesn't shadow the room). Off on Low quality.
+- A rim on the officer, Iven and the clapper: a thin edge of cool moon on one side and warm fire on the other
+  (aimed each frame at the fire that reaches them most), plus 1.5x reflection-probe glint in the fight.
+  Only during the duel; exploration is unchanged apart from the moon's shadows.
+- The torch still adds its own light up close.
 ## 0.12.1 · Dec 7, 2026 (review branch)
 Iven's scenes and fight on the new body.
 - Seated: his hips are placed on the listening bench and his boots on the floor in front of it (IK), instead

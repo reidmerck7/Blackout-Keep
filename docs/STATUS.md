@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.12.1 on main (Rodin Iven at 2.25 m, new clapper, his scenes, AI retune, wrist catch)
-**Main branch:** 0.12.1 (commit c4b4321), live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.12.2 on main (0.12.1 + fight lighting for the chapel)
+**Main branch:** 0.12.2, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -36,6 +36,8 @@ with the officer and Iven rebuilt on real skeletons.
    Armor: plan in `docs/design/armor-and-equipment.md` (removable slots later).
 
 ## Decisions
+
+- The torch is mainly an exploration mechanic; boss arenas light themselves from in-world sources (sconces, braziers, moon) when the fight starts, so the fighters read anywhere (Reid, Dec 7).
 
 - Gameplay first: the lore is the world's texture, not a script. Bosses fit the world and serve the lore.
 - Engine stays Three.js in desktop Chrome; revisit at the end of Phase 1 if 60 fps fails on the M2.
