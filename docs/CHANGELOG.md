@@ -2,6 +2,26 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.15.0 · Dec 7, 2026 (review branch, on main 0.13.1)
+Deaths that go limp and fall (Reid: "bodies go limp and hit the floor"; Iven is knocked out, not killed).
+New `src/animation/collapse.js`: a small ragdoll on the shared skeleton (points at the joints, fixed bone
+lengths, near-rigid pelvis and chest, joint limits: knees and elbows bend one way, hips, shoulders and neck
+capped), landing on the real floor and stopping at walls and columns. It starts from the pose and motion of
+the frame before the blow. Muscle tone fades in stages (legs, then torso, then head) and a support under the
+hips lowers the body, so it buckles instead of dropping like a puppet. Joint rotations are solved from the
+points after the animation, so the cloth springs and the clapper chain still act on top.
+- Officer death: the blow knocks him back, his knees go and he sinks, the torso pitches over, the head goes
+  last. The carried torch falls and keeps burning on the floor; the sword slips from his hand and rings on the
+  stone. The death scene is 5.6 s (was 3.3); the camera holds on the body from a clear angle (never inside a
+  column or behind Iven) and pushes in low. Iven finishes his swing instead of freezing.
+- Iven knocked out: the last blow lands in slow motion, his head lolls, the clapper swings out of his hand and
+  falls (its chain follows), he drops to his knees, sways, and pitches forward onto the floor, where he stays.
+  The camera eases over the officer's shoulder and holds on him until you move. "Iven falls senseless."
+- Cloth on a body on the floor hangs under its own weight (`clothDrape`).
+- Until the ending gets its own waking, he blends back up from the floor when the bench ending starts.
+- API for scenes: `collapseStart / collapseActive / collapseRest / collapseRelease / collapseStop`.
+- `tools/review/collapse_sheet.py OUT [knockout|death]`: side and game-camera contact sheets plus numbers.
+
 ## 0.13.1 · Dec 7, 2026 (review branch)
 Grip on the new sword (Reid: "grip could be slightly adjusted"):
 - The sword sits 7 cm further down in the fist, so the guard is right under the sword hand instead of a hand's

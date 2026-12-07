@@ -491,6 +491,8 @@ function officerSettle(dt) {
     if (key !== "loco") A.stepper = null;
   }
   A.inert.record(dt);
+  // A body that has gone limp (collapse.js) overrides the pose; the cloth still swings on it.
+  collapseUpdate(f, dt);
   // Skirt and capelet swing on springs.
   if (f.cloth) springChains(f, f.cloth, dt);
   // The helmeted head trails the body by a hair (not while rolling or in cutscenes).

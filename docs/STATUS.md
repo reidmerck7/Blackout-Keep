@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.13.1 on review/sword-grip-0131 (grip fit for the new sword); main is 0.13.0
+**Current build:** 0.15.0 on review/death-collapse-0150 (limp deaths, Iven knocked out); main is 0.13.1
 **Main branch:** 0.12.2, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -27,6 +27,10 @@ with the officer and Iven rebuilt on real skeletons.
 | GitHub access for Claude | Reid | Done; Claude pushes review branches |
 
 ## Next
+
+- Review 0.15.0 (deaths: `src/animation/collapse.js`). Open threads in parallel: strafe (0.13.x), shield (0.14.x),
+  cutscene walking (0.16.0, will use `collapseRest` / `collapseRelease` for Iven waking in the ending).
+  Known: after Iven lands his legs can shuffle a little before he goes still.
 
 0. Review 0.13.1 (sword grip fit). New sword merged in 0.13.0; Rodin source zip 920d0a5e-... is in the project files, not the repo.
 

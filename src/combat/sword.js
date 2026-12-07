@@ -71,16 +71,23 @@ function resolveHit() {
   ivenStruck();
   chime(exposed ? 175 : 310);
   event(exposed ? "opening hit" : "guard hit");
-  if (guard <= 0) {
-    phase = "choice";
-    move = null;
-    locked = false;
-    el("boss").hidden = true;
-    el("objective").textContent = "Return to the bell rope.";
-    announce("Iven loses his grip. The rope is yours.", 4);
-    event("yield");
-  }
+  if (guard <= 0) knockOutIven();
   return true;
+}
+// His guard is broken: he is knocked senseless. The blow lands in slow motion, then he goes down
+// (collapse.js) and the camera holds on him (follow.js) until the player moves.
+function knockOutIven() {
+  collapseStart(iven, "knockout", { from: player.clone() });
+  ivenAnim.react = null;
+  hitStop = 0.32;
+  knockoutView = { t: 0 };
+  phase = "choice";
+  move = null;
+  locked = false;
+  el("boss").hidden = true;
+  el("objective").textContent = "Return to the bell rope.";
+  announce("Iven falls senseless. The rope is yours.", 4);
+  event("yield");
 }
 function injure(amount) {
   if (hurt > 0 || roll > 0) return;
@@ -90,6 +97,8 @@ function injure(amount) {
   if (hp === 0) {
     totalDeaths++;
     event("death");
+    // He goes limp from the pose the blow caught him in (collapse.js); the scene holds on him.
+    collapseStart(knight, "death", { from: keeper.clone() });
     startFilm("fall");
   }
 }
