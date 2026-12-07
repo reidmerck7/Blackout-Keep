@@ -1,4 +1,5 @@
-/* Fight lighting for the chapel. The torch is for finding your way; in the duel the room lights itself so
+/* Chapel light (0.13.2: no fight flare-up; softer moon, brighter room, fill and rim on the characters).
+   Original notes from 0.11.5, Fight lighting for the chapel. The torch is for finding your way; in the duel the room lights itself so
    the officer and Iven read wherever the fight goes:
    1. When the duel starts the room wakes over ~3 s: the wall sconces flare and reach further, and two
       braziers by the altar steps catch.
@@ -6,7 +7,7 @@
    3. A rim on the officer and Iven (and the clapper): a thin edge of cool moonlight on one side and warm
       fire on the other, so their silhouettes separate from the dark stone without brightening the room.
    Outside the duel only the moon's shadows are new. */
-const arena = { k: 0, last: null, braziers: [], rims: [], patched: new Set(), base: null };
+const arena = { k: 0, last: null, braziers: [], rims: [], patched: new Map(), base: null };
 
 // Two iron braziers either side of the altar steps, cold until the fight.
 {
@@ -58,14 +59,60 @@ const arena = { k: 0, last: null, braziers: [], rims: [], patched: new Set(), ba
   moon.shadow.camera.updateProjectionMatrix();
   moon.shadow.bias = -0.0008;
   moon.shadow.normalBias = 0.03;
+  // Perf: the moon's shadow is faint, so only the fighters cast it (layer 5, set in arenaRimRoot). The
+  // room's ~70k shadow triangles stay out of its pass.
+  moon.shadow.camera.layers.set(5);
   arena.moonDir = dir;
 }
+// Quality. Low: one unshadowed moon and no brazier lights (the flames and coals still glow), so every
+// lit pixel loops over fewer lights. Switching quality recompiles the shaders once; nothing toggles per frame.
+arena.quality = "balanced";
 {
   const before = torchQuality;
   torchQuality = function (q) {
     before(q);
-    moon.castShadow = q !== "low";
+    arena.quality = q;
+    const low = q === "low";
+    moon.castShadow = q === "high"; // faint (30% share); worth ~10% of a frame, so High only
+    fireLight.shadow.autoUpdate = q === "high";
+    fireLight.shadow.needsUpdate = true;
+    moon.visible = !low;
+    arena.braziers.forEach((b) => (b.light.visible = !low));
   };
+}
+// Torch shadow on Balanced: the cube map (six views of the room) is redrawn when the flame has moved more
+// than 2.5 cm since the last one, and at least every other frame. A still or slow torch (planted, standing,
+// strafing) costs half; the shadow bias (~4 cm) covers what it moves in between.
+const arenaTorchAt = new T.Vector3(1e9, 0, 0);
+let arenaTorchSkip = 0;
+function arenaTorchShadow() {
+  if (fireLight.shadow.autoUpdate || !fireLight.castShadow) return;
+  if (arenaTorchSkip >= 1 || fireLight.position.distanceToSquared(arenaTorchAt) > 0.025 * 0.025) {
+    fireLight.shadow.needsUpdate = true;
+    arenaTorchAt.copy(fireLight.position);
+    arenaTorchSkip = 0;
+  } else arenaTorchSkip++;
+}
+
+// Automatic step-down: if frames run long for a few seconds of play (High -> Balanced -> Low), drop one
+// step and say so. Only steps down, at most once per step, and never after the player picks a setting.
+const arenaAuto = { t: 0, slow: 0, last: 0, off: false };
+el("quality").addEventListener("change", () => (arenaAuto.off = true));
+function arenaAutoQuality() {
+  const now = performance.now(),
+    ms = now - arenaAuto.last;
+  arenaAuto.last = now;
+  if (arenaAuto.off || typeof mode === "undefined" || mode !== "play" || document.hidden || ms > 250) return;
+  arenaAuto.t += ms;
+  if (ms > 24) arenaAuto.slow += ms; // under ~40 fps
+  if (arenaAuto.t < 4000) return;
+  const slow = arenaAuto.slow / arenaAuto.t;
+  arenaAuto.t = arenaAuto.slow = 0;
+  if (slow < 0.5 || arena.quality === "low") return;
+  const next = arena.quality === "high" ? "balanced" : "low";
+  el("quality").value = next;
+  torchQuality(next);
+  if (typeof announce === "function") announce("Graphics set to " + next[0].toUpperCase() + next.slice(1) + " to keep the frame rate up (Settings)", 4);
 }
 
 // Rim on the characters' own materials. Shared materials (also used by the room) are cloned first.
@@ -76,6 +123,8 @@ function arenaRimUniforms() {
     rimWarmDir: { value: new T.Vector3(0, 1, 0) },
     rimCool: { value: new T.Color(0.42, 0.55, 0.75) },
     rimWarm: { value: new T.Color(0, 0, 0) },
+    rimUpDir: { value: new T.Vector3(0, 1, 0) },
+    charFill: { value: new T.Color(0, 0, 0) },
   };
 }
 function arenaRimMaterial(m, U) {
@@ -87,7 +136,7 @@ function arenaRimMaterial(m, U) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
-        "#include <common>\nuniform float rimStrength;\nuniform vec3 rimCoolDir, rimWarmDir, rimCool, rimWarm;",
+        "#include <common>\nuniform float rimStrength;\nuniform vec3 rimCoolDir, rimWarmDir, rimCool, rimWarm, rimUpDir, charFill;",
       )
       .replace(
         "#include <opaque_fragment>",
@@ -96,6 +145,8 @@ function arenaRimMaterial(m, U) {
   float fres = pow(1.0 - saturate(dot(rn, rv)), 3.0);
   vec3 tint = 0.4 + 1.2 * diffuseColor.rgb;
   outgoingLight += rimStrength * fres * tint * (rimCool * saturate(dot(rn, rimCoolDir) * 0.8 + 0.2) + rimWarm * saturate(dot(rn, rimWarmDir) * 0.8 + 0.2));
+  // Soft fill from above so the fighters never sink into the room's shadow.
+  outgoingLight += diffuseColor.rgb * charFill * (0.6 + 0.4 * dot(rn, rimUpDir));
 }
 #include <opaque_fragment>`,
       );
@@ -104,34 +155,49 @@ function arenaRimMaterial(m, U) {
   m.userData.arenaEnv = m.envMapIntensity;
   m.needsUpdate = true;
 }
+// Patches each character's meshes once; re-checked every second so gear added later (the shield, a new
+// weapon) gets the same fill, rim and moon-shadow layer.
 function arenaRimRoot(rootObj, center) {
-  if (!rootObj || arena.patched.has(rootObj)) return;
-  arena.patched.add(rootObj);
-  const inside = new Set();
-  rootObj.traverse((o) => o.isMesh && inside.add(o));
+  if (!rootObj) return;
+  let rec = arena.patched.get(rootObj);
+  const now = performance.now();
+  if (rec && now - rec.scanned < 1000) return;
+  if (!rec) {
+    rec = { U: arenaRimUniforms(), center, mats: [], seen: new Set(), done: new Map(), scanned: 0 };
+    arena.patched.set(rootObj, rec);
+    arena.rims.push(rec);
+  }
+  rec.scanned = now;
+  const fresh = [];
+  rootObj.traverse((o) => {
+    if (!o.isMesh || rec.seen.has(o)) return;
+    rec.seen.add(o);
+    o.layers.enable(5); // casts the moon's shadow
+    fresh.push(o);
+  });
+  if (!fresh.length) return;
   const usedOutside = new Set();
   scene.traverse((o) => {
-    if (o.isMesh && !inside.has(o)) for (const m of [].concat(o.material)) usedOutside.add(m);
+    if (o.isMesh && !rec.seen.has(o)) for (const m of [].concat(o.material)) usedOutside.add(m);
   });
-  const U = arenaRimUniforms(),
-    done = new Map();
-  for (const o of inside) {
+  for (const o of fresh) {
     const mats = [].concat(o.material).map((m) => {
-      if (!m || !m.isMeshStandardMaterial) return m;
-      if (done.has(m)) return done.get(m);
+      if (!m || !m.isMeshStandardMaterial || m.userData.arenaRim) return m;
+      if (rec.done.has(m)) return rec.done.get(m);
       let n = m;
       if (usedOutside.has(m)) {
         n = m.clone();
         n.onBeforeCompile = m.onBeforeCompile;
         if (m.customProgramCacheKey !== T.Material.prototype.customProgramCacheKey) n.customProgramCacheKey = m.customProgramCacheKey;
       }
-      arenaRimMaterial(n, U);
-      done.set(m, n);
+      arenaRimMaterial(n, rec.U);
+      n.userData.arenaRim = true;
+      rec.done.set(m, n);
+      rec.mats.push(n);
       return n;
     });
     o.material = Array.isArray(o.material) ? mats : mats[0];
   }
-  arena.rims.push({ U, center, mats: [...done.values()] });
 }
 
 // Warm direction for a character: the fire lights weighted by how much of each reaches it.
@@ -152,40 +218,27 @@ function arenaWarm(at, out) {
   return total;
 }
 
+// Reid (0.13.2): no flare-up in the fight, a softer moon, a brighter room and fighters that are never
+// buried in shadow. The light is the same in and out of the duel.
+const arenaTune = { hemi: 0.72, moon: 0.8, shadowShare: 0.3, fill: 0.34, rim: 0.5, env: 1.3, brazier: 14, torch: 0.8 };
 function arenaLight() {
   const now = typeof clock === "number" ? clock : 0,
-    dt = arena.last === null ? 0 : T.MathUtils.clamp(now - arena.last, 0, 0.1);
-  arena.last = now;
-  if (!arena.base) arena.base = { hemi: hemi.intensity, moon: moon.intensity };
-  if (typeof chapelShell !== "undefined" && chapelShell.group && !arena.hemiSet) {
-    arena.hemiSet = true; // the built shell drops the sky fill once it loads; take that as the base
-    arena.base.hemi = hemi.intensity;
-  }
-  const fight = typeof phase !== "undefined" && phase === "duel";
-  arena.k = fight ? Math.min(1, arena.k + dt / 3) : Math.max(0, arena.k - dt / 5);
-  const k = arena.k,
-    ease = k * k * (3 - 2 * k),
-    flare = (a, b) => T.MathUtils.smoothstep(k, a, b);
-
-  // Sconces flare first, then the braziers catch, one after the other.
-  for (const l of sconceLights) {
-    l.intensity = 17 + 6 * flare(0, 0.5) + 0.8 * Math.sin(now * 9 + l.position.z);
-    l.distance = 8 + 2 * flare(0, 0.5);
-  }
-  arena.braziers.forEach((b, i) => {
-    const lit = flare(0.3 + i * 0.15, 0.75 + i * 0.15),
-      flick = 0.88 + 0.08 * Math.sin(now * 11 + b.phase) + 0.04 * Math.sin(now * 27 + 2 * b.phase);
-    b.light.intensity = 20 * lit * flick;
-    b.flame.scale.setScalar(Math.max(0.001, 1.5 * lit * (0.94 + 0.06 * flick)));
+    t = arenaTune;
+  arena.braziers.forEach((b) => {
+    const flick = 0.88 + 0.08 * Math.sin(now * 11 + b.phase) + 0.04 * Math.sin(now * 27 + 2 * b.phase);
+    b.light.intensity = t.brazier * flick;
+    b.flame.scale.setScalar(1.5 * (0.94 + 0.06 * flick));
   });
-  arena.coalMat.emissiveIntensity = 0.12 + 1.6 * flare(0.3, 0.9);
-  hemi.intensity = arena.base.hemi * (1 + 0.2 * ease);
-  const moonAll = arena.base.moon * (1 + 0.55 * ease),
-    shadowShare = moon.castShadow ? 0.6 : 1;
+  arena.coalMat.emissiveIntensity = 1.2;
+  hemi.intensity = t.hemi;
+  fireLight.intensity *= t.torch; // the room carries more now; the torch no longer blows out what it's next to
+  if (!arena.moonBase) arena.moonBase = moon.intensity;
+  const moonAll = arena.moonBase * t.moon,
+    shadowShare = moon.castShadow ? t.shadowShare : 0;
   moon.intensity = moonAll * shadowShare;
   arena.moonFill.intensity = moonAll * (1 - shadowShare);
 
-  // Rims: patch the models once they exist, then aim each rim every frame.
+  // Rims and fill: patch the models once they exist, then aim each rim every frame.
   if (typeof knight !== "undefined" && knight.officerModel) arenaRimRoot(knight.rig, () => knight.rig.getWorldPosition(arenaTmp.p).setY(1.2));
   if (typeof iven !== "undefined" && iven.ivenModel) arenaRimRoot(iven.rig, () => iven.rig.getWorldPosition(arenaTmp.p).setY(1.4));
   if (typeof clapper !== "undefined" && iven.ivenModel) arenaRimRoot(clapper, () => clapper.getWorldPosition(arenaTmp.p));
@@ -193,18 +246,22 @@ function arenaLight() {
   for (const r of arena.rims) {
     const at = r.center(),
       warm = arenaWarm(at, arenaTmp.w);
-    r.U.rimStrength.value = 0.75 * ease;
+    r.U.rimStrength.value = t.rim;
     r.U.rimCoolDir.value.copy(arena.moonDir).transformDirection(view);
     r.U.rimWarmDir.value.copy(arenaTmp.w.lengthSq() > 1e-8 ? arenaTmp.w : arena.moonDir).transformDirection(view);
+    r.U.rimUpDir.value.set(0, 1, 0).transformDirection(view);
+    r.U.charFill.value.setRGB(t.fill, t.fill * 0.96, t.fill * 0.9);
     const w = Math.min(1, warm / 3.5);
     r.U.rimWarm.value.setRGB(1.0 * w, 0.52 * w, 0.24 * w);
-    for (const m of r.mats) m.envMapIntensity = m.userData.arenaEnv * (1 + 0.5 * ease);
+    for (const m of r.mats) m.envMapIntensity = m.userData.arenaEnv * t.env;
   }
 }
 {
   const before = renderFrame;
   renderFrame = function (...args) {
     arenaLight();
+    arenaTorchShadow();
+    arenaAutoQuality();
     return before.apply(this, args);
   };
 }

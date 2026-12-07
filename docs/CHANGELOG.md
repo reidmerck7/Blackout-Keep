@@ -2,6 +2,29 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.14.3 · Dec 7, 2026 (review branch; was 0.14.1 / 0.13.2 light)
+Reid: can the light code run smoother on lower-end machines? Measured per frame in headless Chrome (software
+GL, so relative numbers): the torch's shadow was ~35% of a Balanced frame (its cube map redraws the room six
+times), the moon's shadow ~10%.
+- Balanced: the torch shadow is redrawn only when the flame has moved more than 2.5 cm, and at least every
+  other frame (the shadow bias covers the gap); the moon's faint shadow is High only. Standing duel frame
+  640 -> 477 ms in the test (-25%); a moving torch saves less (~10%). High is unchanged.
+- The moon's shadow, where on, is cast only by the fighters (layer 5), not the room.
+- Low: one unshadowed moon and no brazier lights (flames and coals still glow).
+- Automatic step-down: if more than half of 4 s of play runs under ~40 fps, quality drops one step
+  (High -> Balanced -> Low) with a note on screen; never after the player picks a setting.
+- Character fill/rim now also reaches gear added later (the shield).
+From Reid's lighting notes (this build also carries the 0.13.2 light):
+Reid: the moonlight is a bit much; no flaring of the light sources in the fight; the characters should be
+better lit and less shadowed, and the game overall is darker than he'd like and leans too much on placed lights.
+(`src/world/chapel-fight-light.js`, `src/render/renderer-materials.js`)
+- No duel flare-up: the sconces stay as they are, the two braziers are simply lit; the light is the same in
+  and out of the fight.
+- Moon x0.8, and only 30% of it casts shadows (was 60%), so its shadows are faint.
+- Brighter room: sky/bounce fill 0.3 -> 0.72, exposure 1.18 -> 1.3; the torch is 20% weaker so it no longer
+  blows out whatever it is next to.
+- The officer, Iven and the clapper get a soft fill from above (their own colour, never into black) and keep
+  a gentler rim (cool moon / warm fire) plus 1.3x probe glint, at all times.
 ## 0.14.2 · Dec 7, 2026 (review branch review/remove-old-models-0142, on main 0.14.0; light 0.14.1 is a separate branch)
 Old models removed (Reid: the old knight sometimes showed while loading in).
 - Cause: "Enter the keep" was enabled when the loading manager reported done, which can come before the glb

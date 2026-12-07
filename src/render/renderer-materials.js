@@ -20,7 +20,7 @@ el("world").appendChild(renderer.domElement);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 renderer.toneMapping = T.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.3;
 scene.background = new T.Color(0x283640);
 scene.fog = new T.FogExp2(0x26313b, 0.026);
 const loadManager = new T.LoadingManager(),
