@@ -2,6 +2,15 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.16.1 · Dec 7, 2026 (review branch review/cutscene-walk-0161 = 0.15.0 deaths + 0.16.0 walking + this)
+Iven wakes in the ending (he was knocked out when his guard broke, 0.15.0):
+- The ending opens with him lying where he fell. He stays down through the pipe's answer, then gets up the way a
+  heavy, hurt man does (`ivenGetUp`, film-walk.js): pushes up from the floor onto hands and knees (the floor pose
+  blends into it), hangs there a breath, brings his right boot forward onto one knee with a hand on that knee,
+  waits, then drives up over the front foot while the back foot comes in beside it. ~5.3 s.
+- A new low shot holds on him while he gets up, rising with him; then he turns and walks home to the bench.
+- Replaces the stopgap blend from the floor in interaction.js. The ending is now ~26 s.
+
 ## 0.16.0 · Dec 7, 2026 (review branch review/cutscene-walk-0160, from main 0.13.1)
 Walking in the cutscenes (Reid: "they should be walking, not gliding; slower, more dramatic and realistic").
 New `src/cinematics/film-walk.js`; scene timing in `chapel-scenes.js` (`filmScript`).

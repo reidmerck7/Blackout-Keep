@@ -25,8 +25,6 @@ function interact() {
       phase = "ending";
       locked = false;
       event("listen");
-      // Until the ending has its own waking (cutscene work), he comes back from the floor by a blend.
-      collapseRelease(iven, 0.9);
       startFilm("bench");
     }
   } else if (phase === "after" && flatDist(player, rope) < 2.3) restart();

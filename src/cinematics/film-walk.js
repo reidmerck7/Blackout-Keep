@@ -202,3 +202,106 @@ function officerSit(f, v) {
     handTo(f, i, rest.lerp(onThigh, v));
   });
 }
+
+// Iven wakes (0.16.1). Knocked out (collapse.js), he lies face down until the pipe answers, then gets up
+// the way a heavy, hurt man does: pushes up onto hands and knees (from the floor pose, by
+// collapseRelease), hangs there a breath, brings one boot forward under him onto one knee with a hand on
+// that knee, waits, then drives up over the front foot while the back foot comes in beside it.
+// The stand at the end is his locomotion's standing pose, so the walk home follows without a seam.
+// Times in seconds from the start of the push.
+const IVEN_GETUP = { fours: 1.5, hold1: 0.45, knee: 1.2, hold2: 0.6, stand: 1.5 };
+IVEN_GETUP.total = IVEN_GETUP.fours + IVEN_GETUP.hold1 + IVEN_GETUP.knee + IVEN_GETUP.hold2 + IVEN_GETUP.stand;
+// The spot he gets up on: where his hips lie, facing the way his head points (he comes up over it).
+function ivenGetUpSpot(rest) {
+  const fwd = vec(Math.sin(rest.yaw), 0, Math.cos(rest.yaw));
+  return { p0: vec(rest.hips.x, 0, rest.hips.z), yaw: rest.yaw, fwd, lead: 0.55 }; // lead: the front boot lands this far ahead of the kneeling hips (m)
+}
+// u: seconds since the push began. Call after ivenLoco has set his standing pose (the base).
+// Moves keeper forward over the front foot as he stands; returns true while it is driving him.
+function ivenGetUp(f, u, G, dt) {
+  const K = IVEN_GETUP;
+  if (u >= K.total) return false;
+  const k = segment(u, K.fours + K.hold1, K.fours + K.hold1 + K.knee),
+    s = segment(u, K.total - K.stand, K.total),
+    up = vec(0, 1, 0),
+    side = vec(G.fwd.z, 0, -G.fwd.x); // the character's left
+  // Leg lengths from the standing base.
+  f.rig.updateMatrixWorld(true);
+  const L0 = f.legs[0],
+    hip0 = L0.thigh.getWorldPosition(vec()),
+    knee0 = L0.shin.getWorldPosition(vec()),
+    ank0 = L0.ankle.getWorldPosition(vec()),
+    thigh = hip0.distanceTo(knee0),
+    shin = knee0.distanceTo(ank0),
+    lead = G.lead;
+  // He rises forward over the front foot: the rig (his standing spot) follows.
+  keeper.copy(G.p0).addScaledVector(G.fwd, lead * s);
+  f.rig.rotation.y = G.yaw;
+  ivenAnim.lock = null; // the standing step logic starts fresh from the base when he is up
+  f.rig.updateMatrixWorld(true);
+  const baseHips = f.ctrl.hips.getWorldPosition(vec()),
+    baseAnk = f.legs.map((l) => l.ankle.getWorldPosition(vec())),
+    baseHand = f.arms.map((a) => a.hand.getWorldPosition(vec()));
+  // Hips: low on hands and knees, a little forward on one knee, then up to standing.
+  const low = thigh + 0.07,
+    hipsFours = G.p0.clone().addScaledVector(up, low),
+    hipsKneel = G.p0.clone().addScaledVector(G.fwd, 0.08).addScaledVector(up, low + 0.03),
+    hips = hipsFours.clone().lerp(hipsKneel, k).lerp(baseHips, ease(s));
+  // Torso: nearly flat over the hands, upright-ish on the knee (weight forward), upright standing.
+  const pitch = (1.2 * (1 - k) + 0.42 * k) * (1 - s) + 0.25 * Math.sin(Math.PI * s);
+  const lift = 0.05 * Math.sin(Math.PI * clamp((u - K.fours) / K.hold1, 0, 1)) + 0.012 * Math.sin(u * 3.1); // heavy breaths
+  const hipsLocal = f.rig.worldToLocal(hips.clone());
+  f.body.quaternion.identity();
+  f.body.position.copy(hipsLocal.sub(f.ctrl.hips.position));
+  f.ctrl.spine.rotateX(pitch * 0.55 - lift);
+  f.ctrl.chest.rotateX(pitch * 0.3);
+  f.ctrl.upperChest.rotateX(pitch * 0.15);
+  f.ctrl.neck.rotateX(-pitch * 0.25);
+  f.ctrl.head.rotateX(-pitch * 0.3 + 0.25 * (1 - k) * (1 - s)); // head hangs on all fours, lifts on the knee
+  f.rig.updateMatrixWorld(true);
+  // Legs. 0 (right) is the lead: knee down behind -> boot forward (lifted) -> planted while he rises.
+  // 1 (left) stays kneeling, toes on the stone, then comes in beside the front boot.
+  const floorY = floorHeight(G.p0.z) + 0.1;
+  const kneeDown = (l) => {
+    const at = G.p0.clone().addScaledVector(side, l.s * 0.17 * IVEN_SIZE).addScaledVector(G.fwd, -0.06);
+    return at.addScaledVector(G.fwd, -shin * 0.92).setY(floorY + 0.02);
+  };
+  const leadFoot = G.p0.clone().addScaledVector(side, f.legs[0].s * 0.2 * IVEN_SIZE).addScaledVector(G.fwd, lead).setY(floorY);
+  const targets = [
+    kneeDown(f.legs[0]).lerp(leadFoot, k).add(vec(0, 0.22 * Math.sin(Math.PI * k), 0)).lerp(baseAnk[0], ease(segment(s, 0.6, 1))),
+    (() => {
+      const kd = kneeDown(f.legs[1]),
+        step = segment(s, 0.45, 1);
+      return kd.lerp(baseAnk[1], step).add(vec(0, 0.12 * Math.sin(Math.PI * step), 0));
+    })(),
+  ];
+  f.legs.forEach((l, i) => {
+    const kneeling = i === 1 ? 1 - segment(s, 0.2, 0.6) : 1 - k;
+    const footQ = l.ankle.getWorldQuaternion(new T.Quaternion());
+    limb(l.thigh, l.shin, l.ankle.position, targets[i], vec(l.s * 0.12, -0.35 * kneeling, 1));
+    f.rig.updateMatrixWorld(true);
+    // Kneeling, the foot rests on its toes (pointed); standing, flat on the floor.
+    const flat = new T.Quaternion().setFromAxisAngle(up, G.yaw + l.s * 0.15);
+    const point = new T.Quaternion().setFromAxisAngle(side, -0.9 * kneeling).multiply(flat);
+    l.ankle.quaternion.copy(l.shin.getWorldQuaternion(new T.Quaternion()).invert().multiply(footQ.slerp(point, 1 - ease(s))));
+    f.rig.updateMatrixWorld(true);
+  });
+  // Hands: both flat on the stone under the shoulders on all fours; then the right goes to the front knee
+  // and pushes off it as he rises; the left hangs.
+  f.arms.forEach((a, i) => {
+    const shoulder = a.upper.getWorldPosition(vec()),
+      floorHand = shoulder.clone().addScaledVector(G.fwd, 0.06).setY(floorHeight(shoulder.z) + 0.07),
+      knee = f.legs[0].shin.getWorldPosition(vec()).add(vec(0, 0.1, 0)).addScaledVector(side, -f.legs[0].s * 0.04);
+    let goal, w;
+    if (i === 0) {
+      goal = floorHand.lerp(knee, ease(segment(k, 0.35, 1)));
+      w = 1 - segment(s, 0.35, 0.85);
+    } else {
+      goal = floorHand;
+      w = 1 - segment(k, 0.1, 0.6);
+    }
+    if (w > 0.001) handTo(f, i, baseHand[i].clone().lerp(goal, w));
+  });
+  f.rig.updateMatrixWorld(true);
+  return true;
+}

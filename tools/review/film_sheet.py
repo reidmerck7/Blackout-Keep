@@ -21,8 +21,11 @@ SETUP = """
   mode = 'play'; hp = 1e9;
   if (sc === 'review') { phase = 'walk'; startFilm('review'); }
   if (sc === 'rope') { phase = 'walk'; player.set(1.0, 0, -2.6); knight.rig.rotation.y = Math.PI; startFilm('rope'); }
-  if (sc === 'bench') { phase = 'choice'; keeper.set(-0.2, 0, -3.4); iven.rig.rotation.y = 2.6; player.set(1.05, 0, -3.9);
-    knight.rig.rotation.y = Math.PI; guard = 0; if (typeof ivenKnockout === 'function') ivenKnockout(); for (let i = 0; i < 120; i++) { clock += 1/60; pose(1/60); } phase = 'ending'; startFilm('bench'); }
+  if (sc === 'bench') { phase = 'duel'; locked = true; keeper.set(-0.2, 0, -3.4); iven.rig.rotation.y = 2.6; player.set(1.05, 0, -3.9);
+    knight.rig.rotation.y = Math.PI; for (let i = 0; i < 20; i++) { clock += 1/60; pose(1/60); }
+    guard = 0; if (typeof knockOutIven === 'function' && !window.NO_KO) knockOutIven(); else phase = 'choice';
+    hitStop = 0; for (let i = 0; i < 360; i++) { clock += 1/60; pose(1/60); } knockoutView = null;
+    player.set(1.05, 0, -3.9); phase = 'ending'; startFilm('bench'); }
   window.__side = null;
   const v0 = window.view;
   window.view = function (dt) { if (__side) { setLens(36); camera.position.set(...__side.p); camera.lookAt(...__side.t); } else v0(dt); };
@@ -31,7 +34,7 @@ SETUP = """
 }
 """
 SAMPLE = """() => { const r = (f) => { const p = __feet(f); return p.map(q => [q.x, q.y, q.z]); };
-  return { t: film.time, kind: mode === 'film' ? film.kind : '-', k: r(knight), i: r(iven), kp: [player.x, player.z], ip: [keeper.x, keeper.z], w: [officerAnim.weights.walk.toFixed(2), ivenAnim.weights.walk.toFixed(2), officerAnim.key, ivenAnim.key].join(' ') }; }"""
+  return { t: film.time, kind: mode === 'film' ? film.kind : '-', k: r(knight), i: r(iven), kp: [player.x, player.z], ip: [keeper.x, keeper.z], w: [officerAnim.weights.walk.toFixed(2), ivenAnim.weights.walk.toFixed(2), officerAnim.key, ivenAnim.key, iven.ctrl.hips.getWorldPosition(vec()).y.toFixed(2), iven.ctrl.head.getWorldPosition(vec()).y.toFixed(2), iven.legs[1].shin.getWorldPosition(vec()).y.toFixed(2)].join(' ') }; }"""
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])

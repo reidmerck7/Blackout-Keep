@@ -85,9 +85,29 @@ function filmScript(kind) {
     S.clear = filmPath([film.p, rope], 0.3, G.officer, { from: film.pa, face: Math.PI });
     S.answer = Math.max(1.05, S.clear.arrive - 0.6);
     S.letGo = [S.answer, S.answer + 1.45];
+    // Knocked out (collapse.js): he lies there until the pipe answers, then gets up (ivenGetUp).
+    const rest = typeof collapseRest === "function" ? collapseRest(iven) : null;
+    let from = film.b,
+      fromYaw = film.ba,
+      after = S.answer + 1.5;
+    if (rest) {
+      S.up = ivenGetUpSpot(rest);
+      keeper.set(S.up.p0.x, 0, S.up.p0.z); // the floor pose stays where it lies (world space)
+      iven.rig.rotation.y = S.up.yaw;
+      S.wake = S.answer + 1.0;
+      S.upEnd = S.wake + IVEN_GETUP.total;
+      from = null; // filled in below: where he stands up
+      fromYaw = S.up.yaw;
+      after = S.upEnd + 0.3;
+    }
     // The keeper walks home and turns to sit.
     const home = vec(-1.87, 0, -6.02);
-    S.home = filmPath([film.b, home], Math.max(2.55, S.answer + 1.5), G.iven, { from: film.ba, face: 0.2 });
+    if (!from) {
+      // He comes up a thigh's length forward over his front foot (ivenGetUp).
+      from = S.up.p0.clone().addScaledVector(S.up.fwd, S.up.lead);
+      S.upFrom = from;
+    }
+    S.home = filmPath([from, home], Math.max(2.55, after), G.iven, { from: fromYaw, face: 0.2 });
     S.sitI = S.home.arrive + S.home.settle * 0.55;
     const d = S.sitI + 1.38 - 6.8; // the beats after he sits wait for him
     S.speak = 6.91 + d;
@@ -149,6 +169,11 @@ function filmAdvance(dt) {
     // sits, and makes room; the officer walks over and sits beside him.
     filmMove(knight.rig, player, t < S.join.start ? S.clear : S.join, t);
     if (t > S.home.start) filmMove(iven.rig, keeper, S.home, t);
+    else if (S.up && t > S.wake && !S.released) {
+      // He starts to push up from the floor: the floor pose blends into the get-up.
+      S.released = true;
+      collapseRelease(iven, IVEN_GETUP.fours);
+    }
     // Shuffling along the bench to make room (seated).
     keeper.x -= 0.34 * segment(t, S.scoot, S.scoot + 1.25);
     cue("answer", S.answer, knocks);
@@ -291,6 +316,14 @@ function filmCamera() {
     const d = 3.1 - 0.75 * segment(t, 0.4, 4.4);
     pos = vec(player.x + Math.sin(a) * d, floorHeight(player.z) + 1.55 - 0.5 * segment(t, 0.3, 3.6), player.z + Math.cos(a) * d);
     aim = film.fallAim.clone();
+  } else if (film.S.up && t >= film.S.wake - 0.4 && t < film.S.home.start + 1.2) {
+    // Iven getting up, from low on the officer's side of him, rising with him.
+    const S = film.S;
+    if (S.upYaw === undefined) S.upYaw = clearShotYaw(S.up.p0, direction(S.up.p0, player), 3.6);
+    const rise = segment(t, S.wake + IVEN_GETUP.total - IVEN_GETUP.stand - 0.3, S.upEnd + 0.4);
+    pos = vec(S.up.p0.x + Math.sin(S.upYaw) * 3.6, 0.95 + 0.6 * rise, S.up.p0.z + Math.cos(S.upYaw) * 3.6);
+    aim = S.up.p0.clone().addScaledVector(S.up.fwd, 0.3).add(vec(0, 0.55 + 0.85 * rise, 0));
+    lens = 42;
   } else if (t < film.S.home.start) {
     pos = vec(2.11, 1.48, -4.18);
     aim = vec(1.15, 1.16, -4.65);
@@ -473,6 +506,7 @@ function filmPose(dt) {
     // The keeper walks on his locomotion until he has settled on the bench, then his seated pose.
     const down = segment(t, S.sitI, S.sitI + 1.38);
     if (t < S.sitI + 1.5) ivenFilmLoco(dt);
+    if (S.up && t > S.wake && t < S.home.start) ivenGetUp(iven, t - S.wake, S.up, dt);
     sit(iven, down);
     officerSit(knight, segment(t, S.sitP, S.sitP + 1.2));
     // Holding the rope until the pipe answers (if he is at it), then letting go.
