@@ -26,7 +26,14 @@ let shieldOut = false,
   shieldJolt = 0,
   shieldJoltSize = 0,
   guardBroken = 0;
-const shieldPush = vec(); // slide left to give from a blocked blow (spread over ~0.12 s)
+const shieldPush = vec();
+// Block pressed during a swing is buffered, as in Elden Ring: the swing keeps its commitment (wind-up and
+// hit play out) and the shield comes up at the move's recovery cancel point (dodgeAt). A tap that was let
+// go by then still raises it briefly (GUARD_TAP s).
+let guardQueued = false,
+  guardWasDown = false,
+  guardTap = 0;
+const GUARD_TAP = 0.3; // slide left to give from a blocked blow (spread over ~0.12 s)
 const guardInput = () => guardHeld || keys.has("KeyK");
 const canGuard = () =>
   shieldOut && !shieldAct && !roll && !attack && !torchAct && guardBroken <= 0 && hurt <= 0.18;
@@ -64,7 +71,19 @@ function updateGuard(dt) {
     blockMove(player, d);
     shieldPush.sub(d);
   }
-  const up = canGuard() && guardInput() && stamina > 0;
+  const down = guardInput() && shieldOut;
+  if (down && !guardWasDown && (attack || roll)) guardQueued = true;
+  guardWasDown = down;
+  if (attack && guardQueued && attack.time >= attackMove().dodgeAt) {
+    attack = null;
+    queuedAttack = false;
+  }
+  if (guardQueued && canGuard()) {
+    guardQueued = false;
+    if (!down) guardTap = GUARD_TAP;
+  }
+  guardTap = Math.max(0, guardTap - dt);
+  const up = canGuard() && (down || guardTap > 0) && stamina > 0;
   guarding = up ? Math.min(1, guarding + dt / SHIELD.raise) : Math.max(0, guarding - dt / SHIELD.lower);
 }
 // Called by injure(). Returns null if the block missed, else the damage that still lands.

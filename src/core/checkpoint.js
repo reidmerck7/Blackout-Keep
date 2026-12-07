@@ -9,7 +9,8 @@ function reset(near = false) {
   torchAct = null;
   shieldOut = guardHeld = false;
   shieldAct = null;
-  guarding = shieldJolt = guardBroken = 0;
+  guarding = shieldJolt = guardBroken = guardTap = 0;
+  guardQueued = guardWasDown = false;
   hurt = bossHurt = combo = moveIndex = 0;
   if (typeof iven2 !== "undefined") Object.assign(iven2, { last: [], hits: [], quick: false, tolled: false });
   queuedAttack = false;
