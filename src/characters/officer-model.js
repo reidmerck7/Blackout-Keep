@@ -268,7 +268,7 @@ function equipOfficerSword(f, gltf) {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
   });
   f.weapon.add(turn);
-  f.weapon.position.set(0, -0.078, 0.004);
+  f.weapon.position.set(0, -0.008, 0.004); // guard just below the fist; the free hand at (0, 0.16, 0) lands on the grip
   if (typeof heldItems !== "undefined") heldItems.sword = null;
 }
 const officerAssets = {};

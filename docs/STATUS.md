@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.13.0 on review/rodin-sword-0130 (new officer sword from Rodin); main is 0.12.2
+**Current build:** 0.13.1 on review/sword-grip-0131 (grip fit for the new sword); main is 0.13.0
 **Main branch:** 0.12.2, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -28,7 +28,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-0. Review 0.13.0 (new sword, 1.25 m, reach +0.15). Rodin source zip 920d0a5e-... is in the project files, not the repo.
+0. Review 0.13.1 (sword grip fit). New sword merged in 0.13.0; Rodin source zip 920d0a5e-... is in the project files, not the repo.
 
 1. Merged 0.12.1 (Rodin Iven at 2.25 m, new clapper, seated/rising/ending on the new body, wrist-catch shot,
    AI retune). Known: the sweep is still his most dangerous move for the bot; the coat stretches a little

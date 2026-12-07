@@ -2,6 +2,12 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.13.1 · Dec 7, 2026 (review branch)
+Grip on the new sword (Reid: "grip could be slightly adjusted"):
+- The sword sits 7 cm further down in the fist, so the guard is right under the sword hand instead of a hand's
+  width below it, and in the two-handed heavy the free hand closes on the grip instead of the pommel ball.
+- Reach follows the tip: attacks reach 0.08 m further than before the new sword (was 0.15 in 0.13.0).
+
 ## 0.13.0 · Dec 7, 2026 (review branch)
 New sword for the officer (Astra concept → Rodin → Blender, `production/props/officer-sword/sword_build.py`):
 - Blackened steel and brass hilt with the three-wave emblem on the guard, drooping quillons, a wrapped grip
