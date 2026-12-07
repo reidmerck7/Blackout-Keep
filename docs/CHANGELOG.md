@@ -2,6 +2,15 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.14.1 · Dec 7, 2026 (review branch)
+Reid: rolls should carry as far as they can and stop where interrupted, not cancel. Plus the first turn-step.
+- Roll travel: every frame goes through `blockMove` and keeps what it gets, sliding along Iven, benches and walls or
+  stopping against them, and carries on once past. Before, one frame blocked by more than ~65% zeroed `rollDir` for the
+  rest of the roll. Glancing off Iven: 1.45 -> 2.38 m; straight into him still stops at him; into a wall 0 -> 0.26 m.
+- Foot lock, starting off: one foot steps at a time (the other stays planted unless stretched past 1.8x reach) while
+  the stand weight is above 0.2. Planted-foot slide in the first 0.8 s: start sideways 0.95 -> 0.69 m (foot jerk
+  403 -> 183), stop 0.36 -> 0.11 m; a D<->A reversal is 0.98 -> 1.30 m with lower jerk (232 -> 170).
+
 ## 0.14.0 · Dec 7, 2026 (review branch review/shield-0140, on strafe 0.13.4)
 The shield (Reid: Elden Ring hand slots, torch or shield in the left hand; a realistic full-body brace).
 - Hand slots: F plants / takes the torch as before. With the torch on the ground, X takes the shield off his

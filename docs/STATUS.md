@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.14.0 on main (shield + strafe 0.13.4 merged Dec 7)
+**Current build:** 0.14.1 on review/roll-0141 (roll slides along obstacles, one-foot-at-a-time start step); main is 0.14.0
 **Main branch:** 0.14.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
