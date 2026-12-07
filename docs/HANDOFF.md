@@ -9,8 +9,8 @@ Blackout Keep is a third-person souls-like dungeon crawler in Three.js (r160) th
 Combat should feel like Elden Ring: committed swings, a dodge roll with invulnerability, stamina, lock-on, big
 bosses learned by watching them. The player is a watch officer carrying a torch; light is a strategic resource
 (plant the torch to free the sword hand for two-handed heavies). The lore gives the world texture but is not a
-plot to follow. Target: 5-6 hours, 6 areas, 8 bosses of rising difficulty; Iven, the human-sized bell-keeper of
-the chapel, is the tutorial boss. Current sprint (winter break): the first hour, built to a high bar.
+plot to follow. Target: 5-6 hours, 6 areas, 8 bosses of rising difficulty; Iven, the 2.25 m bell-keeper of
+the chapel (a head over the officer), is the tutorial boss. Current sprint (winter break): the first hour, built to a high bar.
 
 ## People and roles
 
@@ -103,7 +103,16 @@ whole-body commit (`officerCommit`), locked-on footwork (`officerStrafe`), torch
 (`torchAct` / `officerTorchAct`), Iven's hit reactions (`ivenReact`) and rising (`ivenRise`).
 Later: an unarmored base body and removable armor slots (head, chest, arms, legs, cloak), per that doc.
 
-## Next priorities after the Rodin officer
+## Rodin Iven (0.12.x)
+
+Iven is rebuilt from Reid's Rodin model (source zip in the Claude project files; pipeline in
+`production/characters/iven/rodin`, README there). The model is 2.05 m in its own frame (old proportions, so
+authored moves fit) and the game scales his rig by `IVEN_SIZE` (2.25 / 1.9): anything authored in his frame
+scales with it, world-space numbers about him multiply by `IVEN_SIZE` (iven-anim, bellkeeper, collision,
+sword reach). The clapper is `assets/props/clapper.glb` from `production/props/clapper/clapper_build.py`,
+scaled the same (`CLAPPER.k`). Seated Iven uses `ivenSit` (chapel-scenes.js: hips on the bench by IK).
+
+## Next priorities after the Rodin officer (1, 3, 4, 5 done in 0.11-0.12)
 
 From Astra's 0.9.0 playtest (good notes; Claude agrees). 1-4 done in 0.11.0 (attacks that start from the
 boot carrying the weight still slide the planted foot; next pass):

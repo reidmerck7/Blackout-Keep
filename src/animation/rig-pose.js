@@ -59,6 +59,7 @@ function pose(dt) {
   const seated = phase === "walk" || phase === "after" || phase === "ending";
   animateBody(iven, keeperStep, phase === "duel" && !move ? 0.7 : 0, seated);
   if (seated) {
+    if (iven.ivenModel) sit(iven, 1);
     iven.arms[0].upper.rotation.z = -0.72;
     iven.arms[0].lower.rotation.x = -0.78;
     iven.head.rotation.z = -0.1;

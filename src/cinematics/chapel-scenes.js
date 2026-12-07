@@ -22,6 +22,7 @@ function startFilm(kind) {
   }
   film.kind = kind;
   film.cameraReady = false;
+  film.catchShot = null;
   film.time = 0;
   film.cues.clear();
   film.p = player.clone();
@@ -204,6 +205,27 @@ function filmCamera() {
     pos = vec(3.8, 1.65, -2.0);
     aim = vec(-0.45, 1.05, -4.55);
     lens = 47;
+  } else if (k === "rope" && t >= 5.7 && t < 10.7) {
+    // The wrist catch, framed and held (Astra's note 5): a two-shot from the side, low enough that
+    // the officer's hand on the rope and Iven's hand closing on the wrist read, with both faces above.
+    if (!film.catchShot) {
+      const rope = vec(ropeX, 1.13, ropeZ),
+        mid = player.clone().add(keeper).multiplyScalar(0.5),
+        across = keeper.clone().sub(player);
+      across.y = 0;
+      const side = vec(across.z, 0, -across.x).normalize();
+      // The side the officer faces (toward the rope), so his face and both hands are toward the lens.
+      if (side.dot(rope.clone().sub(player)) < 0) side.negate();
+      const aim0 = rope.clone().lerp(mid.clone().add(vec(0, 1.6, 0)), 0.5);
+      film.catchShot = { aim: aim0, eye: aim0.clone().addScaledVector(side, 3.1).add(vec(0, 0.12, 0)), side };
+    }
+    const S = film.catchShot,
+      push = ease(segment(t, 5.7, 10.7));
+    camera.position.copy(S.eye).addScaledVector(S.side, -0.35 * push);
+    camera.lookAt(S.aim);
+    setLens(44);
+    film.cameraReady = false; // cut back to the wide shot afterwards
+    return;
   } else if (k === "rope") {
     confrontationCamera(Math.min(0.09, Math.max(0.001, (performance.now() - (film.cameraTime || performance.now())) / 1000)));
     film.cameraTime = performance.now();
@@ -248,7 +270,33 @@ function setLens(fov) {
     camera.updateProjectionMatrix();
   }
 }
+// The listening bench: seat top 0.58 m, its depth centred at z -6.25 (chapel-architecture.js).
+const IVEN_SEAT = { y: 0.69, z: -6.27 };
+// Iven on the Rodin model sits by placing his hips on the bench and his boots on the floor in front of
+// it (the joint-angle sit below was made for the old figure's proportions). v: 0 standing, 1 seated.
+function ivenSit(f, v) {
+  f.rig.updateMatrixWorld(true);
+  const hipsRest = f.ctrl.hips.position,
+    seat = f.rig.worldToLocal(vec(f.rig.position.x, IVEN_SEAT.y, IVEN_SEAT.z)),
+    sitAt = seat.clone().sub(hipsRest);
+  sitAt.x = 0;
+  f.body.position.set(0, 0, 0).lerp(sitAt, v);
+  f.body.rotation.x *= 1 - v; // the body pivots at the floor; lean with the spine instead
+  f.ctrl.spine.rotation.set(0.1 * v, 0, 0);
+  f.rig.updateMatrixWorld(true);
+  for (const l of f.legs) {
+    const stand = f.rig.localToWorld(vec(l.s * 0.17, 0, 0.02)),
+      foot = f.rig.localToWorld(vec(l.s * 0.2, 0, sitAt.z + 0.5));
+    foot.y = floorHeight(foot.z) + IVEN_ANKLE;
+    stand.y = floorHeight(stand.z) + IVEN_ANKLE;
+    limb(l.thigh, l.shin, l.ankle.position, stand.lerp(foot, v), vec(l.s * 0.1, 0.1, 1));
+    f.rig.updateMatrixWorld(true);
+    const flat = new T.Quaternion().setFromAxisAngle(vec(0, 1, 0), f.rig.rotation.y + l.s * 0.15);
+    l.ankle.quaternion.slerp(l.shin.getWorldQuaternion(new T.Quaternion()).invert().multiply(flat), v);
+  }
+}
 function sit(f, v) {
+  if (f === iven && f.ivenModel) return ivenSit(f, v);
   f.body.position.y = -0.35 * v;
   for (const l of f.legs) {
     l.thigh.rotation.x = -1.24 * v;

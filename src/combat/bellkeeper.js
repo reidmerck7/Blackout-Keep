@@ -1,5 +1,5 @@
 const moves = {
-  sweep: { label: "Short chain", wind: 0.83, active: 0.92, recover: 0.8 },
+  sweep: { label: "Short chain", wind: 0.83, heft: 1.08, active: 0.92, recover: 0.8 },
   cast: { label: "Loose chain", wind: 1.04, active: 1.12, recover: 0.9 },
   slam: { label: "Raised bell", wind: 1.14, active: 0.32, recover: 1.32 },
   shoulder: { label: "Iron yoke", wind: 0.58, active: 0.32, recover: 0.71 },
@@ -49,7 +49,8 @@ function chooseMove(forced, opts = {}) {
   iven2.last.length = Math.min(iven2.last.length, 3);
   const base = moves[type];
   // Wind-up: anywhere from quick to slow; quicker in the second phase; a slam may be held at the top.
-  let scale = opts.scale || (iven2.quick ? 0.7 + 0.25 * ivenRand() : 0.8 + 0.45 * ivenRand());
+  // heft: the bigger body (0.12) winds the sweep a little longer, so its wider arc stays readable.
+  let scale = (opts.scale || (iven2.quick ? 0.7 + 0.25 * ivenRand() : 0.8 + 0.45 * ivenRand())) * (moves[type].heft || 1);
   const hold = type === "slam" && !opts.scale && ivenRand() < (iven2.quick ? 0.35 : 0.25) ? 0.35 + 0.3 * ivenRand() : 0;
   move = {
     ...base,
@@ -192,7 +193,7 @@ function keeperAI(dt) {
       } else {
         let bearing = direction(keeper, tip);
         hit =
-          d < flatDist(tip, keeper) + 0.31 * CLAPPER.k &&
+          d < flatDist(tip, keeper) + 0.12 && // was 0.31; his longer reach covers the rest (0.12)
           Math.cos(direction(keeper, player) - bearing) > 0.83;
       }
       if (hit) {
@@ -205,8 +206,8 @@ function keeperAI(dt) {
       chime(75);
       if (
         !broken &&
-        Math.abs(tip.x - grate.x) < 1.45 &&
-        Math.abs(tip.z - grate.z) < 1.35
+        Math.abs(tip.x - grate.x) < 1.45 * 1.1 && // the bigger bulb (0.12)
+        Math.abs(tip.z - grate.z) < 1.35 * 1.1
       ) {
         broken = true;
         grateBreaks++;

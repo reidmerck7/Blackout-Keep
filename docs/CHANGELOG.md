@@ -2,6 +2,20 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.12.1 · Dec 7, 2026 (review branch)
+Iven's scenes and fight on the new body.
+- Seated: his hips are placed on the listening bench and his boots on the floor in front of it (IK), instead
+  of the old figure's joint angles, which left the bigger model crouched in front of the bench. Used before
+  the fight, through the rise in the review scene (its beats unchanged), the rope scene and the ending.
+- Wrist catch (Astra's note 5): the rope scene cuts from the wide shot to a side two-shot from the officer's
+  side at 5.7 s, low enough that his hand on the rope and Iven's hand closing on his wrist both read, and
+  holds it with a slow push-in until 10.7 s, then cuts back.
+- AI retune for his size, checked with the playtest bot (0.3 s reactions). 0.11.3: 4 of 4 won, 3 hits taken
+  a round. 0.12.0 as first scaled: 1 of 6 won, mostly sweeps. Now: 4 of 6 won, 2.2 hits a round (sweeps 9,
+  casts 3, yoke 1). Changes: the sweep winds up 8% longer (bigger body, wider arc, same read), its hit test
+  no longer adds a scaled margin to the longer reach (0.31 -> 0.12 m); the grate catch area grew 10% with
+  the bigger bulb.
+
 ## 0.12.0 · Dec 7, 2026 (review branch)
 Iven rebuilt from Reid's Rodin model, and a new clapper.
 - Model: 50k triangles baked from the 500k Rodin mesh (colour with AO, metal/roughness, normals; full PBR

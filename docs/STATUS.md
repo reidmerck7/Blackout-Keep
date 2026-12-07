@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.12.0 on review/rodin-iven-0120 (Rodin Iven, 2.25 m, new clapper); main is 0.11.3
+**Current build:** 0.12.1 on review/rodin-iven-0120 (Rodin Iven at 2.25 m, new clapper, his scenes, AI retune, wrist catch); main is 0.11.3
 **Main branch:** 0.11.3 (commit 37680cb), live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -23,13 +23,14 @@ with the officer and Iven rebuilt on real skeletons.
 | Officer attacks redesigned (Elden Ring pacing) | Claude | Done in 0.5.1, on main |
 | Iven: model, clapper weapon, new moves | Claude | Done, on main (0.9.0) |
 | Rodin officer (paid tool): game-ready model with PBR | Claude | Done, on main (0.11.3) |
-| Rodin Iven (model, rig, 2.25 m, new clapper) | Claude | 0.12.0, awaiting review; 0.12.1 next (scenes, AI retune, wrist catch) |
+| Rodin Iven (model, rig, 2.25 m, new clapper, scenes, AI retune, wrist catch) | Claude | 0.12.1, awaiting review |
 | GitHub access for Claude | Reid | Done; Claude pushes review branches |
 
 ## Next
 
-1. Review 0.12.0 (Rodin Iven at 2.25 m, new clapper). Then 0.12.1: Iven's cutscene poses on the new body
-   (seated, rising, the ending), retune his AI and timings (playtest bot vs 0.11.3), wrist-catch framing.
+1. Review 0.12.1 (Rodin Iven at 2.25 m, new clapper, seated/rising/ending on the new body, wrist-catch shot,
+   AI retune). Known: the sweep is still his most dangerous move for the bot; the coat stretches a little
+   between hem and boot on long steps.
 2. Getting hit interrupts an attack; stepping in attacks; turn-in-place and start/stop clips for the officer.
 3. Design bible doc 1: Dungeon and bosses (before any second area).
    Armor: plan in `docs/design/armor-and-equipment.md` (removable slots later).
