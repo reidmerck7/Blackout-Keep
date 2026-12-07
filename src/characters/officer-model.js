@@ -278,7 +278,11 @@ function springChains(f, chains, dt) {
 
 // The arming sword sits edge-down in the fist; `weapon.rotation.x` stays the pitch control
 // the action code already uses.
-const SWORD_GRIP = { y: -0.015, twoHanded: -0.015 };
+// pitch: the grip runs diagonally across the palm (index knuckle to heel of the hand), as a real hammer grip
+// does; before, it ran nearly along the hand, so the pommel pointed at the elbow and the grip seemed to slide.
+// x/z: the sword's axis runs through the closed fist instead of along the palm's surface (Reid, Dec 7).
+// Every place that sets the sword's pitch in the hand adds SWORD_GRIP.pitch.
+const SWORD_GRIP = { y: 0.01, twoHanded: 0.01, pitch: -0.35, x: 0.045, z: -0.058 };
 function equipOfficerSword(f, gltf) {
   const turn = new T.Group();
   turn.rotation.y = Math.PI / 2;
@@ -294,7 +298,7 @@ function equipOfficerSword(f, gltf) {
   // frame; the fist closes ~6 cm blade-side of the wrist bone, so the sword sits 1.5 cm down its own axis.
   // SWORD_GRIP.twoHanded is where it sits in two-handed moves (the same: the free hand closes below it).
   f.swordMount = turn;
-  turn.position.y = SWORD_GRIP.y;
+  turn.position.set(SWORD_GRIP.x, SWORD_GRIP.y, SWORD_GRIP.z);
   if (typeof heldItems !== "undefined") heldItems.sword = null;
 }
 const officerAssets = {};

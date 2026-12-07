@@ -2,6 +2,9 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.17.1 · Dec 7, 2026 (review branch review/attacks-0171, on main 0.16.2)
+- Sword grip (Reid: "the wrist is sliding on the pommel"): measured frame by frame, the glove never moved on the grip, but the grip ran nearly along the hand with its axis on the palm's surface, so the pommel pointed at the elbow and the fingers didn't close around it. Now the grip crosses the palm diagonally (SWORD_GRIP.pitch -0.35) and its axis runs through the fist (SWORD_GRIP x/z), fist against the guard (y +0.01). Carry wrist cocks 9 degrees more toward the little finger; ulnar range 35 to 40 degrees so cuts keep their lines (blade off its line: median 12 degrees in the combo, was 6). Roll floor check follows the new axis. Tool: tools/review/grip_drift.py.
+
 ## 0.17.0 · Dec 7, 2026 (review branch review/attacks-0170, on main 0.16.2)
 The attack rework (0.15.0-0.15.3 below, built on 0.14.x review branches) rebased onto main 0.16.2 as one build:
 Elden Ring lunges and sprint attacks, smoothness pass, step-in that shrinks for Iven and walls, wider stance,

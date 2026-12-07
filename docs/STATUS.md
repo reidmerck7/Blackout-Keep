@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.17.0 on review/attacks-0170 (attack rework: lunges, sprint attacks, standard grip, wrist ranges); main is 0.16.2
+**Current build:** 0.17.1 on review/attacks-0171 (attack rework: lunges, sprint attacks, standard grip, wrist ranges; 0.17.1 grip through the fist); main is 0.16.2
 **Main branch:** 0.12.2, live at https://reidmerck7.github.io/Blackout-Keep/
 **Current build:** 0.14.2 on main (old models removed, merged Dec 7)
 **Main branch:** 0.14.2, live at https://reidmerck7.github.io/Blackout-Keep/
@@ -36,7 +36,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-0. Attacks 0.17.0 (review/attacks-0170): Reid's preview. Follow-ups: shield-out attack pose, tune sprint attacks after play, heavy free-hand release pop.
+0. Attacks 0.17.1 (review/attacks-0171): Reid's preview. Follow-ups: shield-out attack pose, tune sprint attacks after play, heavy free-hand release pop.
 
 00. Merged 0.16.2 (Dec 7): deaths (collapse.js, bodies still once down) + cutscene walking + Iven waking in the ending.
 - Review 0.15.0 (deaths: `src/animation/collapse.js`). Open threads in parallel: strafe (0.13.x), shield (0.14.x),

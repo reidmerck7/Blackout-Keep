@@ -69,7 +69,7 @@ const ARM_TWIST = { wrist: 0.26, forearm: 1.31 };
 // Wrist bend limits in the hand's frame (radians; the bone's +Y runs up the arm, the thumb is on +Z, the palm
 // on +X): about Z, flexion (+, fingers toward the palm) 75 deg / extension 65 deg; about X, ulnar deviation
 // (+, away from the thumb) 35 deg / radial 22 deg. The bend is pulled back onto that ellipse.
-const WRIST_RANGE = { flex: 1.31, ext: 1.13, ulnar: 0.61, radial: 0.38 };
+const WRIST_RANGE = { flex: 1.31, ext: 1.13, ulnar: 0.7, radial: 0.38 };
 // The hand's twist about the forearm, continuous with state.twist (without changing it).
 function twistOf(arm, state) {
   const q = arm.hand.quaternion;
