@@ -56,12 +56,23 @@ function swing(heavy, chained = false) {
   // He turns toward the target (or the pressed direction) during the wind-up; see update().
   // Step-in scales to the room in front of Iven: the travel stops 1.35 m (scaled) from him, so close in
   // the lunge is shorter (feet and travel together) instead of the feet lunging past a body that can't follow.
-  let step = 1;
-  if (phase === "duel") {
-    const room = flatDist(player, keeper) - (1.35 + 0.78 * (IVEN_SIZE - 1)),
-      full = M.root[M.root.length - 1][1];
-    step = clamp(room / Math.max(0.1, full), 0.45, 1);
+  // Walls and pillars do the same: the free run ahead is probed along the way he will face, so the stance
+  // shrinks instead of the planted feet being dragged when the body is stopped.
+  const full = M.root[M.root.length - 1][1];
+  let room = full;
+  if (phase === "duel") room = flatDist(player, keeper) - (1.35 + 0.78 * (IVEN_SIZE - 1));
+  const face = locked && phase === "duel" ? direction(player, keeper) : knight.rig.rotation.y,
+    dir = vec(Math.sin(face), 0, Math.cos(face)),
+    probe = player.clone();
+  let free = 0;
+  for (let i = 0; i < Math.ceil(full / 0.1) && free < room; i++) {
+    const before = probe.clone();
+    blockMove(probe, dir.clone().multiplyScalar(0.1));
+    const ahead = probe.clone().sub(before).dot(dir);
+    if (ahead < 0.05) break;
+    free += ahead;
   }
+  const step = clamp(Math.min(room, free) / Math.max(0.1, full), 0.45, 1);
   attack = {
     time: 0, duration: M.duration, heavy, hit: false, combo, move: name,
     origin: player.clone(), yaw: knight.rig.rotation.y, step,

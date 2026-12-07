@@ -2,6 +2,21 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.15.1 · Dec 7, 2026 (review branch review/attacks-0150-main0144, on main 0.14.4)
+Smoothness pass (Reid: the first swing of the light combo still looked snappy; fit it to the latest strafe).
+- The snap was a one-frame pelvis jump (~12 cm) as cut1's lunging right foot passed the left: the front foot
+  was picked frame by frame. Now fixed per move (the foot ahead at the hit). Same for cut2/cut3/sprint.
+- The pelvis no longer stalls and reverses before the lunge: the rock back onto the back foot is a third of its
+  old size, and the back-foot lean and front-foot drive are summed (each smooth) instead of switched by the
+  weight's sign; the 10 cm shift limit is soft (it stopped the pelvis dead mid-lunge). cut1 hip speed now rises
+  0.2 -> 5.2 m/s and eases off; head accel peak 222 -> 115 m/s^2, combo peaks back to ~330 (main: ~320).
+- Torch arm swings spread over a longer window (cut1/2/3, sprint); cut1's step-in starts a little earlier.
+- Step-in also shrinks for walls and pillars (probed along the facing at the press), so a stopped body no
+  longer drags the planted feet: check_transitions planted-foot peaks attack from walk 2.22 -> 1.40, heavy
+  3.74 -> 2.07, light after heavy 2.21 -> 1.42 m/s (all below main). Pops 0.142 -> 0.145-0.147.
+- Out of the strafe (strafe_attack, run_attack) the entry matches the standing one (same speeds after 0.1 s).
+- attack_review.py: PROFILE=joint,... prints per-frame speed/accel; XYZ=joint dumps positions.
+
 ## 0.15.0 · Dec 7, 2026 (review branch review/attacks-0150-main0144, on main 0.14.4)
 Attack rework to Elden Ring's straight-sword set (ref youtube.com/watch?v=1WO0ynl4EpI, frame-stepped per
 docs/design/animation-method.md). Hit windows, chain and cancel points unchanged.

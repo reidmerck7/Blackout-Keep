@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.15.0 on review/attacks-0150-main0144 (attack rework: Elden Ring lunges, sprint attacks); main is 0.14.4
+**Current build:** 0.15.1 on review/attacks-0150-main0144 (attack rework: Elden Ring lunges, sprint attacks); main is 0.14.4
 **Main branch:** 0.14.4, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -28,7 +28,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-0. Attack rework 0.15.0 (review/attacks-0150): Reid's preview. Follow-ups: smooth accel peaks in the lunges, shield-out attack pose, tune sprint attacks after play.
+0. Attack rework 0.15.1 (review/attacks-0150-main0144, smoothness pass done): Reid's preview. Follow-ups: shield-out attack pose, tune sprint attacks after play.
 
 0. Merged 0.14.2: old knight/keeper models and unused assets removed; "Enter the keep" waits for the real
    models. Open branches (light 0.14.1, attacks, deaths, cutscenes) rebase onto it; only docs/build-number conflicts.

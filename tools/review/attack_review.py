@@ -86,6 +86,17 @@ async def main():
                     acc = [(rows[i]["j"][k][q] - 2 * rows[i-1]["j"][k][q] + rows[i-2]["j"][k][q]) / dt**2 for q in range(3)]
                     jerk.append((math.sqrt(sum(v * v for v in acc)), k, rows[i]["move"], round(rows[i]["mt"], 2)))
             jerk.sort(reverse=True)
+            # PROFILE=handR,head prints speed (m/s) and accel (m/s^2) per frame for those joints.
+            for k in filter(None, os.environ.get("PROFILE", "").split(",")):
+                line = []
+                for i in range(2, len(rows)):
+                    if not rows[i]["move"] and i > 10 and rows[i - 1]["move"] == "": continue
+                    v = math.dist(rows[i]["j"][k], rows[i-1]["j"][k]) / dt
+                    acc = math.sqrt(sum(((rows[i]["j"][k][q] - 2 * rows[i-1]["j"][k][q] + rows[i-2]["j"][k][q]) / dt**2) ** 2 for q in range(3)))
+                    line.append(f"{rows[i]['move'][:4] or '-'}{rows[i]['mt']:.2f}:{v:.1f}/{acc:.0f}")
+                print(f"  {k}:", " ".join(line[:int(os.environ.get('PN', '40'))]))
+            if os.environ.get("XYZ"):
+                for r in rows[14:24]: print("   ", r["move"], round(r["mt"], 3), [round(v, 3) for v in r["j"][os.environ["XYZ"]]], round(r["x"], 3), round(r["z"], 3))
             stance = max(abs(r["j"]["footL"][2] - r["j"]["footR"][2]) for r in rows)
             print(f"{name}: steps {sorted(set(r.get('step') for r in rows if r.get('step')))}, travel {trav:.2f} m, hip drop {drop:.2f} m, torso pitch {pitch:.0f} deg, max stance {stance:.2f} m, "
                   f"planted slide L {slide['footL']:.2f} R {slide['footR']:.2f} m, planted-foot peak {peak}, accel peaks {[(round(a), k, m, tt) for a, k, m, tt in jerk[:4]]}")

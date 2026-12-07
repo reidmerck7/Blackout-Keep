@@ -101,21 +101,30 @@ function officerCommit(f, a, M, t) {
     drive = segment(t, windEnd, h1) * (1 - segment(t, h1 + 0.12, M.duration)),
     weight = load + drive;
   // Feet in the move frame now: which is in front.
+  // Which foot is the front one is fixed per move (the one ahead at the hit): deciding it frame by frame
+  // swapped them the moment a lunging foot passed the other, and the pelvis jumped ~12 cm in one frame.
   const L = moveFoot(a, M, "L", t),
-    R = moveFoot(a, M, "R", t),
-    front = L.z >= R.z ? L : R,
-    back = L.z >= R.z ? R : L,
+    R = moveFoot(a, M, "R", t);
+  if (a.leadL === undefined) a.leadL = moveFoot(a, M, "L", M.hit[1]).z >= moveFoot(a, M, "R", M.hit[1]).z;
+  const front = a.leadL ? L : R,
+    back = a.leadL ? R : L,
     midX = (L.x + R.x) / 2,
     midZ = (L.z + R.z) / 2,
-    toward = weight >= 0 ? front : back,
-    k = Math.abs(weight) * COMMIT.shift * 0.5;
+    // The pelvis leans toward the back foot while loading and over the front foot in the drive, as a sum of the
+    // two (each smooth), not by picking a side from the sign of the weight: that switch put a kink in the
+    // pelvis's speed (~2 m/s) the frame the weight crossed over. The rock back is small (the lunges' wide
+    // stances made it ~10 cm and reversing it into the lunge read as a hitch).
+    kd = drive * COMMIT.shift * 0.5,
+    kl = -load * COMMIT.shift * 0.5 * 0.35;
   // Move frame -> rig frame (the rig can have steered a little since the move began).
   const dyaw = f.rig.rotation.y - a.yaw,
-    sx = (toward.x - midX) * k,
-    sz = (toward.z - midZ) * k,
+    sx = (front.x - midX) * kd + (back.x - midX) * kl,
+    sz = (front.z - midZ) * kd + (back.z - midZ) * kl,
     c = Math.cos(dyaw),
     s = Math.sin(dyaw);
-  const shift = { x: clamp(sx * c - sz * s, -0.1, 0.1), z: clamp(sx * s + sz * c, -0.1, 0.1) };
+  // Soft limit (a hard clamp at 10 cm stopped the pelvis dead in one frame during the lunge).
+  const soft = (v) => 0.12 * Math.tanh(v / 0.12);
+  const shift = { x: soft(sx * c - sz * s), z: soft(sx * s + sz * c) };
   // The swing's direction of turn (from the authored chest yaw across the hit).
   const dir = Math.sign(moveAt(M.chest, Math.min(h1, M.duration))[0] - moveAt(M.chest, Math.max(0, h0 - 0.08))[0]) || 1;
   // Follow-through: carried past the hit, then caught (one damped swing back).
