@@ -2,6 +2,27 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.9.0 · Dec 7, 2026 (review branch)
+Smoother motion between moves, for both characters:
+- Inertialized transitions (`src/animation/inertialize.js`): every switch (moving, rolling, attacking, Iven's
+  moves) takes the new pose at once and lets the old motion die away on a critically damped spring, starting
+  at the joints' own speed, instead of crossfading. Swings follow through instead of slowing to a stop midway.
+- Feet stay planted: a foot that is down when a switch happens holds its spot while the transition settles
+  (released early in a fast spin). Stopping keeps the planted foot down while the other comes in.
+- Walking out of a swing: late in an attack's recovery, pressing a direction ends it and walks out. The walk
+  cycle resumes on the right foot, matched to where the feet actually are (also when starting from standing
+  and when coming out of a roll).
+- Weight and turns: he leans into a start and back out of a stop; in a turn the upper body lags the legs and
+  banks toward the inside.
+- Iven turns by stepping: standing, each foot stays planted until the stance has turned or drifted away, then
+  steps (one at a time, lifted). In a full circle he takes about thirteen steps instead of spinning on his
+  soles. His moves start from wherever his last one left him (the inertialization carries it).
+- Secondary motion: Iven's head and neck ride a spring and trail his body; the officer's helmet trails by a
+  hair. (The officer's cape needs its own bones, which comes with the armor rebuild; see
+  `docs/design/armor-and-equipment.md`.)
+- Planted-foot slide while stopping fell from 2.3 to 0.6-0.9 m/s peak, and while turning from 5.9-7.1 to 2.3
+  (with steps, Iven's feet stay planted most of the time).
+
 ## 0.8.1 · Dec 7, 2026 (review branch)
 Chapel atmosphere (layer 6, `src/world/chapel-atmosphere.js`):
 - Moonlight shafts through the window, ray-marched through the nave and patterned by the window's own

@@ -20,6 +20,7 @@
   "src/animation/pose-layers.js",
   "src/animation/dive-roll.js",
   "src/animation/officer-clips.js",
+  "src/animation/inertialize.js",
   "src/animation/officer-anim.js",
   "src/animation/officer-attack.js",
   "src/animation/iven-anim.js",

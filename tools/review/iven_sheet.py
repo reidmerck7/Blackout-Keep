@@ -31,7 +31,7 @@ async def main():
         b = await p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         pg = await b.new_page(viewport={"width": 560, "height": 600}); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
-        await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html")); await pg.wait_for_timeout(7000)
+        await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html")); await pg.wait_for_timeout(9000)
         await pg.evaluate(SETUP, SC)
         if SC in ("sweep", "cast", "slam", "slamstuck", "shoulder", "hook"):
             await pg.evaluate(f"__force('{SC}')")

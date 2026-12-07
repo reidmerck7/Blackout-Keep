@@ -19,7 +19,11 @@ function update(dt) {
     travelVelocity.set(0, 0, 0);
     const progress = 1 - roll / ROLL_TIME;
     // Face the destination during the gather instead of snapping on the first frame.
-    knight.rig.rotation.y = turn(rollStartYaw, rollAimYaw, segment(progress, 0, 0.14));
+    knight.rig.rotation.y = turn(
+      rollStartYaw,
+      rollAimYaw,
+      segment(progress, 0, 0.14),
+    );
     const distance = dt * rollTravelSpeed(progress);
     const before = player.clone();
     if (distance > 0 && rollDir.lengthSq() > 0) {
@@ -31,13 +35,22 @@ function update(dt) {
     }
   } else {
     const input = attack ? vec(0, 0, 0) : movement();
-    sprinting = !attack && input.lengthSq() > 0 && stamina > 1 && (keys.has("ShiftLeft") || keys.has("ShiftRight"));
+    sprinting =
+      !attack &&
+      input.lengthSq() > 0 &&
+      stamina > 1 &&
+      (keys.has("ShiftLeft") || keys.has("ShiftRight"));
     // In the fight he moves at a run (Reid: strafing felt painstakingly slow at 2.15 m/s).
-    const wish = input.multiplyScalar(sprinting ? 3.9 : phase === "duel" ? 3.05 : 1.75);
+    const wish = input.multiplyScalar(
+      sprinting ? 3.9 : phase === "duel" ? 3.05 : 1.75,
+    );
     if (sprinting) stamina = Math.max(0, stamina - 10 * dt);
     const change = wish.clone().sub(travelVelocity);
     travelVelocity.add(
-      change.clampLength(0, dt * (wish.lengthSq() > 0 ? (phase === "duel" ? 12 : 8.4) : 10.3)),
+      change.clampLength(
+        0,
+        dt * (wish.lengthSq() > 0 ? (phase === "duel" ? 12 : 8.4) : 10.3),
+      ),
     );
     walkSpeed = travelVelocity.length();
     let v = travelVelocity.clone().normalize();
@@ -71,8 +84,14 @@ function update(dt) {
     // Early in the move he can still turn toward the target or the pressed direction.
     if (t0 < M.steerUntil) {
       const input = movement(),
-        want = locked && phase === "duel" ? direction(player, keeper) : input.lengthSq() > 0.1 ? Math.atan2(input.x, input.z) : null;
-      if (want !== null) knight.rig.rotation.y = turn(knight.rig.rotation.y, want, dt * 13);
+        want =
+          locked && phase === "duel"
+            ? direction(player, keeper)
+            : input.lengthSq() > 0.1
+              ? Math.atan2(input.x, input.z)
+              : null;
+      if (want !== null)
+        knight.rig.rotation.y = turn(knight.rig.rotation.y, want, dt * 13);
       attack.yaw = knight.rig.rotation.y;
     }
     // The move carries him forward, but not into Iven.
@@ -90,16 +109,30 @@ function update(dt) {
         attack.origin.z -= Math.cos(y) * lost;
       }
     }
-    if (!attack.hit && attack.time >= M.hit[0] && t0 <= M.hit[1]) attack.hit = resolveHit();
-    const next = queuedAttack;
-    if (next && !attack.heavy && attack.time >= M.chainAt) {
+    if (!attack.hit && attack.time >= M.hit[0] && t0 <= M.hit[1])
+      attack.hit = resolveHit();
+    // Late in the recovery, pressing a direction walks out of the swing (no queued attack).
+    const pressing = movement().lengthSq() > 0.1;
+    if (
+      pressing &&
+      !queuedAttack &&
+      attack.time >= (M.moveAt || M.dodgeAt + 0.06) &&
+      attack.time < attack.duration
+    ) {
       attack = null;
       queuedAttack = false;
-      swing(next === "heavy", true);
-    } else if (attack.time >= attack.duration) {
-      attack = null;
-      queuedAttack = false;
-      if (next) swing(next === "heavy", next === "light" && combo > 0);
+    }
+    if (attack) {
+      const next = queuedAttack;
+      if (next && !attack.heavy && attack.time >= M.chainAt) {
+        attack = null;
+        queuedAttack = false;
+        swing(next === "heavy", true);
+      } else if (attack.time >= attack.duration) {
+        attack = null;
+        queuedAttack = false;
+        if (next) swing(next === "heavy", next === "light" && combo > 0);
+      }
     }
   } else if (!roll && !sprinting)
     stamina = Math.min(100, stamina + (phase === "duel" ? 17 : 30) * dt);

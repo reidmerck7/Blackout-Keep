@@ -8,7 +8,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         pg = await b.new_page(viewport={"width": 560, "height": 360})
-        await pg.goto("http://localhost:8000/index.html"); await pg.wait_for_timeout(7000)
+        await pg.goto("http://localhost:8000/index.html"); await pg.wait_for_timeout(9000)
         await pg.evaluate("""() => { window.requestAnimationFrame = () => 0; try { begin(); } catch (e) {}
           el('hud').hidden = true; el('hint').style.display = 'none'; mode = 'play';
           phase = 'duel'; locked = true; keeper.set(-1.0, 0, -4.8); player.set(-0.4, 0, -1.6); cooldown = 0.5;

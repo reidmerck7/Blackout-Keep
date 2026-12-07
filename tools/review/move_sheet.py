@@ -27,7 +27,7 @@ async def main():
         b = await p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         pg = await b.new_page(viewport={"width": 520, "height": 600}); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
-        await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html")); await pg.wait_for_timeout(5000)
+        await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html")); await pg.wait_for_timeout(9000)
         await pg.evaluate(SETUP, SC)
         frames = []
         for i in range(10):

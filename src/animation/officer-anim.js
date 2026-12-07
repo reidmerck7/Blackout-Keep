@@ -132,6 +132,21 @@ function officerBase(dt) {
   A.legYaw = T.MathUtils.lerp(A.legYaw, wantYaw * clamp(v / 0.8, 0, 1), 1 - Math.exp(-dt * 10));
 
   const target = officerWeights(walkSpeed);
+  // Pick up the stride on the right foot: leaving an attack or a roll, or starting off from standing,
+  // the walk cycle resumes at the point that matches where the feet actually are.
+  const wasMoving = A.movingWeight > 0.3,
+    willMove = target.stand < 0.7;
+  if (A.movingWeight < 0.05) A.startMatched = false;
+  if (A.lastFeet && (A.key !== "loco" || (!wasMoving && willMove && !A.startMatched))) {
+    officerMatchPhase(f, A);
+    A.startMatched = true;
+  }
+  // Stopping: the foot that is down stays down while the other comes in.
+  if (wasMoving && target.stand > 0.95 && A.lastFeet && !A.plant) {
+    A.plant = A.lastFeet.map((q) => (q.planted ? q.w.clone() : null));
+    A.plantAge = 0;
+    A.plantTime = 0.38;
+  }
   for (const k in A.weights)
     A.weights[k] = T.MathUtils.lerp(A.weights[k], target[k], 1 - Math.exp(-dt * 9));
   const W = A.weights;
@@ -142,6 +157,7 @@ function officerBase(dt) {
     moving += W[k];
   }
   if (moving > 1e-3) A.phase += ((backwards ? -1 : 1) * delta.length()) / (stride / moving);
+  A.movingWeight = moving;
 
   // Blend the clips. Quaternions are averaged by weight in a shared hemisphere.
   const acc = joints.map(() => new T.Quaternion(0, 0, 0, 0)),
@@ -171,6 +187,24 @@ function officerBase(dt) {
   f.body.position.copy(offset);
   f.body.position.y += ground + stairPitch(p.z) - p.y;
 
+  // Weight and turning: lean into a start and back out of a stop; in a turn the hips lead, the
+  // chest and head follow a beat later, and the body banks toward the inside of the curve.
+  const yawNow = f.rig.rotation.y,
+    omega = A.lastYaw === undefined ? 0 : Math.atan2(Math.sin(yawNow - A.lastYaw), Math.cos(yawNow - A.lastYaw)) / Math.max(dt, 1e-4);
+  A.lastYaw = yawNow;
+  A.omega = T.MathUtils.lerp(A.omega || 0, clamp(omega, -8, 8), 1 - Math.exp(-dt * 8));
+  const accel = (v - (A.lastV === undefined ? v : A.lastV)) / Math.max(dt, 1e-4);
+  A.lastV = v;
+  A.accel = T.MathUtils.lerp(A.accel || 0, clamp(accel, -12, 12), 1 - Math.exp(-dt * 10));
+  f.ctrl.spine.rotation.x += clamp(A.accel * 0.012, -0.1, 0.1);
+  f.ctrl.chest.rotation.x += clamp(A.accel * 0.008, -0.07, 0.07);
+  // (The legs already turn with the rig, so "hips lead" is the upper body lagging behind them;
+  // rotating the hips themselves would drag the planted feet.)
+  const lead = A.omega;
+  f.ctrl.spine.quaternion.premultiply(new T.Quaternion().setFromEuler(new T.Euler(0, clamp(-lead * 0.04, -0.16, 0.16), clamp(-lead * v * 0.02, -0.1, 0.1))));
+  f.ctrl.chest.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), clamp(-lead * 0.03, -0.12, 0.12)));
+  f.ctrl.head.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), clamp(-lead * 0.025, -0.1, 0.1)));
+
   // Legs follow the direction of travel when strafing; the chest keeps facing forward.
   if (Math.abs(A.legYaw) > 1e-3) {
     const yaw = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), A.legYaw);
@@ -180,6 +214,51 @@ function officerBase(dt) {
   }
   officerCarry(f);
   officerStairs(f, dt);
+}
+// Walk-cycle phase table per clip: how far the left foot is ahead of the right at each phase.
+const officerFootTables = {};
+function officerFootTable(f, name) {
+  if (officerFootTables[name]) return officerFootTables[name];
+  const clip = officerClips.clips[name],
+    joints = officerJoints(f),
+    rig = f.rig,
+    keep = [rig.position.clone(), rig.rotation.clone(), f.body.position.clone(), joints.map((j) => j.quaternion.clone())],
+    qs = [],
+    off = new T.Vector3(),
+    table = [];
+  rig.position.set(0, 0, 0);
+  rig.rotation.set(0, 0, 0);
+  for (let i = 0; i < 32; i++) {
+    sampleOfficerClip(clip, i / 32, qs, off);
+    joints.forEach((j, k) => j.quaternion.copy(qs[k]));
+    f.body.position.copy(off);
+    rig.updateMatrixWorld(true);
+    table.push(f.ctrl.footL.getWorldPosition(new T.Vector3()).z - f.ctrl.footR.getWorldPosition(new T.Vector3()).z);
+  }
+  rig.position.copy(keep[0]);
+  rig.rotation.copy(keep[1]);
+  f.body.position.copy(keep[2]);
+  joints.forEach((j, k) => j.quaternion.copy(keep[3][k]));
+  return (officerFootTables[name] = table);
+}
+// Set the walk phase to where the feet are now, choosing the half of the cycle in which the
+// rear foot is the next to swing.
+function officerMatchPhase(f, A) {
+  const table = officerFootTable(f, "walk"),
+    inv = new T.Matrix4().copy(f.rig.matrixWorld).invert(),
+    l = A.lastFeet[0].w.clone().applyMatrix4(inv),
+    r = A.lastFeet[1].w.clone().applyMatrix4(inv),
+    d = clamp(l.z - r.z, Math.min(...table), Math.max(...table));
+  let best = 0,
+    err = 1e9;
+  for (let i = 0; i < 32; i++) {
+    const slope = table[(i + 1) % 32] - table[i],
+      // left ahead (d > 0): the right swings next, so d is falling; and the reverse
+      wrongWay = (d > 0.03 && slope > 0) || (d < -0.03 && slope < 0),
+      e = Math.abs(table[i] - d) + (wrongWay ? 0.5 : 0);
+    if (e < err) (err = e), (best = i);
+  }
+  A.phase = Math.floor(A.phase) + best / 32;
 }
 // Hold the torch up and out, the sword low and ready; both arms keep some of the walk's swing.
 function officerCarry(f) {
@@ -221,32 +300,74 @@ function officerStairs(f, dt) {
     f.rig.updateMatrixWorld(true);
   }
 }
-// One blend for every change of state. Records the final pose each frame.
+// One transition for every change of state (moving, rolling, attacking, cutscenes): inertialized,
+// so motion carries through the switch (see inertialize.js). Feet that were planted when the switch
+// happened stay put while the offset dies away, so nothing skates.
+const OFFICER_HALFLIFE = { roll: 0.05, film: 0, loco: 0.11, attack: 0.075 };
 function officerSettle(dt) {
   const f = knight,
-    A = officerAnim,
-    joints = officerJoints(f);
+    A = officerAnim;
+  if (!A.inert) A.inert = new Inertializer(officerJoints(f), f.body);
   const key = mode === "film" ? "film" : roll > 0 ? "roll" : attack ? "attack" + combo : "loco";
   if (key !== A.key) {
-    const into = { roll: 0.07, film: 0, loco: A.key === "roll" ? 0.22 : 0.16 }[key.startsWith("attack") ? "attack" : key];
-    A.blendTime = into === undefined ? 0.1 : into;
+    const kind = key.startsWith("attack") ? "attack" : key;
+    let hl = OFFICER_HALFLIFE[kind];
+    if (kind === "loco" && A.key === "roll") hl = 0.15;
     A.key = key;
-    A.age = 0;
-    A.from = A.snapshot;
+    if (hl > 0) {
+      A.inert.begin(hl);
+      // Remember which feet are on the floor right now.
+      A.plant = (A.lastFeet || []).map((p) => (p && p.planted ? p.w.clone() : null));
+      A.plantAge = 0;
+      A.plantTime = hl * 2.2;
+    } else {
+      A.inert.off = null;
+      A.plant = null;
+    }
   }
-  A.age += dt;
-  if (A.from && A.blendTime > 0 && A.age < A.blendTime) {
-    const w = ease(A.age / A.blendTime);
-    joints.forEach((j, i) => j.quaternion.slerpQuaternions(A.from.q[i], j.quaternion.clone(), w));
-    f.body.position.lerpVectors(A.from.body, f.body.position.clone(), w);
+  A.inert.apply(dt);
+  // Hold planted feet in place while the transition settles, letting go smoothly.
+  if (A.plant && A.plantYaw === undefined) A.plantYaw = f.rig.rotation.y;
+  if (!A.plant) A.plantYaw = undefined;
+  // A planted foot can't hold through a spin: let go once he has turned more than ~30 degrees.
+  if (A.plant && Math.abs(Math.atan2(Math.sin(f.rig.rotation.y - A.plantYaw), Math.cos(f.rig.rotation.y - A.plantYaw))) > 0.5) A.plantAge = Math.max(A.plantAge, A.plantTime * 0.85);
+  if (A.plant && kind_allows_plant(key)) {
+    A.plantAge += dt;
+    const w = 1 - ease(A.plantAge / A.plantTime);
+    if (w <= 0.001) A.plant = null;
+    else {
+      f.rig.updateMatrixWorld(true);
+      f.legs.forEach((l, i) => {
+        const p = A.plant && A.plant[i === 0 ? 1 : 0];
+        if (!p) return;
+        const now = l.ankle.getWorldPosition(new T.Vector3()),
+          target = now.clone().lerp(p, w);
+        limb(l.thigh, l.shin, l.ankle.position, target, new T.Vector3(l.s * 0.1, 0.05, 1));
+        f.rig.updateMatrixWorld(true);
+      });
+    }
   }
-  A.snapshot = {
-    q: joints.map((j) => j.quaternion.clone()),
-    body: f.body.position.clone(),
-  };
-  // Where the feet ended up this frame, so an attack can step from them next frame.
+  A.inert.record(dt);
+  // The helmeted head trails the body by a hair (not while rolling or in cutscenes).
+  if (key === "loco" || key.startsWith("attack")) {
+    f.rig.updateMatrixWorld(true);
+    A.lagHead = A.lagHead || {};
+    lagJoint(A.lagHead, f.ctrl.head, dt, 22, 0.75, 0.2);
+  } else A.lagHead = null;
+  // Feet this frame (index 0 = left, 1 = right), and whether each is planted.
   f.rig.updateMatrixWorld(true);
-  A.feet = [f.ctrl.footL, f.ctrl.footR].map((b) => b.getWorldPosition(new T.Vector3()));
+  A.lastFeet = [f.ctrl.footL, f.ctrl.footR].map((b, i) => {
+    const w = b.getWorldPosition(new T.Vector3()),
+      prev = A.lastFeet && A.lastFeet[i] ? A.lastFeet[i].w : w,
+      speed = w.distanceTo(prev) / Math.max(dt, 1e-4);
+    return { w, planted: w.y - floorHeight(w.z + 0.05) < 0.115 && speed < 0.6 };
+  });
+  A.feet = A.lastFeet.map((p) => p.w.clone());
+  A.snapshot = { q: officerJoints(f).map((j) => j.quaternion.clone()), body: f.body.position.clone() };
+}
+// Only settling back into locomotion holds feet; rolls and attacks place the feet themselves.
+function kind_allows_plant(key) {
+  return key === "loco";
 }
 
 // Close each hand around what it holds: the sword always, the torch while carried.

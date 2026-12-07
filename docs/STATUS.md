@@ -2,7 +2,7 @@
 
 Read this first in every session. Update it before you finish.
 
-**Current build:** 0.8.1 (review branch `review/iven-ai-080`, which contains 0.6.0 through 0.8.1; main is 0.5.1)
+**Current build:** 0.9.0 (review branch `review/smooth-090`, which contains 0.6.0 through 0.9.0; main is 0.5.1)
 **Main branch:** 0.5.1 (commit 4e1bb85), live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -26,7 +26,8 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-1. Reid plays 0.8.1: Iven's new AI and second phase, the chapel's props and atmosphere. Merge 0.6.0-0.8.1 to main when happy.
+1. Reid plays 0.9.0 (smoother transitions). Merge 0.6.0-0.9.0 to main when happy.
+   Armor: plan in `docs/design/armor-and-equipment.md` (glint first, then removable slots); Reid to decide on a paid 3D tool (Rodin trial suggested).
 2. Next areas use the same environment layers; the kit textures and scripts carry over.
 2. Iven's cutscene poses on the new body (seated, rising, the ending); tune his AI and timings to the new moves.
 3. Getting hit interrupts an attack; turn-in-place and start/stop clips for the officer.

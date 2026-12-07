@@ -63,6 +63,52 @@ function ivenLoco(f, dt) {
   f.ctrl.upperChest.rotation.x += 0.08;
   f.ctrl.neck.rotation.x -= 0.12;
   f.ctrl.head.rotation.x -= 0.1;
+  ivenPlantFeet(f, dt);
+}
+// Standing, Iven turns by stepping: each foot stays where it is until the stance has turned or
+// drifted away from it, then steps (one foot at a time, lifted) to where the stance wants it.
+function ivenPlantFeet(f, dt) {
+  const A = ivenAnim;
+  if (A.weights.stand < 0.6) {
+    A.lock = null;
+    return;
+  }
+  f.rig.updateMatrixWorld(true);
+  const yaw = f.rig.rotation.y,
+    want = f.legs.map((l) => l.ankle.getWorldPosition(new T.Vector3()));
+  if (!A.lock) A.lock = want.map((w) => ({ w: w.clone(), yaw, step: null }));
+  // Start a step for the foot that is furthest off, if neither is stepping.
+  if (!A.lock.some((k) => k.step)) {
+    let worst = -1,
+      err = 0;
+    A.lock.forEach((k, i) => {
+      const e = Math.hypot(k.w.x - want[i].x, k.w.z - want[i].z) / 0.2 + Math.abs(Math.atan2(Math.sin(yaw - k.yaw), Math.cos(yaw - k.yaw))) / 0.45;
+      if (e > 1 && e > err) (err = e), (worst = i);
+    });
+    if (worst >= 0) A.lock[worst].step = { from: A.lock[worst].w.clone(), fromYaw: A.lock[worst].yaw, t: 0 };
+  }
+  f.legs.forEach((l, i) => {
+    const k = A.lock[i];
+    let target = k.w.clone(),
+      footYaw = k.yaw;
+    if (k.step) {
+      k.step.t += dt / 0.34;
+      const u = ease(Math.min(1, k.step.t));
+      target = k.step.from.clone().lerp(want[i], u);
+      target.y += 0.09 * Math.sin(Math.PI * Math.min(1, k.step.t));
+      footYaw = k.step.fromYaw + Math.atan2(Math.sin(yaw - k.step.fromYaw), Math.cos(yaw - k.step.fromYaw)) * u;
+      if (k.step.t >= 1) {
+        k.w.copy(want[i]);
+        k.yaw = yaw;
+        k.step = null;
+      }
+    }
+    target.y = Math.max(target.y, floorHeight(target.z) + IVEN_ANKLE);
+    limb(l.thigh, l.shin, l.ankle.position, target, new T.Vector3(l.s * 0.15, 0.05, 1));
+    f.rig.updateMatrixWorld(true);
+    const flat = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), footYaw + l.s * 0.22);
+    l.ankle.quaternion.copy(l.shin.getWorldQuaternion(new T.Quaternion()).invert().multiply(flat));
+  });
 }
 // Chest frame: the rig frame turned by the chest's yaw (authored grip and aim live here).
 function ivenChestToWorld(f, v, yaw, dropY, isDir) {
@@ -219,22 +265,20 @@ function ivenRestClapper(f) {
     aim = new T.Vector3(0.25, 0, 1).applyQuaternion(f.rig.getWorldQuaternion(new T.Quaternion())).normalize();
   placeClapper(grip, aim, new T.Vector3(0, 1, 0).cross(aim).normalize());
 }
+// Inertialized, like the officer (inertialize.js): motion carries through every switch.
 function ivenSettle(f, dt, key) {
-  const A = ivenAnim,
-    joints = ivenJoints(f);
+  const A = ivenAnim;
+  if (!A.inert) A.inert = new Inertializer(ivenJoints(f).filter((j) => !/coat/.test(j.name)), f.body);
   if (key !== A.key) {
-    A.from = A.snapshot;
     A.key = key;
     A.age = 0;
-    A.blend = key === "film" || key === "seated" ? 0 : 0.25;
+    if (key === "film" || key === "seated") A.inert.off = null;
+    else A.inert.begin(key === "ready" ? 0.16 : 0.12);
   }
   A.age += dt;
-  if (A.from && A.blend > 0 && A.age < A.blend) {
-    const w = ease(A.age / A.blend);
-    joints.forEach((j, i) => j.quaternion.slerpQuaternions(A.from.q[i], j.quaternion.clone(), w));
-    f.body.position.lerpVectors(A.from.body, f.body.position.clone(), w);
-  }
-  A.snapshot = { q: joints.map((j) => j.quaternion.clone()), body: f.body.position.clone() };
+  A.blend = 0.35;
+  A.inert.apply(dt);
+  A.inert.record(dt);
 }
 function ivenPose(dt) {
   const f = iven;
@@ -263,6 +307,15 @@ function ivenPose(dt) {
     handTo(f, 1, clapperState.grip.clone(), new T.Vector3(0.8, -0.4, -0.5));
     handTo(f, 0, clapperState.grip.clone().addScaledVector(aim, 0.3), new T.Vector3(-0.8, -0.4, -0.5));
   }
+  // His head rides a long neck: it trails the body a little and settles.
+  if (mode !== "film") {
+    f.rig.updateMatrixWorld(true);
+    ivenAnim.lagNeck = ivenAnim.lagNeck || {};
+    ivenAnim.lagHead = ivenAnim.lagHead || {};
+    lagJoint(ivenAnim.lagNeck, f.ctrl.neck, dt, 13, 0.6, 0.3);
+    f.rig.updateMatrixWorld(true);
+    lagJoint(ivenAnim.lagHead, f.ctrl.head, dt, 11, 0.55, 0.35);
+  } else ivenAnim.lagNeck = ivenAnim.lagHead = null;
   ivenCoat(f, dt);
   f.rig.updateMatrixWorld(true);
   updateClapperChain(f.hoop.getWorldPosition(new T.Vector3()), clapperState.eye.clone(), dt);
