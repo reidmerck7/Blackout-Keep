@@ -7,6 +7,7 @@ function reset(near = false) {
   cooldown = 0.85;
   planted = locked = broken = heldRope = specialHint = false;
   hurt = bossHurt = combo = moveIndex = 0;
+  if (typeof iven2 !== "undefined") Object.assign(iven2, { last: [], hits: [], quick: false, tolled: false });
   queuedAttack = false;
   dodgeBuffer = 0;
   ropeWait = 0;

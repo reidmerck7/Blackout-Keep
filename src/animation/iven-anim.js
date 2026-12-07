@@ -89,14 +89,23 @@ function ivenReadyPose(f) {
 }
 // Move key time, stretched when the slam is stuck in the grate (hold at the impact, then recover).
 function ivenMoveTime(m, M) {
-  const total = m.wind + m.active + m.recover,
-    end = M.grip[M.grip.length - 1][0];
-  if (m.type === "slam" && m.recover > 3) {
-    const hold = M.impact + 0.25,
+  const end = M.grip[M.grip.length - 1][0],
+    base = m.baseWind || m.wind;
+  // The wind-up plays faster or slower than authored; a held slam pauses near the top.
+  let t = m.t;
+  if (t < m.wind) {
+    const scale = m.windScale || 1,
+      h = m.hold || 0,
+      top = 0.85 * base * scale;
+    t = t < top ? t / scale : t < top + h ? 0.85 * base + 0.03 * Math.sin((t - top) * 9) : (t - h) / scale;
+  } else t = t - m.wind + base;
+  if (m.stuck) {
+    const total = base + m.active + m.recover,
+      hold = M.impact + 0.25,
       rest = end - hold;
-    return m.t < hold ? m.t : m.t > total - rest ? hold + (m.t - (total - rest)) : hold;
+    return t < hold ? t : t > total - rest ? hold + (t - (total - rest)) : hold;
   }
-  return Math.min(m.t, end);
+  return Math.min(t, end);
 }
 function ivenMovePose(f, m, dt) {
   const M = IVEN_MOVES[m.type],
@@ -118,7 +127,7 @@ function ivenMovePose(f, m, dt) {
     [cy, cp, cr] = moveAt(M.chest, t),
     drop = moveAt(M.drop, t)[0];
   // Stuck in the grate: he heaves at it.
-  const stuck = m.type === "slam" && m.recover > 3 && m.t > M.impact + 0.25 && t <= M.impact + 0.25,
+  const stuck = m.stuck && t >= M.impact + 0.25 - 1e-6 && t <= M.impact + 0.25,
     heave = stuck ? Math.max(0, Math.sin(m.t * 5.2)) : 0;
   f.ctrl.hips.rotation.set(hp - 0.25 * heave, hy, 0, "YXZ");
   const share = [0.3, 0.35, 0.35];
@@ -148,19 +157,19 @@ function ivenMovePose(f, m, dt) {
     handTo(f, 0, grip.clone().add(new T.Vector3(0, -0.05, 0)).addScaledVector(aim, 0.12), new T.Vector3(-0.8, -0.4, -0.5));
     ivenCastFlight(f, m, M, t);
     ivenAnim.hold = false;
-  } else if (M.release !== undefined && t >= M.catch - 0.0 && t < M.catch + 0.25 && m.flightEnd) {
+  } else if (M.release !== undefined && t >= M.catch && t < M.catch + 0.25 && m.flightEnd) {
     // Taking it back up off the floor.
     const u = ease((t - M.catch) / 0.25);
     const g = m.flightEnd.grip.clone().lerp(grip, u),
       d = m.flightEnd.aim.clone().lerp(aim, u).normalize();
     ivenHoldClapper(f, g, d);
-  } else if (m.type === "slam" && m.t >= M.impact) {
+  } else if (m.type === "slam" && t >= M.impact) {
     // From the impact on, the clapper lies where it struck until he lifts it; stuck, it stays.
     if (!m.pin) m.pin = { grip: grip.clone(), aim: aim.clone() };
-    const lift = stuck || m.recover > 3 ? 0 : segment(t, M.impact + 0.45, M.impact + 0.9);
+    const lift = m.stuck ? 0 : segment(t, M.impact + 0.45, M.impact + 0.9);
     const g = m.pin.grip.clone().lerp(grip, lift),
       d = m.pin.aim.clone().lerp(aim, lift).normalize();
-    if (m.recover > 3 && m.t > m.wind + m.active + m.recover - 1.2) {
+    if (m.stuck && m.t > m.wind + m.active + m.recover - 1.2) {
       const u = segment(m.t, m.wind + m.active + m.recover - 1.2, m.wind + m.active + m.recover - 0.5);
       g.lerp(grip, u);
       d.lerp(aim, u).normalize();

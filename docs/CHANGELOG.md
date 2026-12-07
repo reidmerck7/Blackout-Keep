@@ -2,6 +2,18 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.8.0 · Dec 7, 2026 (review branch)
+Iven's AI, from Claude's playtest (a bot won 5/5 in 34-46 s with 38 hp left; he was too easy to read):
+- Moves are picked by distance and where you stand, with randomness, never the same move three times running.
+- Wind-ups vary from quick to slow; a slam is sometimes held at the top before it falls.
+- He sometimes chains moves: sweep into slam, hook into sweep, yoke check into sweep.
+- Three cuts within 2.5 s and he answers with a quick yoke check.
+- The grate catch lasts 2.5 s (was 3.5): one heavy and a cut, not two heavies.
+- Below half his guard: "The bell's rhythm quickens." Faster wind-ups, shorter rests, more chains, and once,
+  the toll: slam, slam, sweep.
+- Same bot afterwards: 3 wins in 4 at a quick reaction time (65-78 s, often with little health left), and it
+  mostly loses at a slow one. `tools/review/playtest_bot.py` plays these rounds.
+
 ## 0.7.1 · Dec 6, 2026 (review branch)
 - Chapel props (layer 4, `production/environments/chapel/chapel_props.py`), baked into the same lightmap so they
   get the bounce light and grime and darken the floor where they stand:

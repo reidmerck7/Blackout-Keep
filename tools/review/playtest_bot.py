@@ -31,7 +31,7 @@ BOT = r"""
     if (m) {
       const react_ok = log.time - m.__seenAt > react;
       const strikeAt = m.wind; // the strike begins here
-      const stuck = m.type === 'slam' && m.recover > 3 && m.t > m.wind + m.active;
+      const stuck = m.stuck && m.t > m.wind + m.active;
       const recovering = m.t > m.wind + m.active + 0.05;
       if (react_ok && !dodgedThis && !recovering && m.t > strikeAt - 0.16 - rnd() * 0.08 && stamina >= 22) {
         // Roll away from the swing: back for the sweep and cast, to the side for the slam and hook.

@@ -45,6 +45,7 @@ function resolveHit() {
   guard = Math.max(0, guard - damage);
   bossHurt = 0.19;
   bossHits++;
+  ivenStruck();
   chime(exposed ? 175 : 310);
   event(exposed ? "opening hit" : "guard hit");
   if (guard <= 0) {

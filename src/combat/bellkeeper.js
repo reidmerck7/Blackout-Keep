@@ -5,29 +5,95 @@ const moves = {
   shoulder: { label: "Iron yoke", wind: 0.58, active: 0.32, recover: 0.71 },
   hook: { label: "Hook", wind: 0.7, active: 0.52, recover: 0.94 },
 };
-function chooseMove() {
+// How Iven picks his next move (0.8): by distance and where you stand, with randomness, never the
+// same move three times running. Wind-ups vary in length (and a slam is sometimes held at the top), he
+// sometimes chains one move straight into another, answers a flurry of cuts with a quick yoke check,
+// and below half his guard he quickens and adds the toll: slam, slam, sweep.
+const iven2 = { last: [], hits: [], quick: false, tolled: false };
+function ivenRand() {
+  return rand();
+}
+function pickWeighted(weights) {
+  const last = iven2.last;
+  for (const k in weights) {
+    if (last.length >= 2 && last[0] === k && last[1] === k) weights[k] = 0;
+    else if (last[0] === k) weights[k] *= 0.45;
+  }
+  let total = 0;
+  for (const k in weights) total += weights[k];
+  let r = ivenRand() * total;
+  for (const k in weights) if ((r -= weights[k]) <= 0) return k;
+  return Object.keys(weights)[0];
+}
+function chooseMove(forced, opts = {}) {
   let d = flatDist(keeper, player),
     behind = Math.cos(direction(keeper, player) - iven.rig.rotation.y) < -0.15;
-  let pattern = broken
-    ? ["hook", "sweep", "slam", "shoulder", "cast"]
-    : ["sweep", "slam", "cast", "sweep", "shoulder", "slam"];
-  let type =
-    d > 3.25
-      ? "cast"
-      : behind
-        ? "shoulder"
-        : pattern[moveIndex % pattern.length];
+  let type = forced;
+  if (!type) {
+    // The toll, once, as he crosses into his second phase.
+    if (iven2.quick && !iven2.tolled && d < 3.2) {
+      iven2.tolled = true;
+      return startCombo(["slam", "slam", "sweep"]);
+    }
+    const w = behind
+      ? { shoulder: 4, sweep: 2, hook: 1 }
+      : d > 3.25
+        ? { cast: 4, sweep: 0.6 }
+        : d > 1.8
+          ? { sweep: 3, slam: 3, hook: 2, cast: 1, shoulder: 0.5 }
+          : { shoulder: 3, hook: 2, sweep: 2, slam: 1 };
+    type = pickWeighted(w);
+  }
   moveIndex++;
+  iven2.last.unshift(type);
+  iven2.last.length = Math.min(iven2.last.length, 3);
+  const base = moves[type];
+  // Wind-up: anywhere from quick to slow; quicker in the second phase; a slam may be held at the top.
+  let scale = opts.scale || (iven2.quick ? 0.7 + 0.25 * ivenRand() : 0.8 + 0.45 * ivenRand());
+  const hold = type === "slam" && !opts.scale && ivenRand() < (iven2.quick ? 0.35 : 0.25) ? 0.35 + 0.3 * ivenRand() : 0;
   move = {
-    ...moves[type],
+    ...base,
+    wind: base.wind * scale + hold,
+    baseWind: base.wind,
+    windScale: scale,
+    hold,
     type,
     t: 0,
     aim: direction(keeper, player),
     target: player.clone(),
     hits: new Set(),
     grate: false,
+    stuck: false,
   };
+  // Sometimes the momentum carries straight into a second move.
+  const chainChance = iven2.quick ? 0.55 : 0.3;
+  if (!opts.noChain && !move.queue && ivenRand() < chainChance) {
+    const follow = { sweep: "slam", hook: "sweep", shoulder: "sweep", slam: null, cast: null }[type];
+    if (follow) move.queue = [follow];
+  }
   event(type);
+}
+function startCombo(list) {
+  chooseMove(list[0], { noChain: true, scale: 0.85 });
+  move.queue = list.slice(1);
+}
+// Called when the officer lands a cut: three within 2.5 s and Iven answers with the yoke.
+function ivenStruck() {
+  const now = elapsed;
+  iven2.hits = iven2.hits.filter((t) => now - t < 2.5);
+  iven2.hits.push(now);
+  if (guard < 125 / 2 && !iven2.quick) {
+    iven2.quick = true;
+    announce("The bell's rhythm quickens.", 2.6);
+    chime(98);
+    event("phase two");
+  }
+  const busy = move && !(move.t > move.wind + move.active + 0.15) ;
+  if (iven2.hits.length >= 3 && !busy && !(move && move.stuck)) {
+    iven2.hits.length = 0;
+    move = null;
+    chooseMove("shoulder", { noChain: true, scale: 0.55 });
+  }
 }
 function bellSpot(m) {
   // On the rigged model the clapper is posed each frame; its flight is the striking point.
@@ -144,14 +210,24 @@ function keeperAI(dt) {
       ) {
         broken = true;
         grateBreaks++;
-        m.recover = 3.5;
+        m.recover = 2.5; // long enough for one heavy and a cut (was 3.5 s)
+        m.stuck = true;
+        m.queue = null;
         announce("The bell is caught in the grate. His guard is open.", 3);
         event("grate");
       }
     }
   }
+  // A chained move begins out of this one's follow-through instead of its full recovery.
+  if (m.queue && m.queue.length && !m.stuck && m.t >= m.wind + m.active + 0.35) {
+    const next = m.queue;
+    move = null;
+    chooseMove(next[0], { noChain: true, scale: iven2.quick ? 0.75 : 0.85 });
+    move.queue = next.slice(1);
+    return;
+  }
   if (m.t >= m.wind + m.active + m.recover) {
     move = null;
-    cooldown = 0.38;
+    cooldown = iven2.quick ? 0.22 : 0.38;
   }
 }
