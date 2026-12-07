@@ -1,0 +1,269 @@
+/* Iven on his rigged model: walking (the officer's motion-capture clips, scaled to his size,
+   heavier and stooped), the ready stance with the clapper in both hands, the authored moves
+   (iven-moves.js), the coat springs, and the clapper and its chain. Seated and cutscene poses
+   still come from the shared pose code; this runs last each frame (from pose()). */
+const ivenAnim = {
+  phase: 0,
+  weights: { stand: 1, walk: 0 },
+  ground: {},
+  last: null,
+  key: "",
+  from: null,
+  age: 9,
+  blend: 0.25,
+  snapshot: null,
+  feet: null,
+};
+const IVEN_ANKLE = 0.13,
+  IVEN_SCALE = 0.98 / 0.88;
+
+function ivenModelReady(f) {
+  f.weapon.visible = false;
+  clapper.visible = true;
+}
+function ivenJoints(f) {
+  return Object.values(f.ctrl);
+}
+// Walking and standing from the officer's clips: same control joints, longer legs.
+function ivenLoco(f, dt) {
+  const A = ivenAnim,
+    p = f.rig.position;
+  if (!A.last) A.last = p.clone();
+  const step = Math.hypot(p.x - A.last.x, p.z - A.last.z);
+  A.last.copy(p);
+  const v = step > 1 ? 0 : step / Math.max(dt, 1e-4);
+  const want = v < 0.3 ? 0 : clamp((v - 0.3) / 0.6, 0, 1);
+  A.weights.walk = T.MathUtils.lerp(A.weights.walk, want, 1 - Math.exp(-dt * 6));
+  A.weights.stand = 1 - A.weights.walk;
+  const stride = officerClips.clips.walk.stride * IVEN_SCALE;
+  if (step < 1) A.phase += step / stride;
+  const joints = officerClips.controls.map((n) => f.ctrl[n]),
+    acc = joints.map(() => new T.Quaternion(0, 0, 0, 0)),
+    offset = new T.Vector3(),
+    qs = [],
+    off = new T.Vector3();
+  let ground = 0;
+  for (const k of ["stand", "walk"]) {
+    const w = A.weights[k];
+    if (w < 1e-3) continue;
+    sampleOfficerClip(officerClips.clips[k], k === "stand" ? 0 : A.phase, qs, off);
+    qs.forEach((q, i) => {
+      const a = acc[i],
+        s = a.x * q.x + a.y * q.y + a.z * q.z + a.w * q.w < 0 ? -w : w;
+      a.set(a.x + q.x * s, a.y + q.y * s, a.z + q.z * s, a.w + q.w * s);
+    });
+    offset.addScaledVector(off, w * IVEN_SCALE);
+    ground += w * officerClipGround(f, k, A.ground, IVEN_ANKLE, IVEN_SCALE);
+  }
+  joints.forEach((j, i) => j.quaternion.copy(acc[i].normalize()));
+  f.body.position.copy(offset);
+  f.body.position.y += ground + floorHeight(p.z) - p.y;
+  // An old man's carriage: stooped at the chest, chin up to see past the yoke, slow breath.
+  f.ctrl.chest.rotation.x += 0.16 + 0.012 * Math.sin(clock * 1.1);
+  f.ctrl.upperChest.rotation.x += 0.08;
+  f.ctrl.neck.rotation.x -= 0.12;
+  f.ctrl.head.rotation.x -= 0.1;
+}
+// Chest frame: the rig frame turned by the chest's yaw (authored grip and aim live here).
+function ivenChestToWorld(f, v, yaw, dropY, isDir) {
+  const r = new T.Vector3(...v).applyAxisAngle(new T.Vector3(0, 1, 0), yaw);
+  if (isDir) return r.applyQuaternion(f.rig.getWorldQuaternion(new T.Quaternion())).normalize();
+  r.y -= dropY;
+  return f.rig.localToWorld(r);
+}
+// Both hands on the clapper: the left near the eye, the right a forearm further down.
+function ivenHoldClapper(f, grip, aim) {
+  ivenAnim.hold = true;
+  const side = new T.Vector3(0, 1, 0).cross(aim).normalize();
+  placeClapper(grip, aim, side.lengthSq() > 0.1 ? side : null);
+  f.rig.updateMatrixWorld(true);
+  handTo(f, 1, clapperState.grip.clone(), new T.Vector3(0.8, -0.4, -0.5));
+  handTo(f, 0, clapperState.grip.clone().addScaledVector(aim, 0.3), new T.Vector3(-0.8, -0.4, -0.5));
+  f.rig.updateMatrixWorld(true);
+}
+function ivenReadyPose(f) {
+  const yaw = 0,
+    grip = ivenChestToWorld(f, IVEN_READY.grip, yaw, 0),
+    aim = ivenChestToWorld(f, IVEN_READY.aim, yaw, 0, true);
+  ivenHoldClapper(f, grip, aim);
+}
+// Move key time, stretched when the slam is stuck in the grate (hold at the impact, then recover).
+function ivenMoveTime(m, M) {
+  const total = m.wind + m.active + m.recover,
+    end = M.grip[M.grip.length - 1][0];
+  if (m.type === "slam" && m.recover > 3) {
+    const hold = M.impact + 0.25,
+      rest = end - hold;
+    return m.t < hold ? m.t : m.t > total - rest ? hold + (m.t - (total - rest)) : hold;
+  }
+  return Math.min(m.t, end);
+}
+function ivenMovePose(f, m, dt) {
+  const M = IVEN_MOVES[m.type],
+    t = ivenMoveTime(m, M),
+    p = f.rig.position;
+  if (!m.frame) {
+    f.rig.updateMatrixWorld(true);
+    m.frame = {
+      origin: p.clone(),
+      yaw: f.rig.rotation.y,
+      feetStart: ivenAnim.feet ? ivenAnim.feet.map((w) => w.clone()) : [f.ctrl.footL, f.ctrl.footR].map((b) => b.getWorldPosition(new T.Vector3())),
+    };
+  }
+  const a = m.frame;
+  a.yaw = f.rig.rotation.y;
+  const D = { feet: M.feet, duration: M.feet[M.feet.length - 1][0] };
+  for (const j of ivenJoints(f)) j.quaternion.identity();
+  const [hy, hp] = moveAt(M.hips, t),
+    [cy, cp, cr] = moveAt(M.chest, t),
+    drop = moveAt(M.drop, t)[0];
+  // Stuck in the grate: he heaves at it.
+  const stuck = m.type === "slam" && m.recover > 3 && m.t > M.impact + 0.25 && t <= M.impact + 0.25,
+    heave = stuck ? Math.max(0, Math.sin(m.t * 5.2)) : 0;
+  f.ctrl.hips.rotation.set(hp - 0.25 * heave, hy, 0, "YXZ");
+  const share = [0.3, 0.35, 0.35];
+  ["spine", "chest", "upperChest"].forEach((n, i) =>
+    f.ctrl[n].rotation.set((cp - hp - 0.3 * heave) * share[i], (cy - hy) * share[i], cr * share[i], "YXZ"),
+  );
+  f.ctrl.neck.rotation.set(-cp * 0.35, -cy * 0.4, 0, "YXZ");
+  f.ctrl.head.rotation.set(-cp * 0.3, -cy * 0.4, 0, "YXZ");
+  f.body.position.set(0, -drop + 0.06 * heave + floorHeight(p.z) - p.y, 0);
+  f.rig.updateMatrixWorld(true);
+  ["R", "L"].forEach((side, i) => {
+    const l = f.legs[i],
+      foot = moveFoot(a, D, side, Math.min(t, D.duration)),
+      w = moveToWorld(a, foot.x, foot.z);
+    w.y = floorHeight(w.z) + IVEN_ANKLE + foot.lift;
+    limb(l.thigh, l.shin, l.ankle.position, w, new T.Vector3(l.s * 0.15, 0.05, 1));
+    f.rig.updateMatrixWorld(true);
+    const flat = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), a.yaw + l.s * 0.22);
+    l.ankle.quaternion.copy(l.shin.getWorldQuaternion(new T.Quaternion()).invert().multiply(flat));
+  });
+  f.rig.updateMatrixWorld(true);
+  const grip = ivenChestToWorld(f, moveAt(M.grip, t), cy, drop),
+    aim = ivenChestToWorld(f, moveAt(M.aim, t), cy, 0, true);
+  if (M.release !== undefined && t >= M.release && t < M.catch) {
+    // The clapper is out on the chain: hands empty, reaching and then hauling.
+    handTo(f, 1, grip, new T.Vector3(0.8, -0.4, -0.5));
+    handTo(f, 0, grip.clone().add(new T.Vector3(0, -0.05, 0)).addScaledVector(aim, 0.12), new T.Vector3(-0.8, -0.4, -0.5));
+    ivenCastFlight(f, m, M, t);
+    ivenAnim.hold = false;
+  } else if (M.release !== undefined && t >= M.catch - 0.0 && t < M.catch + 0.25 && m.flightEnd) {
+    // Taking it back up off the floor.
+    const u = ease((t - M.catch) / 0.25);
+    const g = m.flightEnd.grip.clone().lerp(grip, u),
+      d = m.flightEnd.aim.clone().lerp(aim, u).normalize();
+    ivenHoldClapper(f, g, d);
+  } else if (m.type === "slam" && m.t >= M.impact) {
+    // From the impact on, the clapper lies where it struck until he lifts it; stuck, it stays.
+    if (!m.pin) m.pin = { grip: grip.clone(), aim: aim.clone() };
+    const lift = stuck || m.recover > 3 ? 0 : segment(t, M.impact + 0.45, M.impact + 0.9);
+    const g = m.pin.grip.clone().lerp(grip, lift),
+      d = m.pin.aim.clone().lerp(aim, lift).normalize();
+    if (m.recover > 3 && m.t > m.wind + m.active + m.recover - 1.2) {
+      const u = segment(m.t, m.wind + m.active + m.recover - 1.2, m.wind + m.active + m.recover - 0.5);
+      g.lerp(grip, u);
+      d.lerp(aim, u).normalize();
+    }
+    ivenHoldClapper(f, g, d);
+  } else ivenHoldClapper(f, grip, aim);
+}
+// Out on the chain: a throw toward where the officer stood, a landing, then dragged home.
+function ivenCastFlight(f, m, M, t) {
+  if (!m.flight) {
+    const hoop = f.hoop.getWorldPosition(new T.Vector3()),
+      start = clapperState.grip.clone(),
+      to = m.target.clone().sub(hoop);
+    to.y = 0;
+    const reach = Math.sqrt(Math.max(0.5, clapperReach() ** 2 - hoop.y ** 2)) - 0.2;
+    to.setLength(Math.min(reach, Math.max(1.6, to.length())));
+    const land = hoop.clone().add(to);
+    land.y = floorHeight(land.z) + 0.14;
+    const home = f.rig.localToWorld(new T.Vector3(0.1, 0, 1.25));
+    home.y = floorHeight(home.z) + 0.14;
+    m.flight = { start, land, home, dir: to.clone().normalize() };
+  }
+  const F = m.flight;
+  let pos, aim;
+  if (t < M.land) {
+    const u = (t - M.release) / (M.land - M.release);
+    pos = F.start.clone().lerp(F.land, u);
+    pos.y = T.MathUtils.lerp(F.start.y, F.land.y, u) + Math.sin(Math.PI * u) * 1.1;
+    // It tumbles end over end in the air.
+    const spin = u * Math.PI * 2.5;
+    aim = F.dir.clone().multiplyScalar(Math.cos(spin)).add(new T.Vector3(0, -Math.sin(spin), 0)).normalize();
+  } else {
+    const u = segment(t, M.land + 0.1, M.haulEnd);
+    pos = F.land.clone().lerp(F.home, u);
+    // Dragged by the eye: the flight trails away from him, lying on the floor.
+    aim = F.dir.clone().add(new T.Vector3(0, -0.15, 0)).normalize();
+  }
+  // The grip point is behind the eye; place the clapper so its flight sits at `pos`.
+  const grip = pos.clone().addScaledVector(aim, -CLAPPER.flight);
+  placeClapper(grip, aim, new T.Vector3(0, 1, 0).cross(aim).lengthSq() > 0.1 ? new T.Vector3(0, 1, 0).cross(aim).normalize() : null);
+  m.flightEnd = { grip: clapperState.grip.clone(), aim: aim.clone() };
+}
+// Away from the fight the clapper lies on the floor at his left, chain still on the yoke.
+function ivenRestClapper(f) {
+  f.rig.updateMatrixWorld(true);
+  const grip = f.rig.localToWorld(new T.Vector3(0.55, 0.06, 0.15)),
+    aim = new T.Vector3(0.25, 0, 1).applyQuaternion(f.rig.getWorldQuaternion(new T.Quaternion())).normalize();
+  placeClapper(grip, aim, new T.Vector3(0, 1, 0).cross(aim).normalize());
+}
+function ivenSettle(f, dt, key) {
+  const A = ivenAnim,
+    joints = ivenJoints(f);
+  if (key !== A.key) {
+    A.from = A.snapshot;
+    A.key = key;
+    A.age = 0;
+    A.blend = key === "film" || key === "seated" ? 0 : 0.25;
+  }
+  A.age += dt;
+  if (A.from && A.blend > 0 && A.age < A.blend) {
+    const w = ease(A.age / A.blend);
+    joints.forEach((j, i) => j.quaternion.slerpQuaternions(A.from.q[i], j.quaternion.clone(), w));
+    f.body.position.lerpVectors(A.from.body, f.body.position.clone(), w);
+  }
+  A.snapshot = { q: joints.map((j) => j.quaternion.clone()), body: f.body.position.clone() };
+}
+function ivenPose(dt) {
+  const f = iven;
+  if (!f.ivenModel) return;
+  const combat = mode !== "film" && (phase === "duel" || phase === "choice");
+  let key;
+  ivenAnim.hold = false;
+  if (combat && move && IVEN_MOVES[move.type]) {
+    ivenMovePose(f, move, dt);
+    key = "move-" + move.type;
+  } else if (combat && phase === "duel") {
+    ivenLoco(f, dt);
+    f.rig.updateMatrixWorld(true);
+    ivenReadyPose(f);
+    key = "ready";
+  } else {
+    if (!combat) ivenAnim.last = null;
+    key = mode === "film" ? "film" : "seated";
+    ivenRestClapper(f);
+  }
+  ivenSettle(f, dt, key);
+  // The blend moves the hands; put them back on the clapper where it is.
+  if (ivenAnim.hold && ivenAnim.age < ivenAnim.blend) {
+    f.rig.updateMatrixWorld(true);
+    const aim = new T.Vector3(0, -1, 0).applyQuaternion(clapper.quaternion);
+    handTo(f, 1, clapperState.grip.clone(), new T.Vector3(0.8, -0.4, -0.5));
+    handTo(f, 0, clapperState.grip.clone().addScaledVector(aim, 0.3), new T.Vector3(-0.8, -0.4, -0.5));
+  }
+  ivenCoat(f, dt);
+  f.rig.updateMatrixWorld(true);
+  updateClapperChain(f.hoop.getWorldPosition(new T.Vector3()), clapperState.eye.clone(), dt);
+  ivenAnim.feet = [f.ctrl.footL, f.ctrl.footR].map((b) => b.getWorldPosition(new T.Vector3()));
+}
+// Root motion for a move between two times (keeper travel along his facing).
+function ivenMoveTravel(m, t0, t1) {
+  const M = IVEN_MOVES[m.type];
+  if (!M) return 0;
+  const a = ivenMoveTime({ ...m, t: t0 }, M),
+    b = ivenMoveTime({ ...m, t: t1 }, M);
+  return moveAt(M.root, b)[0] - moveAt(M.root, a)[0];
+}

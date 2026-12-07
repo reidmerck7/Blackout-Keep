@@ -67,8 +67,8 @@ function officerWeights(v) {
   return w;
 }
 // Lowest ankle height each clip produces over a cycle, so the stance foot lands on the floor.
-function officerClipGround(f, name) {
-  if (officerAnim.ground[name] !== undefined) return officerAnim.ground[name];
+function officerClipGround(f, name, cache = officerAnim.ground, ankle = 0.1, scale = 1) {
+  if (cache[name] !== undefined) return cache[name];
   const clip = officerClips.clips[name],
     joints = officerJoints(f),
     qs = [],
@@ -81,7 +81,7 @@ function officerClipGround(f, name) {
   for (let s = 0; s < 1; s += 1 / 24) {
     sampleOfficerClip(clip, s, qs, off);
     joints.forEach((j, k) => j.quaternion.copy(qs[k]));
-    f.body.position.copy(off);
+    f.body.position.copy(off).multiplyScalar(scale);
     rig.updateMatrixWorld(true);
     lows.push(
       Math.min(
@@ -97,8 +97,8 @@ function officerClipGround(f, name) {
   lows.sort((a, b) => a - b);
   // A clip with a flight phase (running) keeps it: ground to the stance frames only.
   const stance = lows[Math.floor(lows.length * 0.15)];
-  // Ankles sit 0.10 m above the floor when standing.
-  return (officerAnim.ground[name] = 0.1 - stance);
+  // Ankles sit this far above the floor when standing (0.10 m for the officer).
+  return (cache[name] = ankle - stance);
 }
 function officerBase(dt) {
   const f = knight,

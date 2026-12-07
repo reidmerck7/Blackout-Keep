@@ -37,22 +37,24 @@ const OFFICER_JOINTS = [
   ["toeR", "toeR", "footR"],
 ];
 
-function equipOfficer(f, gltf) {
+// Build control joints for a rigged glTF character and hang its skin bones from them.
+// `joints` lists [control, bone, parent control]; returns the skinned mesh and the controls.
+function bindRiggedModel(f, gltf, joints, label) {
   const root = gltf.scene;
   root.updateMatrixWorld(true);
   let skin = null;
   root.traverse((o) => {
     if (o.isSkinnedMesh) skin = o;
   });
-  if (!skin) throw new Error("officer.glb has no skinned mesh");
+  if (!skin) throw new Error(label + " has no skinned mesh");
   const bones = {};
   for (const b of skin.skeleton.bones) bones[b.name.replace(/\./g, "")] = b;
 
   // Rest transforms as bound, in model space.
   const rest = {};
-  for (const [name, boneName] of OFFICER_JOINTS) {
+  for (const [name, boneName] of joints) {
     const b = bones[boneName];
-    if (!b) throw new Error("officer.glb is missing bone " + boneName);
+    if (!b) throw new Error(label + " is missing bone " + boneName);
     const p = new T.Vector3(),
       q = new T.Quaternion();
     b.matrixWorld.decompose(p, q, new T.Vector3());
@@ -75,9 +77,9 @@ function equipOfficer(f, gltf) {
 
   // Controls: identity rotation at rest, positioned at each joint.
   const ctrl = {};
-  for (const [name, , parent] of OFFICER_JOINTS) {
+  for (const [name, , parent] of joints) {
     const c = new T.Object3D();
-    c.name = "officer-" + name;
+    c.name = label + "-" + name;
     ctrl[name] = c;
     if (parent) {
       ctrl[parent].add(c);
@@ -88,24 +90,27 @@ function equipOfficer(f, gltf) {
     }
   }
   // Each skin bone hangs from its control with the rotation it has in the down pose.
-  for (const [name, boneName] of OFFICER_JOINTS) {
+  for (const [name, boneName] of joints) {
     const b = bones[boneName];
     ctrl[name].add(b);
     b.position.set(0, 0, 0);
     b.quaternion.copy(rest[name].q);
     b.scale.set(1, 1, 1);
   }
-
-  // Swap the visuals: hide the old procedural body, keep the sword, show the new mesh.
-  const oldBody = f.body;
+  // Hide the old procedural body and show the new mesh.
   f.rig.children.forEach((o) => {
     if (o !== ctrl.body) o.visible = false;
   });
-  oldBody.visible = false;
+  f.body.visible = false;
   skin.frustumCulled = false;
   skin.castShadow = skin.receiveShadow = true;
   skin.bindMode = "attached";
   f.rig.add(skin);
+  return { skin, ctrl };
+}
+
+function equipOfficer(f, gltf) {
+  const { skin, ctrl } = bindRiggedModel(f, gltf, OFFICER_JOINTS, "officer");
   // The baked colour already carries the concept art's highlights; keep the live sheen low.
   skin.material.color.setScalar(0.7);
   skin.material.metalness = 0.18;

@@ -118,11 +118,17 @@ function pose(dt) {
     f.rotation.z = 0.1 * Math.sin(clock * 8 + i) + 0.04 * Math.sin(clock * 19);
     f.children[0].scale.y = 0.75 + 0.066 * Math.sin(clock * 11 + i);
   }
+  if (iven.ivenModel) {
+    handBell.visible = false;
+    for (const l of chainLinks) l.visible = false;
+    ivenPose(dt);
+  } else {
   let anchor = iven.weapon.getWorldPosition(vec()),
     tip = move ? bellSpot(move) : anchor.clone().add(vec(0.12, -0.56, 0.08));
   tip.y = Math.max(0.055, tip.y);
   handBell.position.copy(tip);
   handBell.rotation.z = move ? 0.2 * Math.sin(move.t * 5) : -0.12;
   drawChain(anchor, tip.clone().add(vec(0, 0.34, 0)));
+  }
   motes.rotation.y = 0.012 * Math.sin(clock * 0.14);
 }

@@ -2,8 +2,8 @@
 
 Read this first in every session. Update it before you finish.
 
-**Current build:** 0.5.1 (review branch `review/attacks-051`, built on 0.5.0; waiting for Reid's playtest)
-**Main branch:** 0.4.0 (commit b390142), live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.6.0 (review branch `review/iven-060`; waiting for Reid's playtest)
+**Main branch:** 0.5.1 (commit 4e1bb85), live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -20,15 +20,14 @@ with the officer and Iven rebuilt on real skeletons.
 | Concept art: officer and Iven turnarounds | Astra | Done |
 | Officer model: textured, rigged, in game | Claude | Done in 0.3.0 |
 | Officer movement and weapons (mocap locomotion, sword, grips) | Claude | Done in 0.4.0, on main |
-| Officer attacks redesigned (Elden Ring pacing) | Claude | 0.5.0 approved on speed; 0.5.1 adds commitment and a higher wind-up |
-| Iven: model, clapper weapon, new moves | Claude | After the attacks (0.6) |
+| Officer attacks redesigned (Elden Ring pacing) | Claude | Done in 0.5.1, on main |
+| Iven: model, clapper weapon, new moves | Claude | Done in 0.6.0, waiting for Reid's playtest |
 | GitHub access for Claude | Reid | Done; Claude pushes review branches |
 
 ## Next
 
-1. Reid playtests 0.5.1: light combo (J / left click, up to three), heavy (plant torch with F, then K / right
-   click), dodge out of a swing, attacks while locked on to Iven.
-2. Iven (0.6): textured and rigged on the shared skeleton, coat spring bones, the clapper on its chain, new moves.
+1. Reid playtests 0.6.0: the fight with Iven (each move, the grate catch, the cast at range).
+2. Iven's cutscene poses on the new body (seated, rising, the ending); tune his AI and timings to the new moves.
 3. Getting hit interrupts an attack; turn-in-place and start/stop clips for the officer.
 4. Design bible doc 1: Dungeon and bosses.
 

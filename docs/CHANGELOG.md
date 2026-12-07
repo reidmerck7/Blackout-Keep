@@ -2,7 +2,25 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.5.1 · Dec 6, 2026 (review branch)
+## 0.6.0 · Dec 6, 2026 (review branch)
+- Iven is a new rigged model built from his concept art: the long patched coat, the yoke with its two iron
+  hoops, the lantern on its strap, the bandaged wrist. Same skeleton as the officer, plus four coat chains that
+  swing as springs and are pushed aside by his legs. He stands 2.05 m, stooped, chin up past the yoke.
+- New weapon: the great bell's clapper, a 1.4 m iron striker held two-handed, chained to the left hoop of his
+  yoke. The 3.6 m chain is simulated: it swings, drags on the floor and pays out when he throws the clapper.
+- His moves are rebuilt on the new body, authored like the officer's (hips lead, feet step, the body drops):
+  - Sweep: a wide pass from his right, and the momentum carries it back across.
+  - Cast: whirls it overhead, throws it out on the chain, hauls it home, stoops to take it up.
+  - Slam: overhead onto the floor in front of him. Into the grate it wedges, and he heaves at it (the opening).
+  - Yoke check: turns the yoke's end toward you and drives in with his weight.
+  - Hook: a low swing that catches the legs, then a hard pull back.
+- Hits come from where the clapper actually is. His lunges stop 1.3 m short of the officer (the yoke check
+  is meant to connect). Walking uses the officer's motion capture scaled to him, slower and stooped.
+- Model pipeline in `production/characters/iven/`; new check `tools/review/iven_sheet.py` and `duel_gif.py`.
+- Not yet: his cutscene poses (seated by the pipe, rising, the ending) still use the old shared pose code on the
+  new body; the cast's pick-up is quick; the AI and move timings are unchanged from before.
+
+## 0.5.1 · Dec 6, 2026
 - More commitment, same speed (from Reid's 0.5.0 playtest): hips and chest turn about 30% further, the pelvis
   drops deeper into each strike, and every step and lunge is 25% longer. Dodge-cancel points come later
   (light 0.56 to 0.80 s, heavy 1.14 s) and he stops turning toward the target earlier in the wind-up.

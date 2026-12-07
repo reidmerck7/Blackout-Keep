@@ -30,6 +30,8 @@ function chooseMove() {
   event(type);
 }
 function bellSpot(m) {
+  // On the rigged model the clapper is posed each frame; its flight is the striking point.
+  if (iven.ivenModel) return clapperState.tip.clone();
   const a = m.aim,
     origin = keeper.clone(),
     p = clamp((m.t - m.wind) / m.active, 0, 1),
@@ -88,7 +90,18 @@ function keeperAI(dt) {
     return;
   }
   let m = move;
+  const t0 = m.t;
   m.t += dt;
+  // The move's own steps carry him (lunges, the yoke check), but not through the officer.
+  if (iven.ivenModel) {
+    let travel = ivenMoveTravel(m, t0, m.t);
+    // Lunges stop 1.3 m short of the officer (yoke check: 0.95 m, it is meant to connect).
+    if (travel > 0) travel = Math.min(travel, Math.max(0, d - (m.type === "shoulder" ? 0.95 : 1.3)));
+    if (travel) {
+      const y = iven.rig.rotation.y;
+      blockMove(keeper, vec(Math.sin(y) * travel, 0, Math.cos(y) * travel), false);
+    }
+  }
   if (m.t < m.wind * 0.76) {
     m.aim = turn(m.aim, direction(keeper, player), dt * 4);
     m.target.copy(player);
