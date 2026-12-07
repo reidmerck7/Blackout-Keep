@@ -108,6 +108,7 @@ function officerBase(dt) {
   f.body.quaternion.identity();
   f.body.position.set(0, 0, 0);
   f.weapon.rotation.set(-0.62, 0, 0);
+  if (f.swordMount) f.swordMount.position.y = SWORD_GRIP.y;
   officerGrip(f);
   officerShieldMount(f);
   const p = f.rig.position;

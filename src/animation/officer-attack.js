@@ -32,7 +32,10 @@ function beginOfficerMove(f, a) {
 // Foot position in the move frame at time t, plus how high it is lifted.
 function moveFoot(a, M, side, t) {
   const col = side === "L" ? 1 : 3,
-    keys = M.feet.map((k) => [k[0], k[col], k[col + 1]]);
+    k0 = M.feet[0][col + 1],
+    st = a.step === undefined ? 1 : a.step,
+    // Short of room (a.step < 1, see swing()) the stance and step-in shrink together about the first stance.
+    keys = M.feet.map((k) => [k[0], k[col], k0 + (k[col + 1] - k0) * st]);
   let [x, z] = keysAt(clamp(t / M.duration, 0, 1), keys.map((k) => [k[0] / M.duration, k[1], k[2]]));
   // Step from wherever the foot really was onto the move's first stance.
   // The move frame can still turn early on (steering), so the start is kept in the world.
@@ -48,8 +51,10 @@ function moveFoot(a, M, side, t) {
   for (let k = 1; k < keys.length; k++) {
     const [ta, xa, za] = keys[k - 1],
       [tb, xb, zb] = keys[k];
-    if (t > ta && t < tb && Math.hypot(xb - xa, zb - za) > 0.05)
-      lift = Math.max(lift, 0.075 * Math.sin((Math.PI * (t - ta)) / (tb - ta)));
+    // A long lunge step clears the floor higher (and sooner) than a shuffle.
+    const len = Math.hypot(xb - xa, zb - za);
+    if (t > ta && t < tb && len > 0.05)
+      lift = Math.max(lift, Math.min(0.16, 0.05 + 0.08 * len) * Math.pow(Math.sin((Math.PI * (t - ta)) / (tb - ta)), 0.7));
   }
   return { x, z, lift };
 }
@@ -84,7 +89,7 @@ function shareForearmTwist(arm, state) {
   const ang = 2 * Math.acos(clamp(Math.abs(swing.w), 0, 1));
   if (ang > 1.22) h.copy(new T.Quaternion().slerp(swing, 1.22 / ang).multiply(tw));
 }
-const COMMIT = { hipLead: 0.05, chestLead: 0.022, turn: 1.25, load: 0.04, shift: 0.85, lean: 0.2, over: 0.18 };
+const COMMIT = { hipLead: 0.07, chestLead: 0.022, turn: 1.25, load: 0.04, shift: 0.85, lean: 0.2, over: 0.18 };
 // The body's share of a swing, at move time t. Returns extra yaw / pitch / roll for the chest
 // (the hips take part of it), extra pelvis drop, the pelvis's shift over the feet (rig frame), and
 // how much of the extra turn the sword arm is carried through (carry).
@@ -96,21 +101,30 @@ function officerCommit(f, a, M, t) {
     drive = segment(t, windEnd, h1) * (1 - segment(t, h1 + 0.12, M.duration)),
     weight = load + drive;
   // Feet in the move frame now: which is in front.
+  // Which foot is the front one is fixed per move (the one ahead at the hit): deciding it frame by frame
+  // swapped them the moment a lunging foot passed the other, and the pelvis jumped ~12 cm in one frame.
   const L = moveFoot(a, M, "L", t),
-    R = moveFoot(a, M, "R", t),
-    front = L.z >= R.z ? L : R,
-    back = L.z >= R.z ? R : L,
+    R = moveFoot(a, M, "R", t);
+  if (a.leadL === undefined) a.leadL = moveFoot(a, M, "L", M.hit[1]).z >= moveFoot(a, M, "R", M.hit[1]).z;
+  const front = a.leadL ? L : R,
+    back = a.leadL ? R : L,
     midX = (L.x + R.x) / 2,
     midZ = (L.z + R.z) / 2,
-    toward = weight >= 0 ? front : back,
-    k = Math.abs(weight) * COMMIT.shift * 0.5;
+    // The pelvis leans toward the back foot while loading and over the front foot in the drive, as a sum of the
+    // two (each smooth), not by picking a side from the sign of the weight: that switch put a kink in the
+    // pelvis's speed (~2 m/s) the frame the weight crossed over. The rock back is small (the lunges' wide
+    // stances made it ~10 cm and reversing it into the lunge read as a hitch).
+    kd = drive * COMMIT.shift * 0.5,
+    kl = -load * COMMIT.shift * 0.5 * 0.35;
   // Move frame -> rig frame (the rig can have steered a little since the move began).
   const dyaw = f.rig.rotation.y - a.yaw,
-    sx = (toward.x - midX) * k,
-    sz = (toward.z - midZ) * k,
+    sx = (front.x - midX) * kd + (back.x - midX) * kl,
+    sz = (front.z - midZ) * kd + (back.z - midZ) * kl,
     c = Math.cos(dyaw),
     s = Math.sin(dyaw);
-  const shift = { x: clamp(sx * c - sz * s, -0.1, 0.1), z: clamp(sx * s + sz * c, -0.1, 0.1) };
+  // Soft limit (a hard clamp at 10 cm stopped the pelvis dead in one frame during the lunge).
+  const soft = (v) => 0.12 * Math.tanh(v / 0.12);
+  const shift = { x: soft(sx * c - sz * s), z: soft(sx * s + sz * c) };
   // The swing's direction of turn (from the authored chest yaw across the hit).
   const dir = Math.sign(moveAt(M.chest, Math.min(h1, M.duration))[0] - moveAt(M.chest, Math.max(0, h0 - 0.08))[0]) || 1;
   // Follow-through: carried past the hit, then caught (one damped swing back).
@@ -144,6 +158,12 @@ function officerAttackPose(f, dt) {
     M = OFFICER_MOVES[a.move],
     t = Math.min(a.time, M.duration);
   if (!a.feetStart) beginOfficerMove(f, a);
+  // Two-handed: the sword hand slides up to the guard during the coil and back down in the recovery, so the
+  // free hand closes on the grip below it.
+  if (M.twoHanded && f.swordMount) {
+    const slide = segment(t, 0.04, 0.3) * (1 - segment(t, M.duration - 0.3, M.duration - 0.05));
+    f.swordMount.position.y = T.MathUtils.lerp(SWORD_GRIP.y, SWORD_GRIP.twoHanded, slide);
+  }
   const p = f.rig.position;
 
   // Hips and chest. The chest keys are measured from the rig, so the spine carries the
@@ -180,9 +200,24 @@ function officerAttackPose(f, dt) {
       foot = moveFoot(a, M, side, t),
       w = moveToWorld(a, foot.x, foot.z);
     w.y = floorHeight(w.z) + 0.1 + foot.lift;
+    // The back leg of a deep lunge runs out of length: the heel comes up (the ball of the foot stays
+    // planted) instead of the ankle being dragged toward the hips, which slid the foot.
+    const hip = l.thigh.getWorldPosition(new T.Vector3()),
+      legLen = 0.985 * (l.shin.position.length() + l.ankle.position.length()),
+      flatD = Math.hypot(w.x - hip.x, w.z - hip.z);
+    let heel = 0;
+    if (hip.distanceTo(w) > legLen && flatD < legLen) heel = Math.min(0.09, hip.y - Math.sqrt(legLen * legLen - flatD * flatD) - w.y);
+    heel = Math.max(0, heel);
+    w.y += heel;
     limb(l.thigh, l.shin, l.ankle.position, w, new T.Vector3(l.s * 0.15, 0.05, 1));
     f.rig.updateMatrixWorld(true);
-    const flat = new T.Quaternion().setFromAxisAngle(ATTACK_UP, a.yaw + l.s * 0.18);
+    // The back foot of the lunge turns out (toes ~35 degrees off the line, as in the Elden Ring stance) once the
+    // weight drives forward; the front foot points along the cut.
+    const isBack = a.leadL !== undefined && (side === "L") !== a.leadL,
+      out = isBack ? 0.42 * segment(t, M.hit[0] - 0.1, M.hit[0] + 0.05) * (1 - segment(t, M.duration - 0.25, M.duration)) : 0;
+    const flat = new T.Quaternion().setFromAxisAngle(ATTACK_UP, a.yaw + l.s * (0.18 + out));
+    // Toes down by the heel's rise (pivoting on the ball of the foot, ~0.15 m ahead of the ankle).
+    if (heel > 0) flat.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.asin(Math.min(1, heel / 0.15))));
     l.ankle.quaternion.copy(l.shin.getWorldQuaternion(new T.Quaternion()).invert().multiply(flat));
   });
 
@@ -277,7 +312,7 @@ function officerAttackPose(f, dt) {
   // The free arm: balance with the torch, or join the sword hand on the pommel.
   const free = f.arms[0];
   if (M.twoHanded) {
-    const pommel = f.weapon.localToWorld(new T.Vector3(0, 0.16, 0));
+    const pommel = f.weapon.localToWorld(new T.Vector3(0, 0.16 + (f.swordMount ? f.swordMount.position.y : 0), 0));
     handTo(f, 0, pommel, new T.Vector3(free.s * 0.7, -0.75, -0.25));
     f.rig.updateMatrixWorld(true);
     free.hand.quaternion.copy(free.lower.getWorldQuaternion(new T.Quaternion()).invert().multiply(handWorld));
@@ -291,6 +326,7 @@ function officerAttackPose(f, dt) {
 }
 // How far the move carries the officer between two times.
 function officerMoveTravel(a, t0, t1) {
-  const M = OFFICER_MOVES[a.move];
-  return moveAt(M.root, clamp(t1, 0, M.duration))[0] - moveAt(M.root, clamp(t0, 0, M.duration))[0];
+  const M = OFFICER_MOVES[a.move],
+    st = a.step === undefined ? 1 : a.step;
+  return st * (moveAt(M.root, clamp(t1, 0, M.duration))[0] - moveAt(M.root, clamp(t0, 0, M.duration))[0]);
 }

@@ -275,6 +275,7 @@ function springChains(f, chains, dt) {
 
 // The arming sword sits edge-down in the fist; `weapon.rotation.x` stays the pitch control
 // the action code already uses.
+const SWORD_GRIP = { y: -0.135, twoHanded: 0 };
 function equipOfficerSword(f, gltf) {
   const turn = new T.Group();
   turn.rotation.y = Math.PI / 2;
@@ -283,7 +284,14 @@ function equipOfficerSword(f, gltf) {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
   });
   f.weapon.add(turn);
-  f.weapon.position.set(0, -0.008, 0.004); // guard just below the fist; the free hand at (0, 0.16, 0) lands on the grip
+  f.weapon.position.set(0, -0.008, 0.004);
+  // Sword hand on the lower half of the grip, toward the pommel (Reid, Dec 7: with the hand under the guard too
+  // much grip and pommel stuck out toward his elbow). The grip runs from the guard top at -0.05 to 0.17 in the
+  // sword's frame (pommel 0.18-0.26); the sword slides along its own axis so the fist (which closes ~6 cm
+  // blade-side of the wrist bone) spans ~0.06-0.15, leaving only the pommel and a finger's width of grip.
+  // Two-handed moves slide it back (SWORD_GRIP.twoHanded) so the free hand fits below it (officer-attack.js).
+  f.swordMount = turn;
+  turn.position.y = SWORD_GRIP.y;
   if (typeof heldItems !== "undefined") heldItems.sword = null;
 }
 const officerAssets = {};
