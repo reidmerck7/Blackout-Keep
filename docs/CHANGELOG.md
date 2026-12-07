@@ -2,6 +2,15 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.13.3 · Dec 7, 2026 (review branch)
+Reid: idle stance more like Elden Ring's; backpedal should tilt back.
+- `officerIdleStance` (ref aRRBR4JKEBA 0:00), layered on the stand weight: feet out to 17 cm each side and staggered
+  (torch foot 13 cm forward, sword foot 10 cm back, toes out 0.22 rad), hips sunk 5 cm with soft knees, hips bladed
+  0.22 rad with the sword shoulder back (spine/chest turn 70% of it back), chest rounded 0.09, head down 0.06.
+  Each foot keeps its stance until the walk cycle lifts it, so starting off doesn't drag a planted foot.
+- Backpedal leans back: spine -0.42, chest -0.16, head +0.12 (was -0.2/-0.08).
+- New `tools/review/idle_sheet.py` (idle from four sides).
+
 ## 0.13.2 · Dec 7, 2026 (review branch; was strafe 0.12.3/0.13.1)
 Locked-on locomotion to Elden Ring's light-weapon set (ref youtube.com/watch?v=aRRBR4JKEBA: strafe run 7:34).
 Reid picked the hip-turned strafe run over the gallop, then flagged diagonals, forward/back and attacks out of motion.

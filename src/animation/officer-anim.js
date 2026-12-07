@@ -222,8 +222,10 @@ function officerBase(dt) {
   A.lastV = v;
   A.accel = T.MathUtils.lerp(A.accel || 0, clamp(accel, -12, 12), 1 - Math.exp(-dt * 10));
   f.ctrl.spine.rotation.x += clamp(A.accel * 0.012, -0.1, 0.1);
-  f.ctrl.spine.rotation.x -= 0.2 * A.back;
-  f.ctrl.chest.rotation.x -= 0.08 * A.back;
+  // Backpedal leans back (Reid: "he needs to tilt back a bit"): the run's forward lean out, then past upright.
+  f.ctrl.spine.rotation.x -= 0.42 * A.back;
+  f.ctrl.chest.rotation.x -= 0.16 * A.back;
+  f.ctrl.head.rotation.x += 0.12 * A.back;
   f.ctrl.chest.rotation.x += clamp(A.accel * 0.008, -0.07, 0.07);
   // (The legs already turn with the rig, so "hips lead" is the upper body lagging behind them;
   // rotating the hips themselves would drag the planted feet.)
@@ -242,6 +244,7 @@ function officerBase(dt) {
     f.ctrl.head.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -A.legYaw * 0.15));
   }
   officerLanes(f, A);
+  officerIdleStance(f, A, W.stand, dt);
   officerCarry(f);
   officerStairs(f, dt);
   officerTorchAct(f);
@@ -287,6 +290,50 @@ function officerTorchAct(f) {
   free.hand.quaternion.copy(free.lower.getWorldQuaternion(new T.Quaternion()).invert().multiply(handWas));
   f.rig.updateMatrixWorld(true);
   clearElbow(f, 0);
+}
+// Combat idle (Elden Ring's one-handed idle, ref aRRBR4JKEBA 0:00): feet wider than the shoulders and
+// staggered (off-hand foot forward, sword-side foot back, toes out), knees soft and the hips sunk, the
+// body bladed a little with the sword shoulder back, chest rounded forward and the head down a touch.
+// Layered on the stand clip by its weight, so walking and running are untouched.
+const IDLE = { width: 0.17, front: 0.13, back: -0.1, sink: 0.05, blade: 0.22, lean: 0.09, head: 0.06, toe: 0.22 };
+function officerIdleStance(f, A, w, dt) {
+  // Each foot keeps its stance placement while it carries weight and only lets go once the walk cycle
+  // lifts it, so starting off doesn't drag a planted foot in from the wide stance.
+  A.idleFeet = A.idleFeet || [0, 0];
+  if (w < 0.01 && A.idleFeet[0] < 0.01 && A.idleFeet[1] < 0.01) return;
+  const k = ease(clamp(w, 0, 1)),
+    up = new T.Vector3(0, 1, 0);
+  f.body.position.y -= IDLE.sink * k;
+  // Blade (+X is his left): hips turn the sword side back, the chest and head turn most of it back to the front.
+  f.ctrl.hips.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(up, -IDLE.blade * k));
+  f.ctrl.spine.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(up, IDLE.blade * 0.4 * k));
+  f.ctrl.chest.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(up, IDLE.blade * 0.3 * k));
+  f.ctrl.chest.rotation.x += IDLE.lean * k;
+  f.ctrl.head.rotation.x += IDLE.head * k;
+  f.rig.updateMatrixWorld(true);
+  const inv = f.rig.matrixWorld.clone().invert(),
+    yaw = f.rig.rotation.y;
+  f.legs.forEach((l, i) => {
+    const now = l.ankle.getWorldPosition(new T.Vector3()),
+      lifted = now.y - (floorHeight(now.z) + 0.1) > 0.03;
+    if (k >= A.idleFeet[i]) A.idleFeet[i] = T.MathUtils.lerp(A.idleFeet[i], k, 1 - Math.exp(-dt * 10));
+    else if (lifted) A.idleFeet[i] = T.MathUtils.lerp(A.idleFeet[i], k, 1 - Math.exp(-dt * 20));
+    const kf = A.idleFeet[i];
+    if (kf < 0.005) return;
+    const local = now.clone().applyMatrix4(inv),
+      left = l.s > 0,
+      want = local.clone();
+    want.x = l.s * Math.max(Math.abs(local.x), IDLE.width);
+    want.z = (left ? IDLE.front : IDLE.back) + local.z * 0.3;
+    const target = local.lerp(want, kf).applyMatrix4(f.rig.matrixWorld);
+    target.y = now.y;
+    limb(l.thigh, l.shin, l.ankle.position, target, new T.Vector3(l.s * 0.12, 0.05, 1));
+    f.rig.updateMatrixWorld(true);
+    const flat = new T.Quaternion().setFromAxisAngle(up, yaw + l.s * IDLE.toe),
+      clipQ = l.ankle.getWorldQuaternion(new T.Quaternion());
+    l.ankle.quaternion.copy(l.shin.getWorldQuaternion(new T.Quaternion()).invert().multiply(clipQ.slerp(flat, kf)));
+    f.rig.updateMatrixWorld(true);
+  });
 }
 // Strafe run: past the hip limit the travel runs across the legs, so keep each ankle at least LANE out
 // to its own side of the hips (measured along the hips' own right axis, which never flips the way the
