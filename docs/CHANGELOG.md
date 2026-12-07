@@ -17,6 +17,9 @@ The shield (Reid: Elden Ring hand slots, torch or shield in the left hand; a rea
 - Dodge gets the same buffer (Reid): pressed anywhere in a swing it is kept (it used to expire after
   0.3 s, so an early press was dropped) and rolls at the recovery cancel point. The latest press wins: a
   dodge drops a queued attack, and an attack pressed after it drops the dodge.
+- And mid-roll (Reid): an attack (light or heavy), a block or another dodge pressed during a roll is kept and
+  plays the moment the roll ends. One rule across swings and rolls: the latest press wins (bufferPress in
+  sword.js).
 - The brace (src/animation/officer-shield.js, layered over the mocap per docs/design/animation-method.md):
   raised in 0.18 s, lowered in 0.25 s; hips 9 cm lower, pelvis turned so the left shoulder leads, torso
   pitched into the shield, chin tucked with the eyes just over the rim (rim 1.44 m, head 1.48 m), staggered

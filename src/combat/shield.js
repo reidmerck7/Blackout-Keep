@@ -72,7 +72,10 @@ function updateGuard(dt) {
     shieldPush.sub(d);
   }
   const down = guardInput() && shieldOut;
-  if (down && !guardWasDown && (attack || roll)) guardQueued = true;
+  if (down && !guardWasDown && (attack || roll)) {
+    bufferPress("guard");
+    guardQueued = true;
+  }
   guardWasDown = down;
   if (attack && guardQueued && attack.time >= attackMove().dodgeAt) {
     attack = null;

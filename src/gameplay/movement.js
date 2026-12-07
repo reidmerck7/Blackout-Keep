@@ -11,6 +11,10 @@ function movement() {
 // Stamina per dodge (Reid, Dec 7: half of the old 22).
 const DODGE_COST = 11;
 function dodge() {
+  if (mode === "play" && roll > 0) {
+    bufferPress("dodge");
+    return;
+  }
   if (mode !== "play" || roll || hurt > 0.25 || guardBroken > 0) return;
   if (stamina < DODGE_COST) {
     dodgeBuffer = 0;
@@ -20,8 +24,8 @@ function dodge() {
   if (attack && attack.time < attackMove().dodgeAt) {
     // Buffered for the rest of the swing (Reid, as with the block): it fires at the recovery cancel
     // point. The latest press wins: a dodge drops a queued attack, an attack press drops the dodge.
+    bufferPress("dodge");
     attack.dodgeQueued = true;
-    queuedAttack = false;
     dodgeBuffer = 0;
     return;
   }

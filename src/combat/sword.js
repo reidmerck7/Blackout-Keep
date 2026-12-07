@@ -1,14 +1,31 @@
 // Light presses chain through the combo (cut1 -> cut2 -> cut3 -> cut1); a press during a
 // move is kept and plays at that move's chain point. A heavy needs the torch planted.
+// Input buffer (Reid, Elden Ring style): attack, block and dodge pressed during a swing or a roll are kept
+// and play at its recovery point; the latest press wins. During a swing, attacks use queuedAttack
+// (chainAt), dodges attack.dodgeQueued (dodgeAt) and blocks guardQueued (dodgeAt, shield.js). During a roll,
+// rollQueued holds "light", "heavy" or "dodge" and plays when the roll ends (simulation.js).
+let rollQueued = null;
+function bufferPress(kind) {
+  if (kind !== "guard") guardQueued = false;
+  if (roll > 0) rollQueued = kind === "guard" ? null : kind;
+  if (attack) {
+    if (kind !== "dodge") attack.dodgeQueued = false;
+    if (kind === "guard" || kind === "dodge") queuedAttack = false;
+  }
+}
 function swing(heavy, chained = false) {
+  if (roll > 0 && mode === "play" && !chained) {
+    bufferPress(heavy ? "heavy" : "light");
+    return;
+  }
   // Pressed while planting or lifting the torch: play it when the hand is free.
   if (torchAct && mode === "play" && !roll) {
     torchAct.queued = heavy ? "heavy" : "light";
     return;
   }
   if (attack && !roll && mode === "play") {
+    bufferPress(heavy ? "heavy" : "light");
     queuedAttack = heavy ? "heavy" : "light";
-    attack.dodgeQueued = false;
     return;
   }
   if (

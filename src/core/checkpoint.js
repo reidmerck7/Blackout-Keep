@@ -11,6 +11,7 @@ function reset(near = false) {
   shieldAct = null;
   guarding = shieldJolt = guardBroken = guardTap = 0;
   guardQueued = guardWasDown = false;
+  rollQueued = null;
   hurt = bossHurt = combo = moveIndex = 0;
   if (typeof iven2 !== "undefined") Object.assign(iven2, { last: [], hits: [], quick: false, tolled: false });
   queuedAttack = false;
