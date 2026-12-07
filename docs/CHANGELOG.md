@@ -2,6 +2,17 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.14.1 · Dec 7, 2026 (review branch; was 0.13.2 light)
+Reid: the moonlight is a bit much; no flaring of the light sources in the fight; the characters should be
+better lit and less shadowed, and the game overall is darker than he'd like and leans too much on placed lights.
+(`src/world/chapel-fight-light.js`, `src/render/renderer-materials.js`)
+- No duel flare-up: the sconces stay as they are, the two braziers are simply lit; the light is the same in
+  and out of the fight.
+- Moon x0.8, and only 30% of it casts shadows (was 60%), so its shadows are faint.
+- Brighter room: sky/bounce fill 0.3 -> 0.72, exposure 1.18 -> 1.3; the torch is 20% weaker so it no longer
+  blows out whatever it is next to.
+- The officer, Iven and the clapper get a soft fill from above (their own colour, never into black) and keep
+  a gentler rim (cool moon / warm fire) plus 1.3x probe glint, at all times.
 ## 0.14.0 · Dec 7, 2026 (review branch review/shield-0140, on strafe 0.13.4)
 The shield (Reid: Elden Ring hand slots, torch or shield in the left hand; a realistic full-body brace).
 - Hand slots: F plants / takes the torch as before. With the torch on the ground, X takes the shield off his

@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.14.0 on main (shield + strafe 0.13.4 merged Dec 7)
-**Main branch:** 0.14.0, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.14.1 on review/light-0141 (brighter room, softer moon, character fill, lighting perf); main is 0.14.0
+**Main branch:** 0.14.0 (de5b8fc), live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -45,7 +45,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 - Locked-on sideways movement is a hip-turned run (Elden Ring strafe run), legs never cross (Reid, Dec 7). Dodge costs 11 stamina (Reid, Dec 7). Officer attacks get reworked with the same method (docs/design/animation-method.md).
 
-- The torch is mainly an exploration mechanic; boss arenas light themselves from in-world sources (sconces, braziers, moon) when the fight starts, so the fighters read anywhere (Reid, Dec 7).
+- The torch is mainly an exploration mechanic; the fighters always read: a brighter room (more ambient fill), a soft moon, and a fill + rim on the characters themselves. No flare-up of light sources when a fight starts (Reid, Dec 7, 0.13.2).
 
 - Gameplay first: the lore is the world's texture, not a script. Bosses fit the world and serve the lore.
 - Engine stays Three.js in desktop Chrome; revisit at the end of Phase 1 if 60 fps fails on the M2.
