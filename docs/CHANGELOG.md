@@ -17,9 +17,10 @@ The shield (Reid: Elden Ring hand slots, torch or shield in the left hand; a rea
   stance with the shield foot forward and the back foot turned out (feet step out into it), sword drawn
   back by the hip with the point forward. A blocked hit drives the shield back, the knees give and the back
   foot slides, recovering over 0.35 s. Lowered, the shield is carried across the belly.
-- Shield model: a plain proxy heater shield (0.65 x 0.5 m) until Reid's Rodin shield (Astra brief in the
-  Claude project files, shield/astra-shield-brief.md). The forearm mount is solved by
-  tools/review/shield_check.py --solve.
+- Shield model: Reid's Rodin shield (Astra option B: round, iron rim and boss, slate-blue paint, three-wave
+  emblem; arm pad, grip and slung strap on the back), 0.62 m, 12k triangles, 1K PBR textures
+  (production/props/officer-shield/shield_build.py; source zip 27f55ce0-... in the Claude project files).
+  The forearm mount is solved by tools/review/shield_check.py --solve; rim at 1.48 m in the brace.
 - Checks: tools/review/shield_check.py (numbers + contact sheet: back, draw, carry, brace, hit, break, walk,
   attack, roll, stow). Jerk peaks through raise/walk/block/draw/stow stay within the strafe's own range.
 ## 0.13.4 · Dec 7, 2026 (review branch)
