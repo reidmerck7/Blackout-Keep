@@ -141,3 +141,5 @@ Meshy later for volume work, no annual plans yet.
   question. Don't re-read large files; read the part needed.
 - Long Blender bakes run in the background; check back with a short sleep instead of polling.
 - Update STATUS and this file at the end of every session.
+
+- **Animation method:** `docs/design/animation-method.md` — how the strafe was built (frame-stepped ER reference, layers over mocap, jitter numbers, `tools/review/strafe_dirs.py`). Use it for attacks and the shield.

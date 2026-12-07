@@ -2,6 +2,25 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.13.1 · Dec 7, 2026 (review branch; was 0.12.3)
+Locked-on locomotion to Elden Ring's light-weapon set (ref youtube.com/watch?v=aRRBR4JKEBA: strafe run 7:34).
+Reid picked the hip-turned strafe run over the gallop, then flagged diagonals, forward/back and attacks out of motion.
+- Sideways: the run cycle turned into the line of travel. Hips open up to 1.2 rad (~70°); spine/chest/head twist
+  back (0.5/0.3/0.15 of it) toward the target. The gallop and backstep stepper are removed.
+- `officerLanes`: past the hip limit each ankle stays 9 cm off the line of travel on its own hip's side, so legs
+  never cross. Diagonals (W+D etc.) no longer get the lane push: their hips turn the full angle, feet run straight.
+- Back (S, S+A, S+D): a backpedal, the jog cycle reversed (run is capped to jog), hips turned toward the opposite of
+  travel up to 1.0 rad, forward lean taken out (spine -0.2, chest -0.08).
+- Attacks are rooted: `swing()` zeroes leftover travel velocity. Before, a sprint (3.8 m/s) coasted ~0.7 m and a
+  W+D run (2.9 m/s) ~0.4 m into the swing, sliding the body off the planted feet.
+- Dodge stamina cost halved: 22 -> 11 (`DODGE_COST` in movement.js); stamina max still 100.
+- Measured speeds unchanged: sideways 2.95 m/s, diagonals 2.89, back 2.99 (diagonals are not faster).
+- Smoothing pass: travel direction smoothed (A.vel), forward run and backpedal blend over 1.85-2.2 rad instead of
+  switching, the cycle advances by travel along the legs (slows through a reversal), lanes measured on the hips' own
+  right axis (they flipped sides in reversals). Foot jerk in a D/A/W+D/S+D/S sweep: peak 1977 -> 244 m/s^2, mean 60 -> 36.
+- Method write-up for attacks/shield: docs/design/animation-method.md.
+- New `tools/review/strafe_dirs.py`: every WASD combo + attack cases in the duel with Iven frozen, numbers + sheets.
+
 ## 0.13.0 · Dec 7, 2026 (review branch)
 New sword for the officer (Astra concept → Rodin → Blender, `production/props/officer-sword/sword_build.py`):
 - Blackened steel and brass hilt with the three-wave emblem on the guard, drooping quillons, a wrapped grip

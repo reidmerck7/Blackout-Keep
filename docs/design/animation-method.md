@@ -1,0 +1,50 @@
+# Animation method (how the strafe was done; use it for attacks, shield and the rest)
+
+Worked out on the locked-on strafe (0.11.4 -> 0.13.1, Dec 7). Reid: "with how good strafe looks, the attacks can
+look just as good." This is the loop that got it there.
+
+## 1. Reference first, measured, not remembered
+- Source: "Video Game Animation References" on YouTube. It has clean, uncut captures of Elden Ring's movement
+  and attack sets with timecodes in each description. Officer = light weapons (straight sword, torch):
+  movement `aRRBR4JKEBA` (idle 0:00, walk 0:11, run 0:38, backstep 4:37, strafe walk 7:00, strafe run 7:34),
+  straight sword attacks `1WO0ynl4EpI`, unarmed `PVVQSZ6Lk44`. A medium/heavy set exists for the shield and Iven.
+- Match the reference to OUR numbers before picking a clip: the duel moves at 3.05 m/s, which is ER's strafe
+  RUN, not its strafe walk. The gallop looked wrong because it was walk footwork sped up to running pace.
+- Frame-step it. In the built-in browser on the YouTube page: move the `<video>` element full window, then a
+  small JS helper seeks `t0 + i*dt`, waits for `seeked`, and `drawImage`s a crop of each frame into a canvas grid
+  (MSE video is not tainted), giving a labelled contact sheet in one screenshot. 0.067-0.1 s steps over one cycle,
+  cropped tight on the character. Coarse 1-2 s sheets first to find the section.
+- Write down what the body does as numbers: stance width, hip yaw vs travel, chest/head vs target, lean,
+  weapon carriage, cycle time, flight phase or not. Reference only: never copy ER assets.
+
+## 2. Build on what moves well, as layers
+- Keep the mocap cycle (officer-clips.js) and layer procedural intent on top, each blended by its own weight,
+  rather than replacing it with a hand-built stepper. The strafe is: run cycle -> hips yawed into travel
+  (`A.legYaw`, max 1.2 rad) -> spine/chest/head counter-twist (0.5/0.3/0.15) -> `officerLanes` (thigh
+  abduction so feet never cross) -> foot lock. Backpedal = same cycle reversed, run capped to jog, lean removed.
+- Corrections that preserve the clip beat IK that replaces it: rotate the thigh a little (keeps knee bend
+  and foot roll) instead of re-solving the whole leg.
+- Every switch is a blend: no booleans driving poses. Forward vs backpedal blend over an angle band;
+  the cycle advances by travel along the legs (`delta . legDir`) so it slows through a reversal.
+- Measure sides in a frame that can't flip (the hips' own axes), not the line of travel.
+
+## 3. Check it with numbers and sheets, then with Reid
+- `tools/review/strafe_dirs.py OUT [cases]`: every WASD combo + attack-from-motion in the duel with Iven frozen;
+  prints real speed and hip yaw, writes game-camera + side contact sheets per case.
+- Jitter: record world positions of hips/chest/head/hands/feet per frame through a sweep of direction changes,
+  take the second difference relative to the root, list the top spikes with the state (legYaw, lane, back,
+  foot lock). Single-frame spikes = a discontinuity (flip, switch); fix those first. Strafe went from foot
+  peak 1977 to 244 m/s^2 this way.
+- Look for root problems, not just pose: attacks out of a run looked wrong because leftover velocity slid the
+  body off the planted feet (now `swing()` zeroes it).
+- Then the preview link; Reid's eye is the final check.
+
+## 4. Applying it to the attacks (proposal)
+1. Frame-step ER's straight sword R1 chain, R2 and running/rolling attacks (`1WO0ynl4EpI`): for each, wind-up /
+   commit / hit / recovery timings, where the weight is (front/back foot), how far the hips and chest turn and in
+   which order (hips lead the chest by ~2-3 frames), the step-in distance, and where the off hand and torch go.
+2. Compare against `OFFICER_MOVES` keys (officer-attack.js) move by move; tabulate mismatches for Reid.
+3. Rework as layers over a stance: foot plants and step-in from the reference distances, then a hip -> chest ->
+   shoulder -> arm wave keyed from the measured timings, blade path checked against the new sword's reach.
+4. Same checks: per-move contact sheets beside the reference sheet, jitter pass across chains and transitions
+   (attack <-> strafe, sprint -> attack, attack -> dodge), then preview.
