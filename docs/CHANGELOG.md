@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.15.0 · Dec 7, 2026 (review branch review/attacks-0150, on main 0.14.4)
+## 0.15.0 · Dec 7, 2026 (review branch review/attacks-0150-main0144, on main 0.14.4)
 Attack rework to Elden Ring's straight-sword set (ref youtube.com/watch?v=1WO0ynl4EpI, frame-stepped per
 docs/design/animation-method.md). Hit windows, chain and cancel points unchanged.
 - Every light is a lunge (Reid chose Elden Ring step-in): right foot ~1 m for cut1, a passing left-foot lunge for the
