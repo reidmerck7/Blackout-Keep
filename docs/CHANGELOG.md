@@ -26,6 +26,8 @@ The shield (Reid: Elden Ring hand slots, torch or shield in the left hand; a rea
   stance with the shield foot forward and the back foot turned out (feet step out into it), sword drawn
   back by the hip with the point forward. A blocked hit drives the shield back, the knees give and the back
   foot slides, recovering over 0.35 s. Lowered, the shield is carried across the belly.
+- On 0.13.3's idle stance: standing, the brace adds only what the idle hasn't (it already sinks 5 cm, blades
+  0.22 rad and leans), so the totals are unchanged; the feet start from the idle's wide stance.
 - Shield model: Reid's Rodin shield (Astra option B: round, iron rim and boss, slate-blue paint, three-wave
   emblem; arm pad, grip and slung strap on the back), 0.62 m, 12k triangles, 1K PBR textures
   (production/props/officer-shield/shield_build.py; source zip 27f55ce0-... in the Claude project files).

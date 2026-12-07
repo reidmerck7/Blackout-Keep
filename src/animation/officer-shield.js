@@ -11,7 +11,7 @@ const SHIELD_POSE = {
   spineYaw: 0.1, chestYaw: 0.08, headYaw: 0.26, // counter-twist back toward the target, head on it
   spinePitch: 0.17, chestPitch: 0.07, headPitch: -0.2, // into the shield; chin tucked, eyes level
   // Feet (rig frame, m): shield foot forward and out, back foot back, out and turned out.
-  front: [0.09, 0.16], back: [-0.09, -0.16], backTurn: -0.75, frontTurn: -0.12,
+  front: [0.03, 0.08], back: [-0.03, -0.08], backTurn: -0.75, frontTurn: -0.12,
   // Hand targets in the upper chest's frame (it carries the lean and twist).
   brace: [0.03, 0.1, 0.36], bracePole: [1, -0.8, 0.0],
   carry: [0.04, -0.21, 0.25], carryPole: [0.6, -1, -0.5],
@@ -51,7 +51,7 @@ function makeShield() {
 }
 // Where it sits: strapped on the left forearm (enarmes), or slung on his back.
 const SHIELD_MOUNT = {
-  arm: { p: [0.031, -0.134, 0.019], q: [0.5233, 0.2179, 0.4578, 0.6849] }, // solved by shield_check.py --solve
+  arm: { p: [0.029, -0.138, 0.018], q: [0.5351, 0.1957, 0.4063, 0.7144] }, // solved by shield_check.py --solve
   back: { p: [0.02, -0.06, -0.2], r: [0.12, Math.PI, 0.08] },
 };
 function officerShieldMount(f) {
@@ -150,10 +150,16 @@ function officerShield(f, A, dt) {
   f.rig.updateMatrixWorld(true);
   const feet = f.legs.map((l) => l.ankle.getWorldPosition(new T.Vector3()));
   // Lower body: drop, turn the pelvis, then twist back up the spine.
-  f.body.position.y -= P.drop * brace + 0.045 * jolt + 0.06 * broke;
-  blendQ(f.ctrl.hips, [0, P.hipYaw, 0], brace);
+  // Standing, the idle stance (officerIdleStance, 0.13.3) has already sunk, bladed and leaned him part of
+  // the way; the brace adds only the rest.
+  const idle = (1 - moving) * (typeof IDLE !== "undefined" ? 1 : 0),
+    drop = P.drop - (idle ? IDLE.sink * idle : 0),
+    hipYaw = P.hipYaw + (idle ? IDLE.blade * idle : 0),
+    chestPitch = Math.max(0, P.chestPitch - (idle ? IDLE.lean * idle : 0));
+  f.body.position.y -= drop * brace + 0.045 * jolt + 0.06 * broke;
+  blendQ(f.ctrl.hips, [0, hipYaw, 0], brace);
   blendQ(f.ctrl.spine, [P.spinePitch * brace - 0.07 * jolt - 0.2 * broke, P.spineYaw * brace, 0], 1);
-  blendQ(f.ctrl.chest, [P.chestPitch, P.chestYaw, 0], brace);
+  blendQ(f.ctrl.chest, [chestPitch, P.chestYaw, 0], brace);
   blendQ(f.ctrl.chest, [0, 0.35, 0], broke + 0.2 * reach);
   blendQ(f.ctrl.head, [P.headPitch, P.headYaw, 0], brace);
   blendQ(f.ctrl.head, [-0.08, 0, 0], jolt);
