@@ -19,33 +19,44 @@ const SHIELD_POSE = {
   reach: [0.13, 0.2, -0.17], reachPole: [1, 0.8, 0.1], // over the left shoulder, to the back
   flung: [0.5, 0.12, 0.05], flungPole: [0.6, -0.8, -0.4], // guard break
 };
-// The proxy shield (until Reid's Rodin model): a heater shield 0.65 m tall, 0.5 m wide, its origin on
-// the back face where the forearm lies, +z out of the face, +y up.
-function makeShieldProxy() {
-  const s = new T.Shape(), w = 0.25, top = 0.27, mid = -0.02, tip = -0.38;
-  s.moveTo(-w, top);
-  s.lineTo(w, top);
-  s.lineTo(w, mid);
-  s.quadraticCurveTo(w * 0.85, tip * 0.75, 0, tip);
-  s.quadraticCurveTo(-w * 0.85, tip * 0.75, -w, mid);
-  s.closePath();
-  const geo = new T.ExtrudeGeometry(s, { depth: 0.025, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.014, bevelSegments: 2, curveSegments: 10 });
-  geo.translate(0, 0, 0.03);
-  const face = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0x27333f, roughness: 0.78, metalness: 0.15 }));
-  face.castShadow = true;
+// The shield: Reid's Rodin model (production/props/officer-shield, 0.62 m round with a boss), origin on
+// the back where the forearm lies, +z out of the face, the forearm along x. A plain disc stands in until
+// it loads.
+function makeShield() {
   const g = new T.Group();
-  g.add(face);
   g.name = "officer-shield";
+  const disc = new T.Mesh(new T.CylinderGeometry(0.31, 0.31, 0.03, 32).rotateX(Math.PI / 2).translate(0, 0, 0.05),
+    new T.MeshStandardMaterial({ color: 0x27333f, roughness: 0.8, metalness: 0.15 }));
+  g.add(disc);
+  new GLTFLoader(loadManager).load(
+    (window.EMBED || {})["officer-shield.glb"] || window.assetPaths["officer-shield.glb"],
+    (gltf) => {
+      disc.visible = false;
+      gltf.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = o.receiveShadow = true;
+        const m = o.material;
+        m.color.setScalar(1);
+        m.metalness = m.roughness = 1;
+        m.envMapIntensity = 1.0;
+        for (const t of [m.map, m.normalMap, m.metalnessMap]) if (t) t.anisotropy = 8;
+        if (typeof glintWear === "function") glintWear(m);
+      });
+      g.add(gltf.scene);
+    },
+    undefined,
+    (e) => console.error("officer-shield.glb failed to load", e),
+  );
   return g;
 }
 // Where it sits: strapped on the left forearm (enarmes), or slung on his back.
 const SHIELD_MOUNT = {
-  arm: { p: [0.034, -0.161, 0.021], q: [0.5227, 0.2178, 0.4579, 0.6853] }, // solved by shield_check.py --solve
+  arm: { p: [0.031, -0.134, 0.019], q: [0.5233, 0.2179, 0.4578, 0.6849] }, // solved by shield_check.py --solve
   back: { p: [0.02, -0.06, -0.2], r: [0.12, Math.PI, 0.08] },
 };
 function officerShieldMount(f) {
   if (!f.shield) {
-    f.shield = makeShieldProxy();
+    f.shield = makeShield();
     f.shieldOn = null;
   }
   const on = shieldOut ? "arm" : "back";

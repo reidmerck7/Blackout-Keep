@@ -21,7 +21,7 @@ SETUP = """() => { window.requestAnimationFrame = () => 0; try { begin(); } catc
     const L = (o) => k.rig.worldToLocal(o.getWorldPosition(new T.Vector3())), r = (v) => [v.x, v.y, v.z].map(n => +n.toFixed(3));
     const sh = k.shield, sq = sh.getWorldQuaternion(new T.Quaternion()), rq = k.rig.getWorldQuaternion(new T.Quaternion()).invert();
     const n = new T.Vector3(0, 0, 1).applyQuaternion(sq).applyQuaternion(rq), up = new T.Vector3(0, 1, 0).applyQuaternion(sq).applyQuaternion(rq);
-    const c = L(sh), top = k.rig.worldToLocal(sh.localToWorld(new T.Vector3(0, 0.27, 0.05)));
+    const c = L(sh), top = k.rig.worldToLocal(sh.localToWorld(new T.Vector3(0, 0.31, 0.06)));
     const fl = L(k.ctrl.footL), fr = L(k.ctrl.footR);
     return { hips: +L(k.ctrl.hips).y.toFixed(3), head: r(L(k.ctrl.head)), shield: r(c), top: +top.y.toFixed(3), normal: r(n), up: r(up),
       footL: r(fl), footR: r(fr), stance: +Math.hypot(fl.x - fr.x, fl.z - fr.z).toFixed(3), handL: r(L(k.arms[0].hand)), handR: r(L(k.arms[1].hand)),
@@ -31,7 +31,7 @@ SETUP = """() => { window.requestAnimationFrame = () => 0; try { begin(); } catc
     const fa = k.arms[0].lower, hand = k.arms[0].hand, rigQ = k.rig.getWorldQuaternion(new T.Quaternion());
     const want = rigQ.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(-0.17, 0, 0)));
     const local = fa.getWorldQuaternion(new T.Quaternion()).invert().multiply(want);
-    const mid = fa.getWorldPosition(new T.Vector3()).lerp(hand.getWorldPosition(new T.Vector3()), 0.55).add(new T.Vector3(0, 0, 0.05).applyQuaternion(want));
+    const mid = fa.getWorldPosition(new T.Vector3()).lerp(hand.getWorldPosition(new T.Vector3()), 0.45).add(new T.Vector3(0, 0, 0.045).applyQuaternion(want));
     return { p: fa.worldToLocal(mid).toArray().map(n => +n.toFixed(3)), q: local.toArray().map(n => +n.toFixed(4)) }; };
 }"""
 async def main():
@@ -42,6 +42,7 @@ async def main():
         await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html"))
         await pg.wait_for_function("() => typeof knight !== 'undefined' && !!knight.officerModel", timeout=60000); await pg.wait_for_timeout(1500)
         await pg.evaluate(SETUP)
+        await pg.evaluate("__step(1/60)"); await pg.wait_for_function("() => knight.shield && knight.shield.children.length > 1", timeout=60000)
         st = lambda t: pg.evaluate(f"__step({t})")
         shots = []
         async def snap(label, cams=("front", "side")):
