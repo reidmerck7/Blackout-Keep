@@ -53,15 +53,80 @@ function moveFoot(a, M, side, t) {
   }
   return { x, z, lift };
 }
-// Split a hand rotation into twist about the forearm (given to the forearm) and the rest.
-function shareForearmTwist(arm) {
-  const q = arm.hand.quaternion,
-    twist = new T.Quaternion(0, q.y, 0, q.w);
-  if (twist.lengthSq() < 1e-8) return;
-  twist.normalize();
-  const part = new T.Quaternion().slerp(twist, 0.65);
-  arm.lower.quaternion.multiply(part);
-  arm.hand.quaternion.premultiply(part.clone().invert());
+// Split the hand's rotation into twist about the forearm and the rest (the bend), and share the
+// twist the way an arm does: most of it is the forearm turning (pronation, up to ~105 degrees either
+// way), the wrist itself only twists a little. The twist is kept continuous from frame to frame
+// (taken the short way it can flip sign near a half turn, which spun the hand round); whatever is
+// beyond the arm's range is left out, so the blade rolls a little less than authored.
+const ARM_TWIST = { wrist: 0.3, forearm: 1.85 };
+// The hand's twist about the forearm, continuous with state.twist (without changing it).
+function twistOf(arm, state) {
+  const q = arm.hand.quaternion;
+  let theta = 2 * Math.atan2(q.y, q.w);
+  if (state && state.twist !== undefined) theta += 2 * Math.PI * Math.round((state.twist - theta) / (2 * Math.PI));
+  return theta;
+}
+function shareForearmTwist(arm, state) {
+  const theta = twistOf(arm, state);
+  const wrist = clamp(theta * 0.18, -ARM_TWIST.wrist, ARM_TWIST.wrist),
+    fore = clamp(theta - wrist, -ARM_TWIST.forearm, ARM_TWIST.forearm),
+    lost = theta - wrist - fore;
+  if (state) state.twist = theta;
+  const Y = new T.Vector3(0, 1, 0);
+  arm.lower.quaternion.multiply(new T.Quaternion().setFromAxisAngle(Y, fore));
+  arm.hand.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(Y, -fore));
+  if (Math.abs(lost) > 1e-4) arm.hand.quaternion.multiply(new T.Quaternion().setFromAxisAngle(Y, -lost));
+  // The bend itself stops at about 70 degrees.
+  const h = arm.hand.quaternion,
+    tw = new T.Quaternion(0, h.y, 0, h.w).normalize(),
+    swing = h.clone().multiply(tw.clone().invert());
+  if (swing.w < 0) swing.set(-swing.x, -swing.y, -swing.z, -swing.w);
+  const ang = 2 * Math.acos(clamp(Math.abs(swing.w), 0, 1));
+  if (ang > 1.22) h.copy(new T.Quaternion().slerp(swing, 1.22 / ang).multiply(tw));
+}
+const COMMIT = { hipLead: 0.05, chestLead: 0.022, turn: 1.25, load: 0.04, shift: 0.85, lean: 0.2, over: 0.18 };
+// The body's share of a swing, at move time t. Returns extra yaw / pitch / roll for the chest
+// (the hips take part of it), extra pelvis drop, the pelvis's shift over the feet (rig frame), and
+// how much of the extra turn the sword arm is carried through (carry).
+function officerCommit(f, a, M, t) {
+  const [h0, h1] = M.hit,
+    windEnd = Math.max(0.05, h0 - 0.06),
+    // 0 at rest, toward -1 loading the back foot, +1 driving over the front foot.
+    load = -segment(t, 0, windEnd) * (1 - segment(t, windEnd, h0 + 0.02)),
+    drive = segment(t, windEnd, h1) * (1 - segment(t, h1 + 0.12, M.duration)),
+    weight = load + drive;
+  // Feet in the move frame now: which is in front.
+  const L = moveFoot(a, M, "L", t),
+    R = moveFoot(a, M, "R", t),
+    front = L.z >= R.z ? L : R,
+    back = L.z >= R.z ? R : L,
+    midX = (L.x + R.x) / 2,
+    midZ = (L.z + R.z) / 2,
+    toward = weight >= 0 ? front : back,
+    k = Math.abs(weight) * COMMIT.shift * 0.5;
+  // Move frame -> rig frame (the rig can have steered a little since the move began).
+  const dyaw = f.rig.rotation.y - a.yaw,
+    sx = (toward.x - midX) * k,
+    sz = (toward.z - midZ) * k,
+    c = Math.cos(dyaw),
+    s = Math.sin(dyaw);
+  const shift = { x: clamp(sx * c - sz * s, -0.1, 0.1), z: clamp(sx * s + sz * c, -0.1, 0.1) };
+  // The swing's direction of turn (from the authored chest yaw across the hit).
+  const dir = Math.sign(moveAt(M.chest, Math.min(h1, M.duration))[0] - moveAt(M.chest, Math.max(0, h0 - 0.08))[0]) || 1;
+  // Follow-through: carried past the hit, then caught (one damped swing back).
+  const u = (t - h1) / Math.max(0.2, (M.duration - h1) * 0.7),
+    over = u > 0 && u < 1 ? COMMIT.over * dir * Math.sin(Math.PI * u) * Math.exp(-1.5 * u) * 1.6 : 0;
+  // Wind-up: coil a little further away from the cut.
+  const coil = -dir * 0.08 * Math.sin(Math.PI * clamp(t / (h0 + 0.02), 0, 1)) * (1 - segment(t, h0 - 0.02, h0 + 0.04));
+  const lean = COMMIT.lean * Math.sin(Math.PI * clamp((t - windEnd) / (h1 + 0.25 - windEnd), 0, 1)) - 0.05 * Math.max(0, -weight);
+  return {
+    yaw: over + coil,
+    pitch: lean,
+    roll: -0.05 * weight * (front === L ? 1 : -1),
+    drop: COMMIT.load * Math.max(0, -weight) + 0.03 * Math.max(0, weight),
+    shift,
+    carry: (over + coil) * 0.7,
+  };
 }
 function officerAttackPose(f, dt) {
   const a = attack,
@@ -72,10 +137,21 @@ function officerAttackPose(f, dt) {
 
   // Hips and chest. The chest keys are measured from the rig, so the spine carries the
   // difference from the hips, shared over three joints.
-  const drop = moveAt(M.drop, t)[0],
+  // Whole-body commitment (layered on the authored keys, so timings and hit windows are unchanged):
+  // the hips lead the chest and the chest leads the arm; the weight loads onto the back foot in
+  // the wind-up and drives over the front foot through the hit; the body overshoots after the hit
+  // and has to be caught. See officerCommit().
+  const C = officerCommit(f, a, M, t);
+  const drop = moveAt(M.drop, t)[0] + C.drop,
     lift = stairPitch(p.z) - p.y - drop;
-  const [hy, hp, hr] = moveAt(M.hips, t),
-    [cy, cp, cr] = moveAt(M.chest, t);
+  const [hy0, hp0, hr0] = moveAt(M.hips, Math.min(t + COMMIT.hipLead, M.duration)),
+    [cy0, cp0, cr0] = moveAt(M.chest, Math.min(t + COMMIT.chestLead, M.duration));
+  const hy = hy0 * COMMIT.turn + C.yaw * 0.6,
+    hp = hp0 + C.pitch * 0.3,
+    hr = hr0,
+    cy = cy0 * COMMIT.turn + C.yaw,
+    cp = cp0 + C.pitch,
+    cr = cr0 + C.roll;
   f.ctrl.hips.rotation.set(hp, hy, hr, "YXZ");
   const share = [0.3, 0.35, 0.35];
   ["spine", "chest", "upperChest"].forEach((name, i) =>
@@ -84,7 +160,7 @@ function officerAttackPose(f, dt) {
   // Keep the head on the target: undo most of the chest's turn and lean.
   f.ctrl.neck.rotation.set(-cp * 0.25, -cy * 0.4, -cr * 0.3, "YXZ");
   f.ctrl.head.rotation.set(-cp * 0.3, -cy * 0.45, -cr * 0.3, "YXZ");
-  f.body.position.set(0, lift, 0);
+  f.body.position.set(C.shift.x, lift, C.shift.z);
 
   // Feet stand where the move puts them, flat, toes along the move's facing.
   f.rig.updateMatrixWorld(true);
@@ -102,7 +178,7 @@ function officerAttackPose(f, dt) {
   // Sword arm: reach the hand along its path. A hand above the shoulder lifts the shoulder
   // with it (the clavicle rises and comes forward), so a high chamber isn't cramped.
   const arm = f.arms[1],
-    hand = new T.Vector3(...moveAt(M.hand, t)),
+    hand = new T.Vector3(...moveAt(M.hand, t)).applyAxisAngle(ATTACK_UP, C.carry).add(new T.Vector3(C.shift.x, 0, C.shift.z)),
     shrug = 0.32 * clamp((hand.y - 1.2) / 0.45, 0, 1);
   if (f.clavicles) {
     f.clavicles[0].rotation.set(0, 0.35 * shrug, -shrug, "YXZ");
@@ -126,7 +202,7 @@ function officerAttackPose(f, dt) {
   // roll it about its own length so the edge faces along the cut (the cut's plane is set
   // before the swing starts and held through it, as a swordsman sets his edge on the wind-up).
   const rigQ = f.rig.getWorldQuaternion(new T.Quaternion());
-  const bladeAt = (u) => new T.Vector3(...moveAt(M.blade, clamp(u, 0, M.duration))).normalize();
+  const bladeAt = (u) => new T.Vector3(...moveAt(M.blade, clamp(u, 0, M.duration))).normalize().applyAxisAngle(ATTACK_UP, C.carry);
   const tipAt = (u) => new T.Vector3(...moveAt(M.hand, clamp(u, 0, M.duration))).addScaledVector(bladeAt(u), 0.85);
   const b = bladeAt(t).applyQuaternion(rigQ);
   const grip = new T.Quaternion().setFromEuler(f.weapon.rotation);
@@ -136,7 +212,11 @@ function officerAttackPose(f, dt) {
   a.wristBend = relaxedBlade.angleTo(b);
   const WRIST = 1.2;
   if (a.wristBend > WRIST) {
-    const axis = new T.Vector3().crossVectors(relaxedBlade, b).normalize();
+    // Near a half turn the bend's axis is ill-defined and can flip; keep last frame's then.
+    let axis = new T.Vector3().crossVectors(relaxedBlade, b);
+    if (a.bendAxis && (axis.length() < 0.35 || axis.dot(a.bendAxis) < 0) && a.wristBend > 2.4) axis = a.bendAxis.clone();
+    axis.normalize();
+    a.bendAxis = axis.clone();
     b.copy(relaxedBlade).applyAxisAngle(axis, WRIST);
   }
   const weaponWorld = new T.Quaternion().setFromUnitVectors(relaxedBlade, b).multiply(relaxed);
@@ -149,17 +229,37 @@ function officerAttackPose(f, dt) {
     const want = a.edge.clone().applyQuaternion(rigQ);
     want.addScaledVector(b, -want.dot(b));
     const have = new T.Vector3(0, 0, 1).applyQuaternion(weaponWorld);
-    if (want.lengthSq() > 1e-4) {
+    // When the blade points nearly along the cut, "edge first" no longer says which way to roll
+    // (and the answer swings wildly from frame to frame): let go of the edge until it's clear again.
+    const clarity = clamp((want.length() - 0.2) / 0.35, 0, 1);
+    if (want.lengthSq() > 1e-4 && clarity > 0) {
       want.normalize();
       let angle = Math.atan2(new T.Vector3().crossVectors(have, want).dot(b), have.dot(want));
-      // The blade is double-edged: lead with whichever edge needs the smaller roll.
-      if (Math.abs(angle) > Math.PI / 2) angle -= Math.sign(angle) * Math.PI;
-      weaponWorld.premultiply(new T.Quaternion().setFromAxisAngle(b, angle * edgeWeight));
+      // The blade is double-edged: lead with whichever edge keeps the sword turning smoothly from
+      // last frame (choosing the smaller roll afresh flipped the hand half a turn between cuts).
+      const flip = angle - Math.sign(angle || 1) * Math.PI,
+        last = officerAnim.lastWeapon;
+      const roll = (ang) => weaponWorld.clone().premultiply(new T.Quaternion().setFromAxisAngle(b, ang * edgeWeight * clarity));
+      // While the edge is barely set (each move eases it in from nothing) take the smaller roll;
+      // once it holds, stay on the same edge.
+      let best = Math.abs(angle) <= Math.abs(flip) ? angle : flip;
+      if (edgeWeight > 0.2) a.edgeHeld = true;
+      if (last && a.edgeHeld) {
+        const d = (ang) => 1 - Math.abs(roll(ang).dot(last));
+        best = d(angle) <= d(flip) ? angle : flip;
+      }
+      weaponWorld.copy(roll(best));
     }
   }
+  officerAnim.lastWeapon = weaponWorld.clone();
   const handWorld = weaponWorld.clone().multiply(grip.clone().invert());
-  arm.hand.quaternion.copy(arm.lower.getWorldQuaternion(new T.Quaternion()).invert().multiply(handWorld));
-  shareForearmTwist(arm);
+  // The arm's twist is tracked through each move (and starts afresh with the next).
+  if (officerAnim.armTwistFor !== a) officerAnim.armTwist = null;
+  officerAnim.armTwistFor = a;
+  const S = (officerAnim.armTwist = officerAnim.armTwist || {});
+  const handFrom = () => arm.hand.quaternion.copy(arm.lower.getWorldQuaternion(new T.Quaternion()).invert().multiply(handWorld));
+  handFrom();
+  shareForearmTwist(arm, S);
   f.rig.updateMatrixWorld(true);
 
   // The free arm: balance with the torch, or join the sword hand on the pommel.

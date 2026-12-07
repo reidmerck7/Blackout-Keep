@@ -131,9 +131,10 @@ function equipOfficer(f, gltf) {
   m.color.setScalar(1);
   m.metalness = 1;
   m.roughness = 1;
-  m.envMapIntensity = 0.55;
+  m.envMapIntensity = 1.0; // the environment is the chapel's own reflection probe (glint.js)
   if (m.normalMap) m.normalScale.set(1, 1);
   for (const t of [m.map, m.normalMap, m.metalnessMap]) if (t) t.anisotropy = 8;
+  if (typeof glintWear === "function") glintWear(m);
   ctrl.handR.add(f.weapon);
 
   // Re-point the figure at the new joints. Index 0 is the torch arm (left), index 1 the sword

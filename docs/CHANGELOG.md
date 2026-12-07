@@ -2,6 +2,27 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.11.0 · Dec 7, 2026 (review branch, in progress)
+From Reid's notes on 0.10.0 (foot slide, choppy sprint, the hand contorting in attacks, swings without the body):
+- Sprint: the run clip's loop seam snapped the right shin 54 degrees once per stride (also on 0.9.0). The
+  clip builder now searches for the cleanest loop and spreads what's left of the seam over the cycle
+  (`production/motion/officer/retarget.py`); run and jog re-cut. Worst joint jerk in a steady sprint 0.18 -> 0.05.
+- Foot slide: feet lock where they land for the whole stance while walking and running, and let go as the
+  clip lifts them (with a short lifted step if a turn forces it); swinging feet clear the floor when blending
+  out of standing. Peak planted-foot slide: starting to walk 4.2 (0.9.0) -> 0.3 m/s, walk turn 5.9 -> 0.3,
+  walking out of a combo 4.2 -> 0.4, sprint 1.4 -> 0.
+- Hand: the blade's leading edge was chosen afresh each frame, which flipped the hand half a turn between cuts
+  (178 degrees in one frame). The edge now stays continuous; the twist goes mostly to the forearm (up to
+  ~105 degrees), the wrist twists at most ~17 degrees and bends at most ~70; when the blade points along the
+  cut the edge is let go instead of spinning. Worst hand spin per frame 178 -> 34 degrees (the strike itself).
+- Whole-body swings: the hips lead the chest and the chest leads the arm; the weight loads onto the back
+  foot in the wind-up, then the pelvis drives over the front foot through the hit with a lean into it; the
+  body overshoots after the hit and is caught; the wind-up coils a little further. Timings and hit windows
+  are unchanged.
+- Glint: a reflection probe of the chapel (rendered once after loading) is now the environment, so the steel
+  reflects the window, candles and sconces; bloom on highlights only, on the finished frame (High and
+  Balanced quality); wear noise breaks up the roughness of the officer's metal so highlights travel.
+
 ## 0.10.0 · Dec 7, 2026 (review branch)
 The officer rebuilt from Reid's Rodin model (`production/characters/officer/rodin/`):
 - New body: decimated from 1M to 45k triangles with fresh UVs, and Rodin's colour, metal/roughness and

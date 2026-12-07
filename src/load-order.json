@@ -1,6 +1,7 @@
 [
   "vendor/three.min.js",
   "vendor/GLTFLoader.js",
+  "vendor/postprocessing.js",
   "assets/characters/rig-meshes.js",
   "src/render/renderer-materials.js",
   "src/render/mesh-tools.js",
@@ -13,6 +14,7 @@
   "src/characters/knight-skin.js",
   "src/characters/officer-model.js",
   "src/render/torch-chain-quality.js",
+  "src/render/glint.js",
   "src/characters/iven-costume-and-set.js",
   "src/characters/iven-model.js",
   "src/world/flood-marks-and-pipe.js",

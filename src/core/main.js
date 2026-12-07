@@ -21,6 +21,6 @@ function frame(now) {
   conduct();
   pose(dt);
   view(dt);
-  renderer.render(scene, camera);
+  renderFrame();
 }
 requestAnimationFrame(frame);

@@ -347,6 +347,11 @@ function officerSettle(dt) {
       });
     }
   }
+  if (key === "loco") {
+    officerFootLock(f, A, dt);
+    A.armTwist = null;
+    A.lastWeapon = null;
+  } else A.lock = null;
   A.inert.record(dt);
   // Skirt and capelet swing on springs.
   if (f.cloth) springChains(f, f.cloth, dt);
@@ -368,6 +373,64 @@ function officerSettle(dt) {
   A.snapshot = { q: officerJoints(f).map((j) => j.quaternion.clone()), body: f.body.position.clone() };
 }
 // Only settling back into locomotion holds feet; rolls and attacks place the feet themselves.
+// Foot lock while walking and running: a foot the clip puts down stays where it landed for the
+// whole stance (the clip's stride never matches the ground exactly, and turns drag it), and lets go
+// smoothly as the clip lifts it. The leg reaches it by IK; the knee keeps the clip's direction and
+// the foot keeps its own orientation.
+const FOOT_LOCK = { height: 0.03, speed: 1.4, reach: 0.16, release: 0.11, yaw: 0.9, clear: 0.04 };
+function officerFootLock(f, A, dt) {
+  if (!A.lock) A.lock = [null, null];
+  f.rig.updateMatrixWorld(true);
+  f.legs.forEach((l, i) => {
+    // legs[0] is the right leg; A.lock follows the leg index.
+    const now = l.ankle.getWorldPosition(new T.Vector3()),
+      floor = floorHeight(now.z) + 0.1,
+      prev = A.lockPrev && A.lockPrev[i] ? A.lockPrev[i] : now,
+      speed = Math.hypot(now.x - prev.x, now.z - prev.z) / Math.max(dt, 1e-4),
+      down = now.y - floor < FOOT_LOCK.height && speed < FOOT_LOCK.speed;
+    let L = A.lock[i];
+    // A transition plant already holds this foot.
+    const planting = A.plant && A.plant[i === 0 ? 1 : 0];
+    if (!L && down && !planting) L = A.lock[i] = { at: now.clone(), w: 0, yaw: f.rig.rotation.y, out: false };
+    const target = now.clone();
+    if (L) {
+      const twist = Math.abs(Math.atan2(Math.sin(f.rig.rotation.y - L.yaw), Math.cos(f.rig.rotation.y - L.yaw)));
+      if (!down || planting || twist > FOOT_LOCK.yaw || Math.hypot(now.x - L.at.x, now.z - L.at.z) > FOOT_LOCK.reach) {
+        // Let go while still on the floor (a turn, or the stance stretched too far): take a short step.
+        if (!L.out) L.step = down;
+        L.out = true;
+      }
+      L.w = L.out ? L.w - dt / FOOT_LOCK.release : Math.min(1, L.w + dt / 0.09);
+      if (L.w <= 0) A.lock[i] = null;
+      else {
+        const w = ease(clamp(L.w, 0, 1));
+        target.lerp(new T.Vector3(L.at.x, Math.max(now.y, L.at.y), L.at.z), w);
+        if (L.out && L.step) target.y += 0.05 * Math.sin(Math.PI * clamp(1 - L.w, 0, 1));
+      }
+    }
+    // A foot swinging forward clears the floor (blending out of standing, the clip's lift is diluted).
+    A.clear = A.clear || [0, 0];
+    const wantClear = !A.lock[i] || A.lock[i].out ? FOOT_LOCK.clear * clamp((speed - 1.0) / 1.5, 0, 1) : 0;
+    A.clear[i] += (wantClear - A.clear[i]) * (1 - Math.exp(-dt * 18));
+    target.y = Math.max(target.y, floor + A.clear[i]);
+    if (target.distanceToSquared(now) > 1e-8) {
+      const footQ = l.ankle.getWorldQuaternion(new T.Quaternion()),
+        knee = l.shin.getWorldPosition(new T.Vector3()),
+        hip = l.thigh.getWorldPosition(new T.Vector3()),
+        pole = knee
+          .sub(hip)
+          .applyQuaternion(l.thigh.parent.getWorldQuaternion(new T.Quaternion()).invert())
+          .normalize()
+          .add(new T.Vector3(l.s * 0.02, 0.01, 0.2)); // a nearly straight leg still bends forward
+      limb(l.thigh, l.shin, l.ankle.position, target, pole);
+      f.rig.updateMatrixWorld(true);
+      l.ankle.quaternion.copy(l.shin.getWorldQuaternion(new T.Quaternion()).invert().multiply(footQ));
+      f.rig.updateMatrixWorld(true);
+    }
+    A.lockPrev = A.lockPrev || [];
+    A.lockPrev[i] = now;
+  });
+}
 function kind_allows_plant(key) {
   return key === "loco";
 }

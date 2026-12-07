@@ -7,6 +7,7 @@ where C maps the clip's world into game axes (mean facing -> +z), S maps the sou
 pose into the same axes, and A turns our rest bone direction onto the source's rest direction.
 """
 import json, sys
+import os
 import numpy as np
 from bvh import BVH
 
@@ -83,7 +84,38 @@ def quat(m):
     return [(m[0, 2] + m[2, 0]) / s, (m[1, 2] + m[2, 1]) / s, 0.25 * s, (m[1, 0] - m[0, 1]) / s]
 
 
-def retarget(path, our_rest, leg_length, samples=40, search=None):
+def _local_quats(world, f):
+    out = {}
+    for ctrl, src, parent, _ in CONTROLS:
+        w = world[ctrl][f]
+        local = w if parent is None else world[parent][f].T @ w
+        u, _, vt = np.linalg.svd(local)
+        out[ctrl] = np.array(quat(u @ vt))
+    return out
+
+
+def _qdist(a, b):
+    return 2 * np.arccos(min(1.0, abs(float(np.dot(a, b)))))
+
+
+def _qmul(a, b):
+    ax, ay, az, aw = a; bx, by, bz, bw = b
+    return np.array([aw*bx + ax*bw + ay*bz - az*by, aw*by - ax*bz + ay*bw + az*bx,
+                     aw*bz + ax*by - ay*bx + az*bw, aw*bw - ax*bx - ay*by - az*bz])
+
+
+def _qslerp_identity(d, u):
+    """Rotation u of the way from identity to quaternion d (x, y, z, w)."""
+    d = d if d[3] >= 0 else -d
+    ang = 2 * np.arccos(min(1.0, d[3]))
+    if ang < 1e-6:
+        return np.array([0.0, 0.0, 0.0, 1.0])
+    axis = d[:3] / np.linalg.norm(d[:3])
+    h = ang * u / 2
+    return np.array([*(axis * np.sin(h)), np.cos(h)])
+
+
+def retarget(path, our_rest, leg_length, samples=40, search=None, loop=True):
     b = BVH(path)
     pos, rot = b.fk()
     idx = {n: i for i, n in enumerate(b.names)}
@@ -115,11 +147,31 @@ def retarget(path, our_rest, leg_length, samples=40, search=None):
     start, end = peaks[0], peaks[1]
     if search:
         start, end = search
-    cycle = np.arange(start, end)
-    travel = hips[end, 2] - hips[start, 2]
     # Joint world rotations in game axes, relative to the source rest.
     Sinv = S.T
     world = {ctrl: np.einsum("ij,fjk,kl,lm->fim", C, rot[:, idx[src]], Sinv, A[ctrl]) for ctrl, src, _, _ in CONTROLS}
+    # The peak-to-peak cycle can be a poor loop (09_01's first cycle is still accelerating: the right
+    # shin jumped 54 degrees at the seam). Search nearby starts and lengths for the pose that best
+    # returns to itself, so the clip loops cleanly.
+    seam = None
+    if loop and not search:
+        n0 = end - start
+        cache = {}
+        def lq(f):
+            if f not in cache: cache[f] = _local_quats(world, f)
+            return cache[f]
+        best = None
+        for s0 in range(max(1, start - n0 // 2), min(len(rot) - n0 - n0 // 5 - 2, start + n0)):
+            for e0 in range(s0 + int(n0 * 0.85), min(len(rot) - 1, s0 + int(n0 * 1.15)) + 1):
+                qa, qb = lq(s0), lq(e0)
+                # pose match plus velocity match (frame after start vs frame after end)
+                qa1, qb1 = lq(s0 + 1), lq(e0 + 1)
+                cost = sum(_qdist(qa[c], qb[c]) ** 2 + 0.5 * _qdist(qa1[c], qb1[c]) ** 2 for c in qa)
+                if best is None or cost < best[0]:
+                    best = (cost, s0, e0)
+        start, end = best[1], best[2]
+        seam = best[0]
+    travel = hips[end, 2] - hips[start, 2]
     out = []
     n = end - start
     for k in range(samples):
@@ -142,11 +194,19 @@ def retarget(path, our_rest, leg_length, samples=40, search=None):
         off = (h - lin) * scale
         row["bodyOffset"] = [off[0], h[1] * scale, off[2]]
         out.append(row)
+    # Spread what's left of the seam over the cycle, so the last sample leads into the first.
+    if loop and not search:
+        first, last = _local_quats(world, start), _local_quats(world, end)
+        for ctrl in first:
+            d = _qmul(first[ctrl], last[ctrl] * np.array([-1, -1, -1, 1]))  # first * last^-1
+            for k, row in enumerate(out):
+                q = _qmul(_qslerp_identity(d, k / samples), np.array(row[ctrl]))
+                row[ctrl] = list(q / np.linalg.norm(q))
     mean_y = np.mean([r["bodyOffset"][1] for r in out])
     for r in out:
         r["bodyOffset"][1] -= mean_y
     return {
-        "source": path, "samples": out, "stride": float(abs(travel) * scale),
+        "source": os.path.basename(path), "samples": out, "seam": seam, "cycle": [int(start), int(end)], "stride": float(abs(travel) * scale),
         "seconds": float(n * b.dt), "speed": float(abs(travel) * scale / (n * b.dt)),
     }
 
