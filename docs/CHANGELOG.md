@@ -2,6 +2,10 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.14.6 · Dec 7, 2026 (review branch)
+Reid: the backpedal still leaned a bit too much. Spine -0.20, chest -0.07, head +0.03 (review 0.14.5 tried
+-0.27/-0.10/+0.06; main had 0.13.3's -0.42/-0.16/+0.12). Nearly upright with a hint of lean back.
+
 ## 0.14.5 · Dec 7, 2026 (review branch review/shield-cape-0145)
 Reid: the cape popped through the shield slung on his back. The capelet's springs swung its tips back
 through the shield whenever he walked or ran. The slung shield is now a wall for the capelet
