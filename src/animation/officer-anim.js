@@ -223,10 +223,10 @@ function officerBase(dt) {
   A.lastV = v;
   A.accel = T.MathUtils.lerp(A.accel || 0, clamp(accel, -12, 12), 1 - Math.exp(-dt * 10));
   f.ctrl.spine.rotation.x += clamp(A.accel * 0.012, -0.1, 0.1);
-  // Backpedal leans back (Reid: "he needs to tilt back a bit"): the run's forward lean out, then past upright.
-  f.ctrl.spine.rotation.x -= 0.42 * A.back;
-  f.ctrl.chest.rotation.x -= 0.16 * A.back;
-  f.ctrl.head.rotation.x += 0.12 * A.back;
+  // Backpedal: the jog's forward lean out and a subtle lean back (Reid: 0.13.3's tilt was much too much).
+  f.ctrl.spine.rotation.x -= 0.27 * A.back;
+  f.ctrl.chest.rotation.x -= 0.1 * A.back;
+  f.ctrl.head.rotation.x += 0.06 * A.back;
   f.ctrl.chest.rotation.x += clamp(A.accel * 0.008, -0.07, 0.07);
   // (The legs already turn with the rig, so "hips lead" is the upper body lagging behind them;
   // rotating the hips themselves would drag the planted feet.)

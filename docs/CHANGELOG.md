@@ -2,6 +2,10 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.14.5 · Dec 7, 2026 (review branch)
+Reid: the backpedal's backward tilt was much too much. Lean back is now subtle: spine -0.27, chest -0.10, head +0.06
+(0.13.3 had -0.42/-0.16/+0.12; 0.12.3 had -0.2/-0.08/0, which only cancelled the jog's forward lean).
+
 ## 0.14.4 · Dec 7, 2026 (review branch; was 0.14.1/0.14.3)
 Reid: rolls should carry as far as they can and stop where interrupted, not cancel. Plus the first turn-step.
 - Roll travel: every frame goes through `blockMove` and keeps what it gets, sliding along Iven, benches and walls or
