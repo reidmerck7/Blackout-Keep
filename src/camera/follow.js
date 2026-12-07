@@ -43,12 +43,13 @@ function view(dt) {
     focus = vec(player.x, cameraRailY + 1.37, player.z),
     behind = vec(Math.sin(a), 0, Math.cos(a));
   let side = vec(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(
-    locked ? 0.18 : 0.46,
+    locked ? 0.62 : 0.5,
   );
   let desired = focus.clone().addScaledVector(behind, dist).add(side);
   desired.x = clamp(desired.x, -5.76, 5.76);
   desired.z = clamp(desired.z, -9.74, 18.8);
-  desired.y = Math.max(stairPitch(desired.z) + 0.75, focus.y + 0.6 + pitch);
+  // High enough to see over the officer's shoulders and helmet (raised 0.65 m in 0.6.1).
+  desired.y = Math.max(stairPitch(desired.z) + 1.3, focus.y + 1.25 + pitch);
   // Shorten the camera arm at columns so the view stays on the player.
   for (const [x, z, r] of obstacles) {
     const dx = desired.x - focus.x,
@@ -70,7 +71,7 @@ function view(dt) {
   camera.position.lerp(desired, cameraSnap ? 1 : 1 - Math.exp(-dt * 11));
   cameraSnap = false;
   let aim = focus.clone().addScaledVector(behind, -2.75).add(side);
-  aim.y -= pitch * 0.72 + 0.2;
+  aim.y -= pitch * 0.72 + 0.42;
   if (locked) {
     aim.lerp(keeper.clone().add(vec(0, 1.22, 0)), 0.7);
   }

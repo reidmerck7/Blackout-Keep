@@ -2,7 +2,7 @@
 
 Read this first in every session. Update it before you finish.
 
-**Current build:** 0.6.0 (review branch `review/iven-060`; waiting for Reid's playtest)
+**Current build:** 0.6.1 (review branch `review/camera-061`, on top of 0.6.0, which Reid liked)
 **Main branch:** 0.5.1 (commit 4e1bb85), live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -26,7 +26,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-1. Reid playtests 0.6.0: the fight with Iven (each move, the grate catch, the cast at range).
+1. Reid playtests 0.6.1 (camera height, stairs). Then environment detail: plan proposed Dec 6, waiting for approval.
 2. Iven's cutscene poses on the new body (seated, rising, the ending); tune his AI and timings to the new moves.
 3. Getting hit interrupts an attack; turn-in-place and start/stop clips for the officer.
 4. Design bible doc 1: Dungeon and bosses.

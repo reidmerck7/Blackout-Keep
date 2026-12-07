@@ -179,7 +179,7 @@ function officerBase(dt) {
     f.ctrl.spine.quaternion.premultiply(back);
   }
   officerCarry(f);
-  officerStairs(f);
+  officerStairs(f, dt);
 }
 // Hold the torch up and out, the sword low and ready; both arms keep some of the walk's swing.
 function officerCarry(f) {
@@ -196,16 +196,23 @@ function officerCarry(f) {
   sword.hand.quaternion.slerpQuaternions(e(-0.15, 0, 0), sword.hand.quaternion.clone(), 0.3);
 }
 // On the stairs, put each foot on its own tread and drop the pelvis for the lower one.
-function officerStairs(f) {
-  const p = f.rig.position;
-  if (Math.abs(stairPitch(p.z) - floorHeight(p.z)) < 1e-3 && p.z < 7.5) return;
+function officerStairs(f, dt) {
+  const p = f.rig.position,
+    A = officerAnim;
+  const onStairs = !(Math.abs(stairPitch(p.z) - floorHeight(p.z)) < 1e-3 && p.z < 7.5);
+  // On the stairs the pelvis sits a fixed amount lower so either foot can reach its tread. It
+  // used to follow the lower foot, which jumps a tread at a time; that read as camera shake.
+  A.stairDrop = T.MathUtils.lerp(A.stairDrop || 0, onStairs ? -0.085 : 0, 1 - Math.exp(-(dt || 1 / 60) * 5));
+  if (!onStairs) {
+    f.body.position.y += A.stairDrop;
+    return;
+  }
   f.rig.updateMatrixWorld(true);
   const feet = f.legs.map((l) => {
     const w = l.ankle.getWorldPosition(new T.Vector3());
     return { l, w, d: floorHeight(w.z + 0.05) - stairPitch(w.z) };
   });
-  const drop = Math.min(0, ...feet.map((x) => x.d));
-  f.body.position.y += drop;
+  f.body.position.y += A.stairDrop;
   f.rig.updateMatrixWorld(true);
   for (const { l, w, d } of feet) {
     const target = w.clone();

@@ -2,6 +2,12 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.6.1 · Dec 6, 2026 (review branch)
+- Camera sits 0.65 m higher and looks a little further down, so the officer no longer blocks the view; locked
+  on, it sits further to the side so Iven shows past his shoulder.
+- Stairs: the officer's pelvis used to drop a tread at a time to follow his lower foot, which read as the
+  camera shaking. It now sits a fixed, eased amount lower on the stairs (body jolts back to flat-floor levels).
+
 ## 0.6.0 · Dec 6, 2026 (review branch)
 - Iven is a new rigged model built from his concept art: the long patched coat, the yoke with its two iron
   hoops, the lantern on its strap, the bandaged wrist. Same skeleton as the officer, plus four coat chains that
