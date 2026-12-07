@@ -2,6 +2,32 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.15.0 · Dec 7, 2026 (review branch review/attacks-0150, on main 0.14.0)
+Attack rework to Elden Ring's straight-sword set (ref youtube.com/watch?v=1WO0ynl4EpI, frame-stepped per
+docs/design/animation-method.md). Hit windows, chain and cancel points unchanged.
+- Every light is a lunge (Reid chose Elden Ring step-in): right foot ~1 m for cut1, a passing left-foot lunge for the
+  rising cut2, a passing right-foot lunge for cut3 (the foot leads on the side the hips turn toward). Stance at the
+  hit ~0.95 m (was 0.67), hips drop ~0.25-0.3 m (0.19), torso ~38 deg (31), travel ~0.85 m per cut (0.35-0.6;
+  combo 2.46 m, was 1.43). The sword arm reaches further and holds the follow-through; the torch arm swings back
+  against the cut. The back foot drags up in the recovery and a chained cut starts from the low pose.
+- Bigger coil in the wind-up (chest turned further away, weight back) and the hips lead the chest by ~3 frames
+  (hipLead 0.05 -> 0.07).
+- Heavy: same two-handed overhead and timings, with the Elden Ring heavy's body: crouched coil, 1.1 m right-foot
+  lunge, drop 0.28 m, torso ~50 deg, slow rise.
+- New sprint attacks (attack pressed while sprinting, > 3.3 m/s): `sprint` (leaning forehand that keeps the run's
+  momentum, ~1.5 m, hit 0.22-0.34, chains into cut2) and `sprintHeavy` (torch planted; two-handed overhead on a
+  long lunge, ~1.8 m, hit 0.42-0.54). Same costs and damage as cut1 / heavy.
+- Deep lunges: the back heel lifts (up to 9 cm, toes down) when the leg runs out of length, instead of the foot
+  being dragged toward the hips.
+- Close to Iven the step-in shrinks with the room left (`attack.step`, 0.45-1: feet and travel together), so the
+  front foot doesn't lunge past a body that is stopped 1.35 m from him.
+- New `tools/review/attack_review.py`: attack cases in the open duel floor (combo, heavy, sprint, sprintHeavy,
+  run_attack, strafe_attack, close_combo) with travel, drop, pitch, stance, planted-foot and accel numbers and a
+  following side contact sheet.
+- Known: accel peaks rose with the faster lunges (~600 vs ~300 m/s^2 on head/torch hand); check_transitions'
+  planted-foot number rises where walls stop the travel at its start spot. Attacks with the shield out still use
+  the torch arm keys.
+
 ## 0.14.0 · Dec 7, 2026 (review branch review/shield-0140, on strafe 0.13.4)
 The shield (Reid: Elden Ring hand slots, torch or shield in the left hand; a realistic full-body brace).
 - Hand slots: F plants / takes the torch as before. With the torch on the ground, X takes the shield off his

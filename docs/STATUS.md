@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.14.0 on main (shield + strafe 0.13.4 merged Dec 7)
+**Current build:** 0.15.0 on review/attacks-0150 (attack rework: Elden Ring lunges, sprint attacks); main is 0.14.0 (shield + strafe 0.13.4 merged Dec 7)
 **Main branch:** 0.14.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -28,6 +28,8 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
+0. Attack rework 0.15.0 (review/attacks-0150): Reid's preview. Follow-ups: smooth accel peaks in the lunges, shield-out attack pose, tune sprint attacks after play.
+
 0. Starting sideways from standing still slides (~0.9 m): add a first turn-step so the hips don't rotate over planted feet. Then the attack rework (docs/design/animation-method.md).
 
 0. Shield (0.14.0, on top of strafe 0.13.2): merges together with strafe after Reid's preview. Attacks with the shield out still use the old free-arm pose.
@@ -43,7 +45,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Decisions
 
-- Locked-on sideways movement is a hip-turned run (Elden Ring strafe run), legs never cross (Reid, Dec 7). Dodge costs 11 stamina (Reid, Dec 7). Officer attacks get reworked with the same method (docs/design/animation-method.md).
+- Locked-on sideways movement is a hip-turned run (Elden Ring strafe run), legs never cross (Reid, Dec 7). Dodge costs 11 stamina (Reid, Dec 7). Officer attacks get reworked with the same method (docs/design/animation-method.md). Attacks use Elden Ring step-in (~0.85 m per light, Reid Dec 7).
 
 - The torch is mainly an exploration mechanic; boss arenas light themselves from in-world sources (sconces, braziers, moon) when the fight starts, so the fighters read anywhere (Reid, Dec 7).
 
