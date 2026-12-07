@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.14.0 on main (shield + strafe 0.13.4 merged Dec 7)
-**Main branch:** 0.14.0, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.14.2 on main (old models removed, merged Dec 7)
+**Main branch:** 0.14.2, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -28,8 +28,8 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-0. Review 0.14.2 (review/remove-old-models-0142): old knight/keeper models and other unused assets removed;
-   "Enter the keep" waits for the real models, so no stand-in ever shows.
+0. Merged 0.14.2: old knight/keeper models and unused assets removed; "Enter the keep" waits for the real
+   models. Open branches (light 0.14.1, attacks, deaths, cutscenes) rebase onto it; only docs/build-number conflicts.
 
 0. Starting sideways from standing still slides (~0.9 m): add a first turn-step so the hips don't rotate over planted feet. Then the attack rework (docs/design/animation-method.md).
 
