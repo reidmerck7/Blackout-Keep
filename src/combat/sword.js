@@ -1,4 +1,4 @@
-// Light presses chain through the combo (cut1 -> cut2 -> cut3 -> cut1); a press during a
+// Light presses chain through the combo (cut1 -> cut2 -> cut3 -> cut1; a sprint attack counts as cut1); a press during a
 // move is kept and plays at that move's chain point. A heavy needs the torch planted.
 // Input buffer (Reid, Elden Ring style): attack, block and dodge pressed during a swing or a roll are kept
 // and play at its recovery point; the latest press wins. During a swing, attacks use queuedAttack
@@ -43,8 +43,10 @@ function swing(heavy, chained = false) {
     announce("Plant your torch with F to free your sword hand.", 2.2);
     return;
   }
+  // Pressed out of a sprint (not chained): the sprint attack, which keeps the run's momentum in its own step.
+  const fromSprint = !chained && travelVelocity.length() > 3.3;
   combo = heavy ? 0 : chained ? (combo % 3) + 1 : 1;
-  const name = heavy ? "heavy" : "cut" + combo,
+  const name = heavy ? (fromSprint ? "sprintHeavy" : "heavy") : fromSprint ? "sprint" : "cut" + combo,
     M = OFFICER_MOVES[name];
   if (stamina < M.cost) return;
   stamina -= M.cost;
@@ -52,9 +54,17 @@ function swing(heavy, chained = false) {
   // Attacks are rooted: leftover run or sprint momentum would slide the body off the planted feet.
   travelVelocity.set(0, 0, 0);
   // He turns toward the target (or the pressed direction) during the wind-up; see update().
+  // Step-in scales to the room in front of Iven: the travel stops 1.35 m (scaled) from him, so close in
+  // the lunge is shorter (feet and travel together) instead of the feet lunging past a body that can't follow.
+  let step = 1;
+  if (phase === "duel") {
+    const room = flatDist(player, keeper) - (1.35 + 0.78 * (IVEN_SIZE - 1)),
+      full = M.root[M.root.length - 1][1];
+    step = clamp(room / Math.max(0.1, full), 0.45, 1);
+  }
   attack = {
     time: 0, duration: M.duration, heavy, hit: false, combo, move: name,
-    origin: player.clone(), yaw: knight.rig.rotation.y,
+    origin: player.clone(), yaw: knight.rig.rotation.y, step,
   };
   sound(170, heavy ? 0.24 : 0.14, "triangle", 0.1, 38);
 }
