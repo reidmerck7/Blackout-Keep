@@ -19,7 +19,7 @@ function update(dt) {
     travelVelocity.set(0, 0, 0);
     const progress = 1 - roll / ROLL_TIME;
     // Face the destination during the gather instead of snapping on the first frame.
-    knight.rig.rotation.y = turn(rollStartYaw, rollAimYaw, segment(progress, 0, 0.1));
+    knight.rig.rotation.y = turn(rollStartYaw, rollAimYaw, segment(progress, 0, 0.14));
     const distance = dt * rollTravelSpeed(progress);
     const before = player.clone();
     if (distance > 0 && rollDir.lengthSq() > 0) {

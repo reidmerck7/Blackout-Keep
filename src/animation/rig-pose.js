@@ -85,9 +85,19 @@ function pose(dt) {
   }
   performancePose(dt);
   const hand = knight.arms[0].hand.getWorldPosition(vec());
-  if (planted) torch.position.copy(plant).add(vec(0, 0.41, 0));
-  else torch.position.copy(hand).add(vec(0, 0.19, 0.015));
+  if (planted) {
+    torch.quaternion.identity();
+    torch.position.copy(plant).add(vec(0, 0.41, 0));
+  } else placeCarriedTorch(knight.arms[0].hand);
   fireLight.position.copy(torch.position).add(vec(0, 0.38, 0));
+  if (roll > 0 && !planted) {
+    // While the torch is down by the floor, keep its light above and outside the body,
+    // so the armour isn't blown out at the moment the hands touch down.
+    const chest = knight.body.localToWorld(vec(0, 1.2, 0));
+    const out = fireLight.position.clone().sub(chest).setY(0);
+    if (out.lengthSq() > 1e-4) fireLight.position.addScaledVector(out.normalize(), 0.25);
+    fireLight.position.y = Math.max(fireLight.position.y, floorHeight(fireLight.position.z) + 0.85);
+  }
   fireLight.intensity =
     37 + Math.sin(clock * 12) * 1.8 + Math.sin(clock * 19) * 1.2;
   if (mode === "film" && film.kind === "rope")
