@@ -3,7 +3,8 @@
 Read this first in every session. Update it before you finish.
 
 **Current build:** 0.2.2 (review branch `review/dive-roll-022`, not on main)
-**Main branch:** 0.2.0 (commit 28feca4)
+**Main branch:** 0.2.0 (commit 28feca4), live at https://reidmerck7.github.io/Blackout-Keep/
+**Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
 
@@ -17,7 +18,7 @@ with the officer and Iven rebuilt on real skeletons.
 | Task | Owner | State |
 | --- | --- | --- |
 | Dodge fixes from the 0.2.1 review (stairs, sword, torch, glare) | Claude | Done in 0.2.2, waiting for Reid's playtest |
-| Concept art: officer and Iven turnarounds | Astra | Brief sent via Reid |
+| Concept art: officer and Iven turnarounds | Astra | Chosen: officer variation 1, Iven variation 3. Next: empty-handed A-pose re-renders for 3D |
 | GitHub access for Claude | Reid | Done; Claude pushes review branches |
 
 ## Next
