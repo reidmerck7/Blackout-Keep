@@ -6,7 +6,7 @@ function update(dt) {
   ropeWait = Math.max(0, ropeWait - dt);
   if (dodgeBuffer > 0) {
     dodgeBuffer = Math.max(0, dodgeBuffer - dt);
-    if (!attack || attack.time >= attack.duration * 0.5) dodge();
+    if (!attack || attack.time >= attackMove().dodgeAt) dodge();
   }
   if (keys.has("ArrowLeft")) cameraYaw += dt * 1.85;
   if (keys.has("ArrowRight")) cameraYaw -= dt * 1.85;
@@ -30,9 +30,9 @@ function update(dt) {
       else player.copy(candidate);
     }
   } else {
-    const input = movement();
+    const input = attack ? vec(0, 0, 0) : movement();
     sprinting = !attack && input.lengthSq() > 0 && stamina > 1 && (keys.has("ShiftLeft") || keys.has("ShiftRight"));
-    const wish = input.multiplyScalar(attack ? 0.74 : sprinting ? 2.85 : phase === "duel" ? 2.15 : 1.75);
+    const wish = input.multiplyScalar(sprinting ? 2.85 : phase === "duel" ? 2.15 : 1.75);
     if (sprinting) stamina = Math.max(0, stamina - 10 * dt);
     const change = wish.clone().sub(travelVelocity);
     travelVelocity.add(
@@ -56,7 +56,7 @@ function update(dt) {
           dt * 13,
         );
     }
-    if (locked)
+    if (locked && !attack)
       knight.rig.rotation.y = turn(
         knight.rig.rotation.y,
         direction(player, keeper),
@@ -64,16 +64,41 @@ function update(dt) {
       );
   }
   if (attack) {
+    const M = attackMove(),
+      t0 = attack.time;
     attack.time += dt;
-    if (!attack.hit && attack.time >= attack.duration * 0.4) {
-      attack.hit = true;
-      resolveHit();
+    // Early in the move he can still turn toward the target or the pressed direction.
+    if (t0 < M.steerUntil) {
+      const input = movement(),
+        want = locked && phase === "duel" ? direction(player, keeper) : input.lengthSq() > 0.1 ? Math.atan2(input.x, input.z) : null;
+      if (want !== null) knight.rig.rotation.y = turn(knight.rig.rotation.y, want, dt * 13);
+      attack.yaw = knight.rig.rotation.y;
     }
-    if (attack.time >= attack.duration) {
-      const chain = queuedAttack && !attack.heavy;
+    // The move carries him forward, but not into Iven.
+    let travel = officerMoveTravel(attack, t0, attack.time);
+    if (phase === "duel" && flatDist(player, keeper) < 1.35) travel = 0;
+    if (travel > 0) {
+      const y = knight.rig.rotation.y,
+        before = player.clone();
+      blockMove(player, vec(Math.sin(y) * travel, 0, Math.cos(y) * travel));
+      // Keep the planted feet planted: the move frame slides only if a wall stopped him.
+      const moved = Math.hypot(player.x - before.x, player.z - before.z);
+      if (moved < travel - 1e-4 && attack.origin) {
+        const lost = travel - moved;
+        attack.origin.x -= Math.sin(y) * lost;
+        attack.origin.z -= Math.cos(y) * lost;
+      }
+    }
+    if (!attack.hit && attack.time >= M.hit[0] && t0 <= M.hit[1]) attack.hit = resolveHit();
+    const next = queuedAttack;
+    if (next && !attack.heavy && attack.time >= M.chainAt) {
       attack = null;
       queuedAttack = false;
-      if (chain) swing(false, true);
+      swing(next === "heavy", true);
+    } else if (attack.time >= attack.duration) {
+      attack = null;
+      queuedAttack = false;
+      if (next) swing(next === "heavy", next === "light" && combo > 0);
     }
   } else if (!roll && !sprinting)
     stamina = Math.min(100, stamina + (phase === "duel" ? 17 : 30) * dt);

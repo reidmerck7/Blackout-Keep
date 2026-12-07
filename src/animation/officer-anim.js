@@ -115,6 +115,10 @@ function officerBase(dt) {
   A.last.copy(p);
   delta.y = 0;
   if (mode !== "play" || roll > 0 || delta.length() > 1) return;
+  if (attack && attack.move) {
+    officerAttackPose(f, dt);
+    return;
+  }
 
   // Which way the feet travel relative to the way the officer faces.
   const v = Math.min(4, delta.length() / Math.max(dt, 1e-4));
@@ -233,6 +237,9 @@ function officerSettle(dt) {
     q: joints.map((j) => j.quaternion.clone()),
     body: f.body.position.clone(),
   };
+  // Where the feet ended up this frame, so an attack can step from them next frame.
+  f.rig.updateMatrixWorld(true);
+  A.feet = [f.ctrl.footL, f.ctrl.footR].map((b) => b.getWorldPosition(new T.Vector3()));
 }
 
 // Close each hand around what it holds: the sword always, the torch while carried.

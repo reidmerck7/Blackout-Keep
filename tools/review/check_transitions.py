@@ -9,6 +9,8 @@ SEQ = [  # label, seconds, keys held, one-shot action
     ("walk after dodge", 0.8, ["KeyW"], None), ("dodge while walking", 0.8, ["KeyW"], "dodge"),
     ("attack from walk", 0.9, ["KeyW"], "cut"), ("combo", 1.2, [], "cut2"), ("dodge out of attack", 0.8, ["KeyD"], "cutdodge"),
     ("turn walk", 1.0, ["KeyA"], None), ("idle again", 0.8, [], None),
+    ("full combo", 2.4, [], "combo3"), ("walk out of combo", 0.8, ["KeyW"], None),
+    ("heavy", 1.7, [], "heavy"), ("light after heavy", 1.0, [], "cut"), ("idle at end", 0.6, [], None),
 ]
 JS = """
 (seq) => {
@@ -28,10 +30,13 @@ JS = """
     if (action === 'cut') swing(false);
     if (action === 'cut2') { swing(false); }
     if (action === 'cutdodge') { swing(false); }
+    if (action === 'combo3') swing(false);
+    if (action === 'heavy') { if (!planted) plantTorch(); stamina = 100; swing(true); }
     let pop = 0, popAt = '', slide = 0, low = 0, buffered = false;
     const steps = Math.round(secs * 120);
     for (let i = 0; i < steps; i++) {
       if (action === 'cut2' && i === 30) swing(false);
+      if (action === 'combo3' && (i === 30 || i === 100)) swing(false);
       if (action === 'cutdodge' && i === 25 && !buffered) { dodge(); buffered = true; }
       step(1/120);
       const now = rel(); now.forEach((v, k) => { const d = v.distanceTo(prev[k]); if (d > pop) { pop = d; popAt = ctrlNames[k] + ' @' + (i/120).toFixed(2) + 's'; } }); prev = now;

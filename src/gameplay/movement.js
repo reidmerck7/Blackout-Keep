@@ -15,7 +15,7 @@ function dodge() {
     announce("Not enough stamina to dodge", 1.3);
     return;
   }
-  if (attack && attack.time < attack.duration * 0.5) {
+  if (attack && attack.time < attackMove().dodgeAt) {
     dodgeBuffer = 0.3;
     return;
   }

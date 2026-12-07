@@ -43,7 +43,7 @@ function pose(dt) {
     knight.arms[0].upper.rotation.x = -0.48;
     knight.arms[0].lower.rotation.x = -0.94;
   }
-  if (attack) {
+  if (attack && !officer) {
     const f = attack.time / attack.duration,
       s = Math.sin(Math.PI * f);
     knight.body.rotation.y =

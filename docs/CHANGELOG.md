@@ -2,7 +2,25 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.4.0 · Dec 6, 2026 (review branch)
+## 0.5.0 · Dec 6, 2026 (review branch)
+- Officer attacks rebuilt at Elden Ring pacing (`src/combat/officer-moves.js`, `src/animation/officer-attack.js`).
+  Each move is authored as a path for the sword hand plus the body that drives it: hips lead, chest follows,
+  feet step and stay planted, the pelvis drops into the strike, the head stays on the target.
+- Light combo: descending diagonal (0.86 s), rising backhand (0.80 s), horizontal finisher (1.0 s), each
+  flowing out of the last one's end pose. Heavy (torch planted): two-handed overhead chop, 1.4 s, with a lunge.
+- Every move carries its own timing: hit window, chain point, dodge-cancel point, and how long he can still
+  turn toward the target. Presses during a move are kept and play at the chain point (light or heavy).
+- Moves carry the officer forward by their step (0.3 to 0.56 m) instead of sliding at walking speed; the step
+  stops short of Iven. No more instant turn on the first frame: he turns into the target during the wind-up.
+- The blade is turned by the wrist from a relaxed grip, with its edge set on the cut's line from the wind-up
+  on; the wrist bends at most about 70 degrees and the forearm takes most of the twist.
+- Hits land on the first frame of the window where Iven is in reach and in front; damage per move
+  (5/5/7 light, 10 heavy; 16/16/20 and 27 into an opening).
+- New checks: `tools/review/attack_sheet.py`, `attack_frames.py`, `attack_gif.py`; the transition check now
+  runs a full combo, a heavy and a light after a heavy.
+- Not yet: getting hit doesn't interrupt an attack; turn-in-place and start/stop clips.
+
+## 0.4.0 · Dec 6, 2026
 - Officer locomotion is motion capture (CMU walk, jog, run, stand) retargeted to the new skeleton, blended by
   speed with one shared footstep phase, so speeding up or slowing down never restarts a stride.
 - Natural step width (feet land near the midline), hip sway, shoulders counter-rotating, upright posture.

@@ -2,8 +2,8 @@
 
 Read this first in every session. Update it before you finish.
 
-**Current build:** 0.4.0 (review branch `review/officer-040`, which contains 0.2.2 and 0.3.0; none are on main yet)
-**Main branch:** 0.2.0 (commit 28feca4), live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.5.0 (review branch `review/attacks-050`; waiting for Reid's playtest)
+**Main branch:** 0.4.0 (commit b390142), live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -17,19 +17,19 @@ with the officer and Iven rebuilt on real skeletons.
 
 | Task | Owner | State |
 | --- | --- | --- |
-| Dodge fixes from the 0.2.1 review (stairs, sword, torch, glare) | Claude | Done in 0.2.2, waiting for Reid's playtest |
 | Concept art: officer and Iven turnarounds | Astra | Done |
 | Officer model: textured, rigged, in game | Claude | Done in 0.3.0 |
-| Officer movement and weapons (mocap locomotion, sword, grips) | Claude | Done in 0.4.0, waiting for Reid's playtest |
-| Officer attacks redesigned (Elden Ring pacing) | Claude | Next (0.5) |
+| Officer movement and weapons (mocap locomotion, sword, grips) | Claude | Done in 0.4.0, on main |
+| Officer attacks redesigned (Elden Ring pacing) | Claude | Done in 0.5.0, waiting for Reid's playtest |
 | Iven: model, clapper weapon, new moves | Claude | After the attacks (0.6) |
 | GitHub access for Claude | Reid | Done; Claude pushes review branches |
 
 ## Next
 
-1. Reid playtests 0.2.2 on the Mac (flat floor, stairs both ways, wall, torch carried and planted).
-2. Iven through the same pipeline; then his moves on the new skeleton.
-3. Move set on the new rig; camera and lock-on for large targets.
+1. Reid playtests 0.5.0: light combo (J / left click, up to three), heavy (plant torch with F, then K / right
+   click), dodge out of a swing, attacks while locked on to Iven.
+2. Iven (0.6): textured and rigged on the shared skeleton, coat spring bones, the clapper on its chain, new moves.
+3. Getting hit interrupts an attack; turn-in-place and start/stop clips for the officer.
 4. Design bible doc 1: Dungeon and bosses.
 
 ## Decisions
@@ -48,4 +48,7 @@ Serve the repo (`python3 -m http.server 8000`), then:
 - `python3 tools/review/check_roll.py` — floor clearance for body, hands, sword and torch on flat floor,
   both stair directions and the wall, plus travel and the largest per-frame joint jump.
 - `python3 tools/review/roll_sheet.py OUT [forward|stairs|blocked|left|stand]` — side and rear contact sheets.
-Both need Python with `playwright` and Chrome (`CHROME=/path/to/chrome` or `--chrome`).
+- `python3 tools/review/check_transitions.py` — pops, planted-foot slide and floor clearance across state changes.
+- `python3 tools/review/attack_sheet.py OUT [combo|heavy|cut1|duel]` — attack contact sheets plus per-frame numbers.
+- `python3 tools/review/attack_gif.py OUT.gif [combo|heavy|cut1|duel] [camera yaw]` — the attack in motion.
+All need Python with `playwright` and Chrome (`CHROME=/path/to/chrome` or `--chrome`).

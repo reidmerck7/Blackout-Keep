@@ -142,7 +142,7 @@ function performancePose(dt) {
       f.arms[1].lower.rotation.x = -0.22 - breath;
       f.head.rotation.x -= 0.05;
     }
-    if (attack) {
+    if (attack && !officer) {
       let n = attack.time / attack.duration,
         pose = keysAt(n, attack.heavy ? heavyCut : quickCuts[attack.combo - 1]);
       if (!attack.heavy && !queuedAttack) {
