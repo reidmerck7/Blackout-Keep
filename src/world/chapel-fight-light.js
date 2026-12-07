@@ -7,7 +7,7 @@
    3. A rim on the officer and Iven (and the clapper): a thin edge of cool moonlight on one side and warm
       fire on the other, so their silhouettes separate from the dark stone without brightening the room.
    Outside the duel only the moon's shadows are new. */
-const arena = { k: 0, last: null, braziers: [], rims: [], patched: new Set(), base: null };
+const arena = { k: 0, last: null, braziers: [], rims: [], patched: new Map(), base: null };
 
 // Two iron braziers either side of the altar steps, cold until the fight.
 {
@@ -59,14 +59,60 @@ const arena = { k: 0, last: null, braziers: [], rims: [], patched: new Set(), ba
   moon.shadow.camera.updateProjectionMatrix();
   moon.shadow.bias = -0.0008;
   moon.shadow.normalBias = 0.03;
+  // Perf: the moon's shadow is faint, so only the fighters cast it (layer 5, set in arenaRimRoot). The
+  // room's ~70k shadow triangles stay out of its pass.
+  moon.shadow.camera.layers.set(5);
   arena.moonDir = dir;
 }
+// Quality. Low: one unshadowed moon and no brazier lights (the flames and coals still glow), so every
+// lit pixel loops over fewer lights. Switching quality recompiles the shaders once; nothing toggles per frame.
+arena.quality = "balanced";
 {
   const before = torchQuality;
   torchQuality = function (q) {
     before(q);
-    moon.castShadow = q !== "low";
+    arena.quality = q;
+    const low = q === "low";
+    moon.castShadow = q === "high"; // faint (30% share); worth ~10% of a frame, so High only
+    fireLight.shadow.autoUpdate = q === "high";
+    fireLight.shadow.needsUpdate = true;
+    moon.visible = !low;
+    arena.braziers.forEach((b) => (b.light.visible = !low));
   };
+}
+// Torch shadow on Balanced: the cube map (six views of the room) is redrawn when the flame has moved more
+// than 2.5 cm since the last one, and at least every other frame. A still or slow torch (planted, standing,
+// strafing) costs half; the shadow bias (~4 cm) covers what it moves in between.
+const arenaTorchAt = new T.Vector3(1e9, 0, 0);
+let arenaTorchSkip = 0;
+function arenaTorchShadow() {
+  if (fireLight.shadow.autoUpdate || !fireLight.castShadow) return;
+  if (arenaTorchSkip >= 1 || fireLight.position.distanceToSquared(arenaTorchAt) > 0.025 * 0.025) {
+    fireLight.shadow.needsUpdate = true;
+    arenaTorchAt.copy(fireLight.position);
+    arenaTorchSkip = 0;
+  } else arenaTorchSkip++;
+}
+
+// Automatic step-down: if frames run long for a few seconds of play (High -> Balanced -> Low), drop one
+// step and say so. Only steps down, at most once per step, and never after the player picks a setting.
+const arenaAuto = { t: 0, slow: 0, last: 0, off: false };
+el("quality").addEventListener("change", () => (arenaAuto.off = true));
+function arenaAutoQuality() {
+  const now = performance.now(),
+    ms = now - arenaAuto.last;
+  arenaAuto.last = now;
+  if (arenaAuto.off || typeof mode === "undefined" || mode !== "play" || document.hidden || ms > 250) return;
+  arenaAuto.t += ms;
+  if (ms > 24) arenaAuto.slow += ms; // under ~40 fps
+  if (arenaAuto.t < 4000) return;
+  const slow = arenaAuto.slow / arenaAuto.t;
+  arenaAuto.t = arenaAuto.slow = 0;
+  if (slow < 0.5 || arena.quality === "low") return;
+  const next = arena.quality === "high" ? "balanced" : "low";
+  el("quality").value = next;
+  torchQuality(next);
+  if (typeof announce === "function") announce("Graphics set to " + next[0].toUpperCase() + next.slice(1) + " to keep the frame rate up (Settings)", 4);
 }
 
 // Rim on the characters' own materials. Shared materials (also used by the room) are cloned first.
@@ -109,34 +155,49 @@ function arenaRimMaterial(m, U) {
   m.userData.arenaEnv = m.envMapIntensity;
   m.needsUpdate = true;
 }
+// Patches each character's meshes once; re-checked every second so gear added later (the shield, a new
+// weapon) gets the same fill, rim and moon-shadow layer.
 function arenaRimRoot(rootObj, center) {
-  if (!rootObj || arena.patched.has(rootObj)) return;
-  arena.patched.add(rootObj);
-  const inside = new Set();
-  rootObj.traverse((o) => o.isMesh && inside.add(o));
+  if (!rootObj) return;
+  let rec = arena.patched.get(rootObj);
+  const now = performance.now();
+  if (rec && now - rec.scanned < 1000) return;
+  if (!rec) {
+    rec = { U: arenaRimUniforms(), center, mats: [], seen: new Set(), done: new Map(), scanned: 0 };
+    arena.patched.set(rootObj, rec);
+    arena.rims.push(rec);
+  }
+  rec.scanned = now;
+  const fresh = [];
+  rootObj.traverse((o) => {
+    if (!o.isMesh || rec.seen.has(o)) return;
+    rec.seen.add(o);
+    o.layers.enable(5); // casts the moon's shadow
+    fresh.push(o);
+  });
+  if (!fresh.length) return;
   const usedOutside = new Set();
   scene.traverse((o) => {
-    if (o.isMesh && !inside.has(o)) for (const m of [].concat(o.material)) usedOutside.add(m);
+    if (o.isMesh && !rec.seen.has(o)) for (const m of [].concat(o.material)) usedOutside.add(m);
   });
-  const U = arenaRimUniforms(),
-    done = new Map();
-  for (const o of inside) {
+  for (const o of fresh) {
     const mats = [].concat(o.material).map((m) => {
-      if (!m || !m.isMeshStandardMaterial) return m;
-      if (done.has(m)) return done.get(m);
+      if (!m || !m.isMeshStandardMaterial || m.userData.arenaRim) return m;
+      if (rec.done.has(m)) return rec.done.get(m);
       let n = m;
       if (usedOutside.has(m)) {
         n = m.clone();
         n.onBeforeCompile = m.onBeforeCompile;
         if (m.customProgramCacheKey !== T.Material.prototype.customProgramCacheKey) n.customProgramCacheKey = m.customProgramCacheKey;
       }
-      arenaRimMaterial(n, U);
-      done.set(m, n);
+      arenaRimMaterial(n, rec.U);
+      n.userData.arenaRim = true;
+      rec.done.set(m, n);
+      rec.mats.push(n);
       return n;
     });
     o.material = Array.isArray(o.material) ? mats : mats[0];
   }
-  arena.rims.push({ U, center, mats: [...done.values()] });
 }
 
 // Warm direction for a character: the fire lights weighted by how much of each reaches it.
@@ -199,6 +260,8 @@ function arenaLight() {
   const before = renderFrame;
   renderFrame = function (...args) {
     arenaLight();
+    arenaTorchShadow();
+    arenaAutoQuality();
     return before.apply(this, args);
   };
 }

@@ -63,7 +63,8 @@ the chapel (a head over the officer), is the tutorial boss. Current sprint (wint
 - `src/world/` chapel layout (`chapel-architecture.js`, collision in `obstacles`/`floorHeight`), `chapel-model.js`
   (Blender-built shell + kit materials + lightmap/grime shader), `chapel-atmosphere.js` (moon shafts, dust,
   drips, fog, rope sway), `chapel-fight-light.js` (room light, tunables in `arenaTune`: ambient fill, soft
-  moon with faint shadows, braziers, fill + rim on the fighters; no flare-up in fights).
+  moon with faint shadows, braziers, fill + rim on the fighters; no flare-up in fights; Balanced torch-shadow throttling and automatic
+  quality step-down live there too).
 - `src/cinematics/chapel-scenes.js` cutscenes (review, rope, fall, ending).
 - `tools/review/` headless checks: `check_roll.py`, `check_transitions.py`, `attack_sheet.py`, `attack_gif.py`,
   `attack_frames.py`, `iven_sheet.py`, `duel_gif.py`, `playtest_bot.py` (bot plays Iven; numbers compare builds).
