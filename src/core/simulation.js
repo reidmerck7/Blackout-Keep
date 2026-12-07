@@ -34,14 +34,10 @@ function update(dt) {
       segment(progress, 0, 0.14),
     );
     const distance = dt * rollTravelSpeed(progress);
-    const before = player.clone();
-    if (distance > 0 && rollDir.lengthSq() > 0) {
-      const candidate = player.clone();
-      blockMove(candidate, rollDir.clone().multiplyScalar(distance));
-      const forward = candidate.clone().sub(before).dot(rollDir);
-      if (forward < distance * 0.35) rollDir.set(0, 0, 0);
-      else player.copy(candidate);
-    }
+    // The roll travels as far as it can each frame: against Iven, a bench or a wall it slides along
+    // the obstacle or stops there, and carries on if it gets past (it used to cancel all of its
+    // remaining travel the first time a frame was blocked by more than about two thirds).
+    if (distance > 0 && rollDir.lengthSq() > 0) blockMove(player, rollDir.clone().multiplyScalar(distance));
   } else {
     const input = attack || guardBroken > 0 ? vec(0, 0, 0) : movement();
     sprinting =
