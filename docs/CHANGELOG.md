@@ -2,6 +2,17 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.16.2 · Dec 7, 2026 (review/cutscene-walk-0161)
+Reid's notes on the deaths and the get-up:
+- Bodies lie still once they've fallen. They never settled before (the joint limits kept correcting against
+  the floor, so the ragdoll never went to sleep and twitched on the stone). Now, once hips and chest are both
+  down, the motion is damped hard for a quarter second and the body freezes (at most 1.2 s after landing).
+- The officer no longer looks deflated: the spine can't compress (hips-neck range 0.84 -> 0.95), thicker
+  floor radii for his armoured hips, chest, head and upper arms, and his skirt and capelet keep half their
+  shape on the floor (cloth drape capped at 0.5).
+- Iven's get-up is smoother: a longer push from the floor (1.8 s), shorter pauses, and each stage starts
+  before the last has stopped.
+
 ## 0.16.1 · Dec 7, 2026 (review branch review/cutscene-walk-0161 = 0.15.0 deaths + 0.16.0 walking + this)
 Iven wakes in the ending (he was knocked out when his guard broke, 0.15.0):
 - The ending opens with him lying where he fell. He stays down through the pipe's answer, then gets up the way a

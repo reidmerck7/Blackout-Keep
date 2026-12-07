@@ -28,19 +28,19 @@
 
 const COLLAPSE_POINTS = [
   // name, control, offset from the control in rig units (null: the joint itself), radius, mass
-  ["hips", "hips", null, 0.13, 4],
+  ["hips", "hips", null, 0.17, 4],
   ["spine", "spine", null, 0.13, 3],
-  ["chest", "chest", null, 0.14, 3],
-  ["upperChest", "upperChest", null, 0.15, 3],
+  ["chest", "chest", null, 0.19, 3],
+  ["upperChest", "upperChest", null, 0.19, 3],
   ["neck", "neck", null, 0.07, 1],
-  ["head", "head", null, 0.1, 1.5],
+  ["head", "head", null, 0.13, 1.5],
   ["headTop", "head", [0, 0.2, 0.0], 0.09, 0.6],
   ["headFront", "head", [0, 0.08, 0.12], 0.08, 0.6],
-  ["upperArmL", "upperArmL", null, 0.07, 1.2],
+  ["upperArmL", "upperArmL", null, 0.09, 1.2],
   ["forearmL", "forearmL", null, 0.055, 0.8],
   ["handL", "handL", null, 0.045, 0.4],
   ["handTipL", "fingersL", [0, -0.07, 0], 0.03, 0.2],
-  ["upperArmR", "upperArmR", null, 0.07, 1.2],
+  ["upperArmR", "upperArmR", null, 0.09, 1.2],
   ["forearmR", "forearmR", null, 0.055, 0.8],
   ["handR", "handR", null, 0.045, 0.4],
   ["handTipR", "fingersR", [0, -0.07, 0], 0.03, 0.2],
@@ -72,9 +72,10 @@ const COLLAPSE_BLOCKS = [
 // Ranges [min, max] as fractions of the rest distance: the spine's bend and twist, the wrists,
 // the ankles, how far the head turns, and how tightly the knees and elbows can fold.
 const COLLAPSE_RANGES = [
+  // (0.16.2: the torso no longer compresses, so a body on the floor doesn't look deflated)
   ["thighL", "upperArmL", 0.8, 1.04], ["thighR", "upperArmR", 0.8, 1.04],
   ["thighL", "upperArmR", 0.84, 1.04], ["thighR", "upperArmL", 0.84, 1.04],
-  ["hips", "neck", 0.84, 1.02], ["spine", "upperChest", 0.9, 1.0],
+  ["hips", "neck", 0.95, 1.02], ["spine", "upperChest", 0.9, 1.0],
   ["forearmL", "handTipL", 0.75, 1.0], ["forearmR", "handTipR", 0.75, 1.0],
   ["shinL", "toeL", 0.85, 1.08], ["shinR", "toeR", 0.85, 1.08],
   ["headFront", "upperArmL", 0.8, 1.2], ["headFront", "upperArmR", 0.8, 1.2],
@@ -371,13 +372,19 @@ function collapseStep(f, S) {
       Q[i].addScaledVector(dv, -w * h);
     }
   }
-  // Once down, the body settles: more damping, softer limits (they would otherwise crawl it along).
-  const settle = clamp((t - sc.settle) / 0.8, 0, 1);
-  S.limitK = 1 - 0.7 * settle;
+  // Once down, the body settles: heavy damping (flesh on stone), and the limits keep their full strength
+  // so the body doesn't sag flat ("deflate"). It then goes still (asleep, collapseUpdate). 0.16.2.
+  // Down: hips and chest both on the floor (not sitting or kneeling on it).
+  const hp = P[CP.hips],
+    cp = P[CP.upperChest],
+    down = hp.y - floorHeight(hp.z) < 2.2 * S.rad[CP.hips] && cp.y - floorHeight(cp.z) < 2.5 * S.rad[CP.upperChest];
+  S.downT = down && t > sc.settle - 0.7 ? (S.downT || 0) + h : 0;
+  const settle = clamp(S.downT / 0.25, 0, 1);
+  S.limitK = 1;
   // Integrate.
   const g = 9.8 * h * h;
   for (let i = 0; i < n; i++) {
-    const v = P[i].clone().sub(Q[i]).multiplyScalar((S.contact[i] ? 0.95 : 0.993) * (1 - 0.12 * settle));
+    const v = P[i].clone().sub(Q[i]).multiplyScalar((S.contact[i] ? 0.95 : 0.993) * (1 - 0.65 * settle));
     Q[i].copy(P[i]);
     P[i].add(v);
     if (!COLLAPSE_DEBUG.noGravity) P[i].y -= g;
@@ -948,17 +955,24 @@ function collapseUpdate(f, dt) {
     for (const p of S.props) if (!p.late) collapsePropStep(f, S, p, dt);
     steps++;
   }
-  // Settled: stop stepping (no creeping on the floor).
-  if (!S.asleep && S.t > S.script.sleep) {
+  // Settled: stop stepping (no creeping or twitching on the floor). Once down and nearly still he
+  // goes still for good; by the script's sleep time he is still regardless (Reid: "once they finish
+  // falling I want them to be still").
+  const hipsP = S.p[CP.hips],
+    chestP = S.p[CP.upperChest],
+    landed = hipsP.y - floorHeight(hipsP.z) < 2.2 * S.rad[CP.hips] && chestP.y - floorHeight(chestP.z) < 2.5 * S.rad[CP.upperChest];
+  if (!S.asleep && landed && S.t > S.script.settle - 0.7) {
     let e = 0;
     for (let i = 0; i < S.p.length; i++) e = Math.max(e, S.p[i].distanceTo(S.q[i]) / COLLAPSE_H);
-    S.still = e < 0.05 ? S.still + dt : 0;
-    if (S.still > 0.4) S.asleep = true;
+    S.still = e < 0.35 ? S.still + dt : 0;
+    S.landedFor = (S.landedFor || 0) + dt;
+    if (S.still > 0.15 || S.landedFor > 1.2) S.asleep = true;
   }
   S.frameDt = dt;
   S.steps = (S.steps || 0) + steps;
   collapseWrite(f, S, ease(clamp(S.t / 0.12, 0, 1)));
-  f.clothDrape = clamp((S.t - 0.6) / 1.5, 0, 1);
+  // The officer's skirt and capelet keep half their shape on the floor (plate and heavy cloth).
+  f.clothDrape = clamp((S.t - 0.6) / 1.5, 0, 1) * (f === knight ? 0.5 : 1);
   for (const p of S.props) if (!p.late && (p.free || p.name !== "torch")) p.write(p.a, p.b, p.n);
 }
 // The torch is placed by pose() after the body hooks; this runs there (rig-pose.js).

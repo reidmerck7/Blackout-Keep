@@ -209,7 +209,9 @@ function officerSit(f, v) {
 // that knee, waits, then drives up over the front foot while the back foot comes in beside it.
 // The stand at the end is his locomotion's standing pose, so the walk home follows without a seam.
 // Times in seconds from the start of the push.
-const IVEN_GETUP = { fours: 1.5, hold1: 0.45, knee: 1.2, hold2: 0.6, stand: 1.5 };
+// 0.16.2 (Reid: "could be smoother"): a longer push from the floor, shorter pauses, and each stage
+// starts before the last one has fully stopped, so the weight keeps travelling.
+const IVEN_GETUP = { fours: 1.8, hold1: 0.25, knee: 1.45, hold2: 0.3, stand: 1.7, overlap: 0.35 };
 IVEN_GETUP.total = IVEN_GETUP.fours + IVEN_GETUP.hold1 + IVEN_GETUP.knee + IVEN_GETUP.hold2 + IVEN_GETUP.stand;
 // The spot he gets up on: where his hips lie, facing the way his head points (he comes up over it).
 function ivenGetUpSpot(rest) {
@@ -221,8 +223,8 @@ function ivenGetUpSpot(rest) {
 function ivenGetUp(f, u, G, dt) {
   const K = IVEN_GETUP;
   if (u >= K.total) return false;
-  const k = segment(u, K.fours + K.hold1, K.fours + K.hold1 + K.knee),
-    s = segment(u, K.total - K.stand, K.total),
+  const k = segment(u, K.fours + K.hold1 - K.overlap, K.fours + K.hold1 + K.knee),
+    s = segment(u, K.total - K.stand - K.overlap, K.total),
     up = vec(0, 1, 0),
     side = vec(G.fwd.z, 0, -G.fwd.x); // the character's left
   // Leg lengths from the standing base.
