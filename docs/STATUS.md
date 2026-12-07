@@ -36,8 +36,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-00. Review 0.16.2 (review/cutscene-walk-0161 on main 0.14.6, includes 0.15.0 deaths): cutscene walking + Iven waking in the
-    ending. 0.16.0 alone (walking only, on main 0.13.1) is review/cutscene-walk-0160.
+00. Merged 0.16.2 (Dec 7): deaths (collapse.js, bodies still once down) + cutscene walking + Iven waking in the ending.
 - Review 0.15.0 (deaths: `src/animation/collapse.js`). Open threads in parallel: strafe (0.13.x), shield (0.14.x),
   cutscene walking (0.16.0, will use `collapseRest` / `collapseRelease` for Iven waking in the ending).
   Known: after Iven lands his legs can shuffle a little before he goes still.
