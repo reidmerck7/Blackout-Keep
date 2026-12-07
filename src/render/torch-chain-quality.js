@@ -48,6 +48,7 @@ function drawChain(start, end) {
   }
 }
 function torchQuality(q) {
+  if (typeof atmosphereQuality === "function") atmosphereQuality(q);
   const high = q === "high",
     low = q === "low";
   renderer.setPixelRatio(

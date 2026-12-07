@@ -20,7 +20,8 @@
    above the sconces. In the game (`src/world/chapel-model.js`) RGB feeds `lightMap` and A darkens the albedo,
    so the grime shows under the torches as well. Live sconces, torch and moon still give direct light and
    shadows; the flat hemisphere fill drops from 0.84 to 0.3.
-6. **Atmosphere** — next pass (light shafts, dust, drips, low fog, the bell rope).
+6. **Atmosphere** — in the game, `src/world/chapel-atmosphere.js`: ray-marched moonlight shafts patterned by
+   the window, the pattern on the floor, drifting dust, drips and puddles, low fog, the swaying bell rope.
 
 Run with Blender's Python (`pip install bpy`): `chapel_build.py`, then `chapel_props.py`, then `chapel_bake.py`
 (about five minutes on two cores). Output: `assets/chapel/chapel.glb` (one mesh per material, UV0 tiling,

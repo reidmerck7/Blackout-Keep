@@ -2,6 +2,16 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.8.1 · Dec 7, 2026 (review branch)
+Chapel atmosphere (layer 6, `src/world/chapel-atmosphere.js`):
+- Moonlight shafts through the window, ray-marched through the nave and patterned by the window's own
+  mullions, transoms and rose; dust drifts through them; the same pattern lies on the floor where they land.
+- Dust motes on slow currents (2,600), catching the moonlight in the shafts and the torch's glow near you.
+- Water drips from the vault into three puddles that ripple and reflect the torches (and plink nearby).
+- Low fog over the nave floor in three drifting layers, warmed where your torch passes.
+- The bell rope sways a little in the draught (still during cutscenes).
+- The quality setting scales the shafts (16 / 36 / 48 ray-march steps).
+
 ## 0.8.0 · Dec 7, 2026 (review branch)
 Iven's AI, from Claude's playtest (a bot won 5/5 in 34-46 s with 38 hp left; he was too easy to read):
 - Moves are picked by distance and where you stand, with randomness, never the same move three times running.

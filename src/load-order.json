@@ -8,6 +8,7 @@
   "src/world/chapel-lighting.js",
   "src/world/chapel-model.js",
   "src/world/chapel-furnishings.js",
+  "src/world/chapel-atmosphere.js",
   "src/characters/figure-rig.js",
   "src/characters/knight-skin.js",
   "src/characters/officer-model.js",

@@ -183,8 +183,11 @@ box(root, wood, 0, 7.75, -6.9, 7, 0.34, 0.38);
 rod(root, iron, [0, 7.32, -6.9], [0, 7.74, -6.9], 0.055);
 const ropeX = 1.25,
   ropeZ = -4.7;
+// The rope hangs from a pivot at the wheel so the atmosphere layer can let it sway.
+const ropeGroup = group(root, 0.52, 7.7, -6.9),
+  ropeInner = group(ropeGroup, -0.52, -7.7, 6.9);
 curveRod(
-  root,
+  ropeInner,
   leather,
   [
     [0.52, 7.7, -6.9],
@@ -194,7 +197,7 @@ curveRod(
   ],
   0.045,
 );
-tor(root, brass, ropeX, 0.99, ropeZ, 0.13, 0.036);
+tor(ropeInner, brass, ropeX, 0.99, ropeZ, 0.13, 0.036);
 // Kept in their own group (not merged by bake) so the modelled pews can replace them.
 const benchGroup = group(root);
 function bench(x, z) {
