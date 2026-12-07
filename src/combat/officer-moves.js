@@ -18,7 +18,7 @@
 const OFFICER_MOVES = {
   // Descending diagonal: high right to low left, weight onto the front foot.
   cut1: {
-    duration: 0.86, cost: 15, damage: 5, opening: 16, reach: 2.1, chainAt: 0.56, dodgeAt: 0.62, steerUntil: 0.16,
+    duration: 0.86, cost: 15, damage: 5, opening: 16, reach: 2.25, chainAt: 0.56, dodgeAt: 0.62, steerUntil: 0.16,
     hit: [0.31, 0.41],
     hand: [[0, -0.24, 0.98, 0.3], [0.1, -0.4, 1.3, 0.16], [0.24, -0.5, 1.64, -0.02], [0.31, -0.32, 1.54, 0.28], [0.36, 0, 1.15, 0.47], [0.43, 0.2, 0.88, 0.38], [0.6, 0.24, 0.84, 0.26], [0.86, -0.2, 0.98, 0.3]],
     blade: [[0, 0.05, -0.3, 1], [0.1, 0.05, 0.8, 0.1], [0.24, 0.2, 0.8, -0.55], [0.31, 0.2, 0.95, 0.15], [0.36, 0.55, -0.1, 0.82], [0.43, 0.75, -0.55, 0.3], [0.6, 0.6, -0.75, 0.25], [0.86, 0.05, -0.3, 1]],
@@ -32,7 +32,7 @@ const OFFICER_MOVES = {
   },
   // Rising backhand: low left to high right, passing step with the right foot.
   cut2: {
-    duration: 0.8, cost: 15, damage: 5, opening: 16, reach: 2.05, chainAt: 0.5, dodgeAt: 0.56, steerUntil: 0.12,
+    duration: 0.8, cost: 15, damage: 5, opening: 16, reach: 2.2, chainAt: 0.5, dodgeAt: 0.56, steerUntil: 0.12,
     hit: [0.24, 0.35],
     hand: [[0, 0.24, 0.84, 0.26], [0.16, 0.3, 0.82, 0.08], [0.24, 0.12, 1, 0.42], [0.29, -0.06, 1.24, 0.5], [0.36, -0.26, 1.5, 0.3], [0.5, -0.3, 1.58, 0.14], [0.8, -0.2, 0.98, 0.3]],
     blade: [[0, 0.6, -0.75, 0.25], [0.16, 0.75, -0.5, -0.4], [0.24, 0.45, -0.35, 0.82], [0.29, -0.3, 0.2, 0.93], [0.36, -0.6, 0.72, 0.35], [0.5, -0.4, 0.86, -0.2], [0.8, 0.05, -0.3, 1]],
@@ -46,7 +46,7 @@ const OFFICER_MOVES = {
   },
   // Horizontal finisher: chamber high right, sweep across at chest height, full turn of the body.
   cut3: {
-    duration: 1, cost: 15, damage: 7, opening: 20, reach: 2.2, chainAt: 0.8, dodgeAt: 0.8, steerUntil: 0.22,
+    duration: 1, cost: 15, damage: 7, opening: 20, reach: 2.35, chainAt: 0.8, dodgeAt: 0.8, steerUntil: 0.22,
     hit: [0.4, 0.52],
     hand: [[0, -0.3, 1.58, 0.14], [0.18, -0.46, 1.5, -0.04], [0.32, -0.5, 1.4, -0.12], [0.4, -0.22, 1.24, 0.44], [0.45, 0.06, 1.2, 0.55], [0.52, 0.34, 1.18, 0.3], [0.7, 0.36, 1.12, 0.04], [1, -0.2, 0.98, 0.3]],
     blade: [[0, -0.4, 0.86, -0.2], [0.18, -0.75, 0.4, -0.5], [0.32, -0.82, 0.2, -0.52], [0.4, -0.4, 0.05, 0.92], [0.45, 0.55, 0, 0.84], [0.52, 0.95, -0.05, -0.2], [0.7, 0.68, -0.15, -0.7], [1, 0.05, -0.3, 1]],
@@ -60,7 +60,7 @@ const OFFICER_MOVES = {
   },
   // Two-handed overhead chop with the torch planted: long wind-up, heavy fall, slow recovery.
   heavy: {
-    duration: 1.4, cost: 29, damage: 10, opening: 27, reach: 2.3, twoHanded: true, chainAt: 99, dodgeAt: 1.14, steerUntil: 0.42,
+    duration: 1.4, cost: 29, damage: 10, opening: 27, reach: 2.45, twoHanded: true, chainAt: 99, dodgeAt: 1.14, steerUntil: 0.42,
     hit: [0.66, 0.78],
     hand: [[0, -0.02, 1.25, 0.55], [0.3, -0.14, 1.55, 0.2], [0.52, -0.1, 1.84, 0.2], [0.6, -0.1, 1.82, 0.22], [0.66, -0.04, 1.62, 0.38], [0.72, -0.02, 1.1, 0.55], [0.8, 0, 0.82, 0.48], [1.05, -0.02, 0.86, 0.44], [1.4, -0.02, 1.22, 0.55]],
     blade: [[0, 0.05, -0.3, 1], [0.3, 0.05, 0.6, -0.45], [0.52, 0, -0.3, -0.95], [0.6, 0, -0.25, -0.97], [0.66, 0, 0.85, 0.5], [0.72, 0, -0.4, 0.92], [0.8, 0.02, -0.9, 0.4], [1.05, 0.02, -0.88, 0.45], [1.4, 0.05, -0.3, 1]],

@@ -2,6 +2,13 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.13.0 · Dec 7, 2026 (review branch)
+New sword for the officer (Astra concept → Rodin → Blender, `production/props/officer-sword/sword_build.py`):
+- Blackened steel and brass hilt with the three-wave emblem on the guard, drooping quillons, a wrapped grip
+  and a pierced ball pommel. Rodin's blade came out short and broad, so the build lengthens the blade (x1.3)
+  and the grip (x1.2, room for two hands), then scales it to 1.25 m (was 0.93 m). 14k triangles, 1K PBR maps.
+- The tip sits 15 cm further out, so every attack's reach grows by 0.15 m.
+
 ## 0.12.2 · Dec 7, 2026 (review branch; was 0.11.5)
 Reid: the torch is for exploring; in the boss fight the officer and Iven should catch light wherever the fight
 goes without placing the torch. New `src/world/chapel-fight-light.js` (lighting and world only):
