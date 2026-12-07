@@ -10,7 +10,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         pg = await b.new_page(viewport={"width": 480, "height": 400})
-        await pg.goto("http://localhost:8000/index.html"); await pg.wait_for_timeout(9000)
+        await pg.goto("http://localhost:8000/index.html"); await pg.wait_for_function("() => typeof knight !== 'undefined' && !!knight.officerModel && typeof iven !== 'undefined' && !!iven.ivenModel", timeout=60000); await pg.wait_for_timeout(1500)
         await pg.evaluate(SETUP, SC)
         await pg.evaluate(f"window.__yaw0 = knight.rig.rotation.y; window.__c0 = player.clone();")
         presses = {"combo": [0.1, 0.4, 1.0], "duel": [0.1, 0.4, 1.0], "cut1": [0.1], "heavy": [0.1]}[SC]

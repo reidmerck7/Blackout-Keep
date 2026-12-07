@@ -1,4 +1,5 @@
-/* The relief officer as a rigged glTF model (assets/characters/officer.glb).
+/* The relief officer as a rigged glTF model (assets/characters/officer.glb, from the Rodin
+   high-poly model: production/characters/officer/rodin/).
 
    The game's animation code drives a simple set of joints — body, head, arms (upper, lower,
    hand) and legs (thigh, shin, ankle) — each resting with no rotation, aligned to the world,
@@ -36,6 +37,19 @@ const OFFICER_JOINTS = [
   ["footR", "footR", "shinR"],
   ["toeR", "toeR", "footR"],
 ];
+// The officer's cloth: four two-bone chains in the skirt below the belt and two in the capelet
+// down the back. They swing as springs (springChains, below).
+const OFFICER_CLOTH = ["FL", "FR", "BL", "BR"]
+  .flatMap((k) => [
+    ["coat1" + k, "coat1" + k, "hips"],
+    ["coat2" + k, "coat2" + k, "coat1" + k],
+  ])
+  .concat(
+    ["L", "R"].flatMap((k) => [
+      ["cape1" + k, "cape1" + k, "upperChest"],
+      ["cape2" + k, "cape2" + k, "cape1" + k],
+    ]),
+  );
 
 // Build control joints for a rigged glTF character and hang its skin bones from them.
 // `joints` lists [control, bone, parent control]; returns the skinned mesh and the controls.
@@ -110,12 +124,16 @@ function bindRiggedModel(f, gltf, joints, label) {
 }
 
 function equipOfficer(f, gltf) {
-  const { skin, ctrl } = bindRiggedModel(f, gltf, OFFICER_JOINTS, "officer");
-  // The baked colour already carries the concept art's highlights; keep the live sheen low.
-  skin.material.color.setScalar(0.7);
-  skin.material.metalness = 0.18;
-  skin.material.roughness = 0.74;
-  skin.material.envMapIntensity = 0.6;
+  const { skin, ctrl } = bindRiggedModel(f, gltf, OFFICER_JOINTS.concat(OFFICER_CLOTH), "officer");
+  // Full PBR from the model: colour (with baked ambient occlusion), metal / roughness and normal
+  // maps. The scalars multiply the maps, so they stay at 1.
+  const m = skin.material;
+  m.color.setScalar(1);
+  m.metalness = 1;
+  m.roughness = 1;
+  m.envMapIntensity = 0.55;
+  if (m.normalMap) m.normalScale.set(1, 1);
+  for (const t of [m.map, m.normalMap, m.metalnessMap]) if (t) t.anisotropy = 8;
   ctrl.handR.add(f.weapon);
 
   // Re-point the figure at the new joints. Index 0 is the torch arm (left), index 1 the sword
@@ -137,10 +155,105 @@ function equipOfficer(f, gltf) {
   ];
   f.spine = { hips: ctrl.hips, spine: ctrl.spine, chest: ctrl.chest, upperChest: ctrl.upperChest, neck: ctrl.neck };
   f.clavicles = [ctrl.clavicleR, ctrl.clavicleL];
+  f.cloth = [
+    ...["FL", "FR", "BL", "BR"].map((k) => ({ bones: [ctrl["coat1" + k], ctrl["coat2" + k]], legR: 0.13 })),
+    ...["L", "R"].map((k) => ({ bones: [ctrl["cape1" + k], ctrl["cape2" + k]], legR: 0, backR: 0.2 })),
+  ];
   f.officerModel = skin;
   // Anything cached against the old joints is rebuilt on next use.
   if (typeof diveRoll !== "undefined") diveRoll.probes = null;
   if (typeof heldItems !== "undefined") heldItems.sword = null;
+}
+
+// Cloth springs (the officer's skirt and capelet, Iven's coat): each chain's two joints chase
+// where their parent would carry them, with a little gravity, pushed out of the way by the legs
+// (capsules along thigh and shin, radius legR) and, for the capelet, by the back (a capsule from
+// the hips to the neck, radius backR). Chain: { bones: [b1, b2], len2?, legR, backR? }.
+function springChains(f, chains, dt) {
+  dt = Math.min(dt, 1 / 30);
+  f.rig.updateMatrixWorld(true);
+  const wp = (o) => o.getWorldPosition(new T.Vector3());
+  const legs = f.legs.map((l) => [wp(l.thigh), wp(l.shin), wp(l.ankle)]);
+  const back = f.spine ? [wp(f.spine.hips), wp(f.spine.neck)] : null;
+  // Cloth is carried most of the way through the rig's own turn and half its travel, so a quick
+  // spin or a dash swings the hem behind him instead of leaving it a full turn behind.
+  const at = f.rig.position,
+    yaw = f.rig.rotation.y,
+    S = (f.clothFrame = f.clothFrame || { at: at.clone(), yaw });
+  let dyaw = yaw - S.yaw;
+  dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
+  const carry = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), dyaw * 0.85),
+    move = at.clone().sub(S.at).multiplyScalar(0.5);
+  for (const c of chains)
+    if (c.tips) {
+      for (const p of c.tips) p.sub(at).applyQuaternion(carry).add(at).add(move);
+      for (const v of c.vel) v.applyQuaternion(carry);
+    }
+  S.at.copy(at);
+  S.yaw = yaw;
+  const push = (p, a, b, r, fallback) => {
+    const ab = b.clone().sub(a),
+      t = clamp(p.clone().sub(a).dot(ab) / ab.lengthSq(), 0, 1),
+      near = a.clone().addScaledVector(ab, t),
+      off = p.clone().sub(near);
+    if (off.length() < r) p.copy(near).addScaledVector(off.lengthSq() > 1e-8 ? off.normalize() : fallback, r);
+  };
+  for (const c of chains) {
+    const [b1, b2] = c.bones;
+    b1.quaternion.identity();
+    b2.quaternion.identity();
+    b1.updateMatrixWorld(true);
+    const root = wp(b1),
+      restMid = wp(b2),
+      len1 = restMid.distanceTo(root),
+      len2 = c.len2 || len1,
+      dir = restMid.clone().sub(root).normalize(),
+      restTip = restMid.clone().addScaledVector(dir, len2),
+      rest = [restMid, restTip];
+    if (!c.tips) {
+      c.tips = [restMid.clone(), restTip.clone()];
+      c.vel = [new T.Vector3(), new T.Vector3()];
+    }
+    // A teleport (checkpoint, cutscene cut) snaps the cloth back to rest.
+    if (c.tips[0].distanceTo(restMid) > 1) {
+      c.tips[0].copy(restMid);
+      c.tips[1].copy(restTip);
+      c.vel.forEach((v) => v.set(0, 0, 0));
+    }
+    for (let i = 0; i < 2; i++) {
+      const p = c.tips[i],
+        v = c.vel[i];
+      v.addScaledVector(rest[i].clone().sub(p), (i ? 70 : 110) * dt);
+      v.y -= 2.0 * dt;
+      v.multiplyScalar(Math.exp(-(i ? 7 : 9) * dt));
+      p.addScaledVector(v, dt);
+    }
+    const keepLengths = () => {
+      c.tips[0].sub(root).setLength(len1).add(root);
+      c.tips[1].sub(c.tips[0]).setLength(len2).add(c.tips[0]);
+    };
+    keepLengths();
+    for (const p of c.tips) {
+      if (c.legR)
+        for (const [hip, knee, ankle] of legs) {
+          push(p, hip, knee, c.legR, dir);
+          push(p, knee, ankle, c.legR, dir);
+        }
+      if (c.backR && back) push(p, back[0], back[1], c.backR, dir);
+    }
+    keepLengths();
+    // Aim the bones at the simulated points: world = q * parent, so local = parent^-1 q parent.
+    const turnBone = (bone, q) => {
+      const pq = bone.parent.getWorldQuaternion(new T.Quaternion());
+      bone.quaternion.copy(pq.clone().invert().multiply(q).multiply(pq));
+    };
+    const q1 = new T.Quaternion().setFromUnitVectors(dir, c.tips[0].clone().sub(root).normalize());
+    turnBone(b1, q1);
+    b1.updateMatrixWorld(true);
+    const mid = wp(b2),
+      dir2 = dir.clone().applyQuaternion(q1);
+    turnBone(b2, new T.Quaternion().setFromUnitVectors(dir2, c.tips[1].clone().sub(mid).normalize()));
+  }
 }
 
 // The arming sword sits edge-down in the fist; `weapon.rotation.x` stays the pitch control

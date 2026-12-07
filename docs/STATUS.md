@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.9.0, on main (merged Dec 7)
+**Current build:** 0.10.0 on review/rodin-officer-0100 (Rodin officer); main is 0.9.0
 **Main branch:** 0.9.0 (commit 420276f), live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -22,12 +22,12 @@ with the officer and Iven rebuilt on real skeletons.
 | Officer movement and weapons (mocap locomotion, sword, grips) | Claude | Done in 0.4.0, on main |
 | Officer attacks redesigned (Elden Ring pacing) | Claude | Done in 0.5.1, on main |
 | Iven: model, clapper weapon, new moves | Claude | Done, on main (0.9.0) |
-| Rodin officer (paid tool): game-ready model with PBR | Claude | Files received (Reid re-attaches in new chat); not started |
+| Rodin officer (paid tool): game-ready model with PBR | Claude | In game in 0.10.0, awaiting review; then the glint pass |
 | GitHub access for Claude | Reid | Done; Claude pushes review branches |
 
 ## Next
 
-1. Rodin officer into the game (plan in HANDOFF.md), then the glint pass. Then Astra's 0.9.0 notes: hit reactions, sidesteps, Iven rising, torch-plant contact.
+1. Review the Rodin officer (0.10.0), then the glint pass (material split, chapel reflection probe, bloom). Then Astra's 0.9.0 notes: hit reactions, sidesteps, Iven rising, torch-plant contact.
    Armor: plan in `docs/design/armor-and-equipment.md` (glint first, then removable slots); Reid to decide on a paid 3D tool (Rodin trial suggested).
 2. Next areas use the same environment layers; the kit textures and scripts carry over.
 2. Iven's cutscene poses on the new body (seated, rising, the ending); tune his AI and timings to the new moves.

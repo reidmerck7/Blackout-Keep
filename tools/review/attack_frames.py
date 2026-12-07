@@ -11,7 +11,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         pg = await b.new_page(viewport={"width": 640, "height": 720})
-        await pg.goto("http://localhost:8000/index.html"); await pg.wait_for_timeout(9000)
+        await pg.goto("http://localhost:8000/index.html"); await pg.wait_for_function("() => typeof knight !== 'undefined' && !!knight.officerModel && typeof iven !== 'undefined' && !!iven.ivenModel", timeout=60000); await pg.wait_for_timeout(1500)
         await pg.evaluate(SETUP, "heavy" if MOVE == "heavy" else "combo")
         await pg.evaluate("""(m) => { window.__get = () => attack && attack.move === m;
           swing(m === 'heavy'); if (m !== 'cut1' && m !== 'heavy') { for (let i = 0; i < 12; i++) __step(1/60); swing(false); }

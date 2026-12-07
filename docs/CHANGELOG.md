@@ -2,6 +2,22 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.10.0 · Dec 7, 2026 (review branch)
+The officer rebuilt from Reid's Rodin model (`production/characters/officer/rodin/`):
+- New body: decimated from 1M to 45k triangles with fresh UVs, and Rodin's colour, metal/roughness and
+  normal maps baked onto it at 2K, plus ambient occlusion. The visor slit, rivets, chain links, buckles,
+  the medallion and separate fingers all come through. Full PBR in game (it was a projected colour map
+  with a flat sheen).
+- Same skeleton and control joints, re-measured on the new body, so every move, roll and attack drives it
+  unchanged.
+- The skirt below the belt (four chains) and the capelet down the back (two chains) swing on springs.
+  The spring code is now shared with Iven's coat (`springChains`), and it carries the cloth most of the
+  way through a quick turn so the hem doesn't fly a full turn behind.
+- Review tools wait for both models to load before measuring (the roll check sampled the sword too early
+  with the bigger model).
+- Checks against 0.9.0: roll clearances match (body slightly higher off the floor); no new pops; peak
+  planted-foot slide a little higher on starting to walk (5.1 vs 4.2 m/s) and on the walk turn (7.0 vs 5.9).
+
 ## 0.9.0 · Dec 7, 2026 (review branch)
 Smoother motion between moves, for both characters:
 - Inertialized transitions (`src/animation/inertialize.js`): every switch (moving, rolling, attacking, Iven's

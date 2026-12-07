@@ -40,7 +40,7 @@ async def main():
         pg = await b.new_page(viewport={"width": 520, "height": 600}); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.on("console", lambda m: m.type == "error" and errs.append(m.text))
-        await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html")); await pg.wait_for_timeout(9000)
+        await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html")); await pg.wait_for_function("() => typeof knight !== 'undefined' && !!knight.officerModel && typeof iven !== 'undefined' && !!iven.ivenModel", timeout=60000); await pg.wait_for_timeout(1500)
         await pg.evaluate(SETUP, SC)
         presses = {"combo": [0.0, 0.3, 0.9], "duel": [0.0, 0.3, 0.9], "cut1": [0.0], "heavy": [0.0]}[SC]
         heavy = SC == "heavy"

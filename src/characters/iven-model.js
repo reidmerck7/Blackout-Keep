@@ -39,6 +39,8 @@ function equipIven(f, gltf) {
     bones: [ctrl["coat1" + k], ctrl["coat2" + k]],
     tips: null,
     last: null,
+    len2: 0.33,
+    legR: 0.15,
   }));
   // The yoke's left hoop, where the clapper chain is made fast (measured on the model).
   const uc = new T.Vector3();
@@ -48,71 +50,10 @@ function equipIven(f, gltf) {
   if (typeof ivenModelReady === "function") ivenModelReady(f);
 }
 
-// Coat springs: each chain's two joints chase where the hips would carry them, pushed out of
-// the way by the legs, so the skirt swings behind a stride and settles when he stops.
+// Coat springs: the skirt swings behind a stride and settles when he stops (springChains, in
+// officer-model.js, is shared with the officer's capelet and skirt).
 function ivenCoat(f, dt) {
-  if (!f.coat) return;
-  dt = Math.min(dt, 1 / 30);
-  f.rig.updateMatrixWorld(true);
-  const legs = f.legs.map((l) => [
-    l.thigh.getWorldPosition(new T.Vector3()),
-    l.shin.getWorldPosition(new T.Vector3()),
-    l.ankle.getWorldPosition(new T.Vector3()),
-  ]);
-  const LEN2 = 0.33;
-  for (const c of f.coat) {
-    const [b1, b2] = c.bones;
-    b1.quaternion.identity();
-    b2.quaternion.identity();
-    b1.updateMatrixWorld(true);
-    const root = b1.getWorldPosition(new T.Vector3()),
-      restMid = b2.getWorldPosition(new T.Vector3()),
-      len1 = restMid.distanceTo(root),
-      dir = restMid.clone().sub(root).normalize(),
-      restTip = restMid.clone().addScaledVector(dir, LEN2),
-      rest = [restMid, restTip];
-    if (!c.tips) {
-      c.tips = [restMid.clone(), restTip.clone()];
-      c.vel = [new T.Vector3(), new T.Vector3()];
-    }
-    for (let i = 0; i < 2; i++) {
-      const p = c.tips[i],
-        v = c.vel[i];
-      // A damped spring toward where the hips carry the point, with a little gravity.
-      v.addScaledVector(rest[i].clone().sub(p), (i ? 70 : 110) * dt);
-      v.y -= 2.0 * dt;
-      v.multiplyScalar(Math.exp(-(i ? 7 : 9) * dt));
-      p.addScaledVector(v, dt);
-    }
-    const keepLengths = () => {
-      c.tips[0].sub(root).setLength(len1).add(root);
-      c.tips[1].sub(c.tips[0]).setLength(LEN2).add(c.tips[0]);
-    };
-    keepLengths();
-    // The legs push the cloth aside (capsules along thigh and shin).
-    for (const [hip, knee, ankle] of legs)
-      for (const p of c.tips)
-        for (const [a, b] of [[hip, knee], [knee, ankle]]) {
-          const ab = b.clone().sub(a),
-            t = clamp(p.clone().sub(a).dot(ab) / ab.lengthSq(), 0, 1),
-            near = a.clone().addScaledVector(ab, t),
-            off = p.clone().sub(near),
-            r = 0.15;
-          if (off.length() < r) p.copy(near).addScaledVector(off.lengthSq() > 1e-8 ? off.normalize() : dir, r);
-        }
-    keepLengths();
-    // Aim the bones at the simulated points: world = q * parent, so local = parent^-1 q parent.
-    const turnBone = (bone, q) => {
-      const pq = bone.parent.getWorldQuaternion(new T.Quaternion());
-      bone.quaternion.copy(pq.clone().invert().multiply(q).multiply(pq));
-    };
-    const q1 = new T.Quaternion().setFromUnitVectors(dir, c.tips[0].clone().sub(root).normalize());
-    turnBone(b1, q1);
-    b1.updateMatrixWorld(true);
-    const mid = b2.getWorldPosition(new T.Vector3()),
-      dir2 = dir.clone().applyQuaternion(q1);
-    turnBone(b2, new T.Quaternion().setFromUnitVectors(dir2, c.tips[1].clone().sub(mid).normalize()));
-  }
+  if (f.coat) springChains(f, f.coat, dt);
 }
 
 for (const [name, file] of [["iven", "iven.glb"]])

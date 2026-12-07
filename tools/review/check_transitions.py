@@ -51,7 +51,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         pg = await b.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
-        await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html")); await pg.wait_for_timeout(9000)
+        await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html")); await pg.wait_for_function("() => typeof knight !== 'undefined' && !!knight.officerModel && typeof iven !== 'undefined' && !!iven.ivenModel", timeout=60000); await pg.wait_for_timeout(1500)
         rep = await pg.evaluate(JS, SEQ)
         print(f"{'state change':22s} {'pop (m/step)':>12s}  {'planted-foot slide (m/s)':>24s}  {'foot under floor':>16s}  worst joint")
         for r in rep:

@@ -1,7 +1,7 @@
 # Blackout Keep · Handoff for a new chat
 
 Everything a fresh Claude chat needs to continue the project without the old conversation.
-Read this, then `docs/STATUS.md`, then `docs/CHANGELOG.md` (newest first). Written Dec 7, 2026, at build 0.9.0.
+Read this, then `docs/STATUS.md`, then `docs/CHANGELOG.md` (newest first). Written Dec 7, 2026, at build 0.9.0; updated for 0.10.0 (Rodin officer).
 
 ## The project in one paragraph
 
@@ -39,7 +39,7 @@ the chapel, is the tutorial boss. Current sprint (winter break): the first hour,
 
 1. Attach the repo (add_repo reidmerck7/Blackout-Keep with push access) and clone it to
    `/home/claude/blackout-keep`.
-2. `pip install --break-system-packages bpy playwright pillow numpy opencv-python-headless trimesh`
+2. `pip install --break-system-packages bpy playwright pillow numpy opencv-python-headless trimesh xatlas`
    (Blender 5.x as a Python module; run Blender scripts as `python3 -I script.py`).
 3. Chrome for headless checks: `/usr/bin/google-chrome` with `--use-angle=swiftshader --enable-unsafe-swiftshader`.
 4. Serve the repo: `cd /home/claude/blackout-keep && nohup python3 -m http.server 8000 &` (servers die between
@@ -88,22 +88,16 @@ torch-planted heavy), Iven model + clapper + five moves + new AI and phase two, 
 with props, baked light and atmosphere, faster combat movement (3.05 m/s locked on), inertialized transitions,
 planted feet, walking out of swings, Iven's turn steps, head lag. Reid: "motion feels great".
 
-## In progress: the Rodin officer (paid tool trial)
+## The Rodin officer (0.10.0, review branch `review/rodin-officer-0100`)
 
 Reid bought Rodin (Hyper3D) Creator ($1 first month, then $30; he may switch to the $15 Education plan with
-his Clemson email). He generated the officer: ~1M triangles, one connected mesh, height 1.906 m, faces -Y in
-Blender, capelet hangs free of the back. It is far more detailed than the Hunyuan model (visor slit, chain links,
-rivets, buckles, separate fingers). Files Reid has (re-attach them in the new chat; they are not in the repo):
-`base_basic_pbr.glb` (49 MB, the one to use: colour, metal/roughness and normal maps, 2K PNG),
-`base_basic_shaded.glb`, `base.glb` (shape only), `base.obj`.
-
-Plan for it (approved in principle, not started beyond inspection):
-1. Decimate to ~40-50k triangles, new UVs, bake normal + AO and transfer colour / metal-roughness from the
-   high-poly PBR model (Cycles selected-to-active).
-2. Fit the shared skeleton (measure joints like `measure.py` did), heat weights, capelet as two-bone spring
-   chains (reuse Iven's coat spring code), pose test.
-3. Swap into the game: sword grip, torch hand, roll/attack/transition checks, then the glint pass
-   (`docs/design/armor-and-equipment.md`: material split, chapel reflection probe, bloom).
+his Clemson email) and generated the officer (~1M triangles, one connected mesh, 1.906 m, faces -Y). Source
+files stay with Reid (`base_basic_pbr.glb` is the one used; also `base_basic_shaded.glb`, `base.glb`, `base.obj`).
+Done in 0.10.0: decimated to 45k, xatlas UVs, colour / metal-rough / normal / AO baked at 2K, shared skeleton
+re-fitted, heat weights plus rules, skirt and capelet spring chains (`springChains`, shared with Iven),
+full PBR in game. Pipeline and notes: `production/characters/officer/rodin/README.md`.
+Still to do: the glint pass (`docs/design/armor-and-equipment.md`: material split, chapel reflection probe,
+bloom); peak planted-foot slide is a little higher than 0.9.0 on walk start and walk turn.
 Later: an unarmored base body and removable armor slots (head, chest, arms, legs, cloak), per that doc.
 
 ## Next priorities after the Rodin officer

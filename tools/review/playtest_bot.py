@@ -70,7 +70,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         for r in range(ROUNDS):
-            pg = await b.new_page(); await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html")); await pg.wait_for_timeout(8000)
+            pg = await b.new_page(); await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html")); await pg.wait_for_function("() => typeof knight !== 'undefined' && !!knight.officerModel && typeof iven !== 'undefined' && !!iven.ivenModel", timeout=60000); await pg.wait_for_timeout(1500)
             res = await pg.evaluate(BOT, [r * 977 + 13, REACT])
             print(json.dumps(res))
             await pg.close()

@@ -32,7 +32,7 @@ async def main():
         b = await p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"])
         pg = await b.new_page(viewport={"width":800,"height":600})
         errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
-        await pg.goto("http://localhost:8000/index.html"); await pg.wait_for_timeout(9000)
+        await pg.goto("http://localhost:8000/index.html"); await pg.wait_for_function("() => typeof knight !== 'undefined' && !!knight.officerModel && typeof iven !== 'undefined' && !!iven.ivenModel", timeout=60000); await pg.wait_for_timeout(1500)
         info = await pg.evaluate(SETUP, SC)
         dur = info["dur"]; sx, sy, sz = info["start"]; dx, _, dz = info["dir"]
         if abs(dx) + abs(dz) < 0.01: dx, dz = 0, -1

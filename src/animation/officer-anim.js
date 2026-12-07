@@ -348,6 +348,8 @@ function officerSettle(dt) {
     }
   }
   A.inert.record(dt);
+  // Skirt and capelet swing on springs.
+  if (f.cloth) springChains(f, f.cloth, dt);
   // The helmeted head trails the body by a hair (not while rolling or in cutscenes).
   if (key === "loco" || key.startsWith("attack")) {
     f.rig.updateMatrixWorld(true);

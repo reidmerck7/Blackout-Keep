@@ -58,7 +58,7 @@ async def main(args):
         b = await p.chromium.launch(executable_path=args.chrome, args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         pg = await b.new_page(); errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
-        await pg.goto(args.url); await pg.wait_for_timeout(4000)
+        await pg.goto(args.url); await pg.wait_for_function("() => typeof knight !== 'undefined' && !!knight.officerModel && typeof iven !== 'undefined' && !!iven.ivenModel", timeout=60000); await pg.wait_for_timeout(1500)
         await pg.evaluate(PAGE_SETUP)
         report = {}
         for name, z, key in SCENARIOS:
