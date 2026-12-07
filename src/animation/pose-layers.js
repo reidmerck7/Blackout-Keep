@@ -129,6 +129,56 @@ function handTo(f, side, target, pole) {
     pole || vec(a.s * 0.8, -0.4, -0.6),
   );
 }
+// Keep an arm out of the torso: swing the elbow around the shoulder-to-hand line (the hand stays put,
+// and keeps its world orientation) to the nearest angle where the arm clears the body by `clear`.
+// The torso is a capsule from the hips to the neck. Officer only (needs f.ctrl).
+function clearElbow(f, side, clear = 0.21) {
+  const a = f.arms[side];
+  if (!f.ctrl || !f.ctrl.hips) return;
+  f.rig.updateMatrixWorld(true);
+  const w = (o) => o.getWorldPosition(new T.Vector3()),
+    A = w(f.ctrl.hips),
+    B = w(f.ctrl.neck || f.ctrl.upperChest),
+    AB = B.clone().sub(A),
+    gap = (p) => {
+      const t = clamp(p.clone().sub(A).dot(AB) / AB.lengthSq(), 0, 1);
+      return p.distanceTo(A.clone().addScaledVector(AB, t));
+    };
+  const s = w(a.upper),
+    e = w(a.lower),
+    h = w(a.hand),
+    axis = h.clone().sub(s);
+  if (axis.lengthSq() < 1e-6) return;
+  axis.normalize();
+  // The helmet: a ball over the head joint, a little smaller than the chest.
+  const head = f.ctrl.head ? w(f.ctrl.head).add(new T.Vector3(0, 0.1, 0)) : null,
+    room = (p) => Math.min(gap(p), head ? p.distanceTo(head) + clear - 0.17 : 9);
+  const worst = (el) => {
+    let m = 9;
+    for (let k = 1; k <= 4; k++) m = Math.min(m, room(s.clone().lerp(el, k / 4)), room(el.clone().lerp(h, k / 4)));
+    return m;
+  };
+  if (worst(e) >= clear) return;
+  let best = 0,
+    bestScore = -Infinity;
+  for (let i = -12; i <= 12; i++) {
+    const ang = (i / 12) * Math.PI,
+      el = e.clone().sub(s).applyAxisAngle(axis, ang).add(s),
+      score = Math.min(worst(el), clear) * 10 - Math.abs(ang) * 0.05;
+    if (score > bestScore) {
+      bestScore = score;
+      best = ang;
+    }
+  }
+  if (!best) return;
+  const handQ = a.hand.getWorldQuaternion(new T.Quaternion()),
+    upperQ = a.upper.getWorldQuaternion(new T.Quaternion()),
+    parentQ = a.upper.parent.getWorldQuaternion(new T.Quaternion());
+  a.upper.quaternion.copy(parentQ.invert().multiply(new T.Quaternion().setFromAxisAngle(axis, best).multiply(upperQ)));
+  f.rig.updateMatrixWorld(true);
+  a.hand.quaternion.copy(a.lower.getWorldQuaternion(new T.Quaternion()).invert().multiply(handQ));
+  f.rig.updateMatrixWorld(true);
+}
 function performancePose(dt) {
   const acting = mode === "film",
     f = knight;

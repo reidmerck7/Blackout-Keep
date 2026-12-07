@@ -281,6 +281,7 @@ function officerAttackPose(f, dt) {
     handTo(f, 0, pommel, new T.Vector3(free.s * 0.7, -0.75, -0.25));
     f.rig.updateMatrixWorld(true);
     free.hand.quaternion.copy(free.lower.getWorldQuaternion(new T.Quaternion()).invert().multiply(handWorld));
+    clearElbow(f, 0);
   } else if (M.torch) {
     const [up, splay, elbow] = moveAt(M.torch, t);
     free.upper.rotation.set(up, 0, free.s * splay);

@@ -2,6 +2,16 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.11.2 · Dec 7, 2026 (review branch)
+From Reid: the free arm still went into the body when holding the sword two-handed.
+- Two-handed guard (torch planted): hands well out in front of the chest (about 0.5 m), shoulders
+  brought forward and turned a little, elbows out; blade low and forward.
+- Heavy: starts and ends in that guard instead of at the hip, and the overhead chamber is in front of
+  the helmet rather than over the back of it, so the free forearm passes in front of the face.
+- New `clearElbow` (pose-layers.js): swings an elbow around the shoulder-to-hand line, hand fixed, until
+  the arm clears the torso and helmet; used on both arms in the guard and the free arm in two-handed moves.
+  Closest the free arm now comes to the torso centre line is 0.19 m (was 0.10), 0.20 m to the helmet.
+
 ## 0.11.1 · Dec 7, 2026 (review branch)
 From Reid's notes on 0.11.0:
 - Sidesteps are a gallop (chasse) now: the lead foot reaches out, the trailing foot closes up behind it
