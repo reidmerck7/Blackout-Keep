@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.11.2 on review/rodin-officer-0100 (Rodin officer, motion fixes, glint, Astra's notes 1-4); main is 0.9.0
+**Current build:** 0.11.3 on review/rodin-officer-0100 (Rodin officer, motion fixes, glint, Astra's notes 1-4); main is 0.9.0
 **Main branch:** 0.9.0 (commit 420276f), live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid

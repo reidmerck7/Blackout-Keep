@@ -221,26 +221,23 @@ function officerBase(dt) {
   officerTorchAct(f);
 }
 // Planting the torch: he sinks and leans, the torch hand lowers until the shaft meets the stone
-// (sliding up the shaft to just under the head), lets go, and goes straight to the sword's pommel,
-// where it stays while the torch is planted. Picking it up runs the other way. torchAct.t is the
+// (sliding up the shaft to just under the head), lets go, and the hand falls back to his side; only
+// the heavy is two-handed. Picking it up runs the other way. torchAct.t is the
 // clock (interaction.js); `planted` flips at the contact.
-const TORCH_PLANT = { drop: 0.36, lean: 0.7, grip: 0.55, guardX: 0, guardY: 1.25, guardZ: 0.6, twist: 0.25, protract: 0.4, swordPoleY: -0.3, swordPoleZ: 0, elbowOut: 1, elbowY: -0.3, elbowZ: 0 };
+const TORCH_PLANT = { drop: 0.36, lean: 0.7, grip: 0.55, elbowOut: 0.7, elbowY: -0.75, elbowZ: -0.25 };
 function officerTorchAct(f) {
   const a = torchAct,
     c = TORCH_ACT.contact,
     free = f.arms[0];
-  let down = 0,
-    grip = planted ? 1 : 0;
+  let down = 0;
   if (a) {
     const n = clamp(a.t / TORCH_ACT.time, 0, 1),
       before = n < c,
       u = before ? ease(n / c) : ease((n - c) / (1 - c));
     down = before ? u : 1 - u;
-    grip = a.lift ? (before ? 1 - u : 0) : before ? 0 : u;
   }
   f.torchDown = down;
-  f.pommelHold = grip > 0.5;
-  if (down < 1e-3 && grip < 1e-3) return;
+  if (down < 1e-3) return;
   if (down > 0) {
     f.rig.updateMatrixWorld(true);
     const feet = f.legs.map((l) => l.ankle.getWorldPosition(new T.Vector3()));
@@ -254,52 +251,16 @@ function officerTorchAct(f) {
       f.rig.updateMatrixWorld(true);
     });
   }
-  // Two-handed ready: the sword hand comes in front of the belt so the free hand can reach the
-  // pommel without passing through the body.
-  if (grip > 0) {
-    const sw = f.arms[1];
-    // Square the free shoulder toward the front, as a two-handed guard does; the head stays on target.
-    const tw = TORCH_PLANT.twist * grip * sw.s;
-    f.ctrl.spine.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), tw * 0.45));
-    f.ctrl.chest.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), tw * 0.55));
-    f.ctrl.head.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -tw * 0.8));
-    // Both shoulders come forward a little to reach the hilt.
-    if (f.clavicles) {
-      f.clavicles[0].rotation.y += TORCH_PLANT.protract * grip;
-      f.clavicles[1].rotation.y -= TORCH_PLANT.protract * grip;
-    }
-    f.rig.updateMatrixWorld(true);
-    const at = sw.hand.getWorldPosition(new T.Vector3()),
-      guard = f.rig.localToWorld(new T.Vector3(sw.s * TORCH_PLANT.guardX, TORCH_PLANT.guardY - TORCH_PLANT.drop * down, TORCH_PLANT.guardZ));
-    handTo(f, 1, at.lerp(guard, grip), new T.Vector3(sw.s * 0.9, TORCH_PLANT.swordPoleY, TORCH_PLANT.swordPoleZ));
-    f.rig.updateMatrixWorld(true);
-    // Blade low and forward, point toward the floor a couple of metres out.
-    const tip = f.weapon.localToWorld(new T.Vector3(0, -0.84, 0)),
-      hilt = f.weapon.getWorldPosition(new T.Vector3()),
-      now = tip.sub(hilt).normalize(),
-      want = f.rig.localToWorld(new T.Vector3(-sw.s * 0.12, 0.62, 1)).sub(f.rig.getWorldPosition(new T.Vector3()));
-    want.y -= 0.62 + 0.5; want.normalize();
-    const turnQ = new T.Quaternion().setFromUnitVectors(now, want.lerp(now, 1 - grip).normalize());
-    const wq = turnQ.multiply(sw.hand.getWorldQuaternion(new T.Quaternion()));
-    sw.hand.quaternion.copy(sw.lower.getWorldQuaternion(new T.Quaternion()).invert().multiply(wq));
-    f.rig.updateMatrixWorld(true);
-  }
   const base = free.hand.getWorldPosition(new T.Vector3()),
-    pommel = f.weapon.localToWorld(new T.Vector3(0, 0.16, 0)),
     stone = plant.clone().add(new T.Vector3(0, TORCH_PLANT.grip, 0)),
-    target = base.lerp(pommel, grip).lerp(stone, down),
+    target = base.lerp(stone, down),
     pole = new T.Vector3(free.s * TORCH_PLANT.elbowOut, TORCH_PLANT.elbowY + 0.5 * down, TORCH_PLANT.elbowZ - 0.3 * down);
   const handWas = free.hand.getWorldQuaternion(new T.Quaternion());
   handTo(f, 0, target, pole);
   f.rig.updateMatrixWorld(true);
-  const sword = f.arms[1].hand.getWorldQuaternion(new T.Quaternion()),
-    want = handWas.slerp(sword, grip);
-  free.hand.quaternion.copy(free.lower.getWorldQuaternion(new T.Quaternion()).invert().multiply(want));
+  free.hand.quaternion.copy(free.lower.getWorldQuaternion(new T.Quaternion()).invert().multiply(handWas));
   f.rig.updateMatrixWorld(true);
-  if (grip > 0) {
-    clearElbow(f, 1);
-    clearElbow(f, 0);
-  }
+  clearElbow(f, 0);
 }
 // Combat footwork when locked on: sidesteps and backsteps. The hips stay square to the target and
 // each foot stays where it was put until the body has moved off it, then steps (one foot at a time,
@@ -616,7 +577,7 @@ function kind_allows_plant(key) {
 function officerGrip(f) {
   if (!f.grips) return;
   f.grips.forEach((g, i) => {
-    const holding = i === 1 || !planted || (i === 0 && f.pommelHold);
+    const holding = i === 1 || !planted;
     g.fingers.rotation.set(0, 0, holding ? -g.s * 1.35 : -g.s * 0.35);
     g.thumb.rotation.set(holding ? -0.3 : 0, 0, holding ? -g.s * 0.7 : -g.s * 0.2);
   });

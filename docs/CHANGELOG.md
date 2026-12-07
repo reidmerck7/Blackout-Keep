@@ -2,6 +2,11 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.11.3 · Dec 7, 2026 (review branch)
+Reid: no two-handed rest. With the torch planted the free hand lets go and falls back to his side; light
+attacks stay one-handed and only the heavy (right click) is two-handed. The heavy keeps 0.11.2's front
+start/end and its chamber in front of the helmet, and `clearElbow` still guards the free arm.
+
 ## 0.11.2 · Dec 7, 2026 (review branch)
 From Reid: the free arm still went into the body when holding the sword two-handed.
 - Two-handed guard (torch planted): hands well out in front of the chest (about 0.5 m), shoulders
@@ -50,8 +55,7 @@ From Astra's 0.9.0 notes:
 - Iven rising in the review scene: still while he listens, his hand stays on the pipe, a boot draws under,
   the weight comes forward over it, he pushes up, and the first step starts before he is upright.
 - Torch plant is now an action (0.6 s): he sinks and leans, the hand slides up the shaft as it lowers, the
-  torch stands where it meets the stone, and the freed hand goes straight to the pommel and stays there
-  while it is planted. Picking it up runs the other way. An attack pressed during it plays when the hand
+  torch stands where it meets the stone, and the freed hand returns to his side (0.11.3). Picking it up runs the other way. An attack pressed during it plays when the hand
   is free; a roll or a hit finishes it at once.
 Known: stopping from a walk slides a planted foot a little more than 0.9.0 (1.65 vs 0.89 m/s); attacks still
 slide a planted foot (heavy 3.7 m/s) - stepping in attacks is a next pass. Not done: Astra's note 5 (wrist
