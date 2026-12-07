@@ -26,6 +26,7 @@ let shieldOut = false,
   shieldJolt = 0,
   shieldJoltSize = 0,
   guardBroken = 0;
+const shieldPush = vec(); // slide left to give from a blocked blow (spread over ~0.12 s)
 const guardInput = () => guardHeld || keys.has("KeyK");
 const canGuard = () =>
   shieldOut && !shieldAct && !roll && !attack && !torchAct && guardBroken <= 0 && hurt <= 0.18;
@@ -57,6 +58,12 @@ function updateGuard(dt) {
   if (shieldAct) advanceShieldAct(dt);
   shieldJolt = Math.max(0, shieldJolt - dt);
   guardBroken = Math.max(0, guardBroken - dt);
+  if (shieldPush.lengthSq() > 1e-6) {
+    const k = 1 - Math.exp(-dt * 25),
+      d = shieldPush.clone().multiplyScalar(k);
+    blockMove(player, d);
+    shieldPush.sub(d);
+  }
   const up = canGuard() && guardInput() && stamina > 0;
   guarding = up ? Math.min(1, guarding + dt / SHIELD.raise) : Math.max(0, guarding - dt / SHIELD.lower);
 }
@@ -82,7 +89,7 @@ function blockHit(amount, type) {
   shieldJolt = SHIELD.jolt;
   // Pushed back along the blow; heavier hits drive the back foot further.
   const push = 0.1 + 0.1 * shieldJoltSize;
-  blockMove(player, vec(-Math.sin(toIven) * push, 0, -Math.cos(toIven) * push));
+  shieldPush.set(-Math.sin(toIven) * push, 0, -Math.cos(toIven) * push);
   sound(118, 0.2, "square", 0.12, 45);
   event("blocked " + type);
   return amount * SHIELD.chip;

@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.13.4 on review/strafe-run-0134 (ER strafe run, backpedal, ER idle, foot-lock and dodge fixes, rooted attacks, dodge cost 11); main is 0.13.1
+**Current build:** 0.14.0 on review/shield-0140 (shield: hand slots, block, brace, Rodin shield, input buffer) on top of 0.13.4 (review/strafe-run-0134); main is 0.13.1
 **Main branch:** 0.12.2, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -29,6 +29,8 @@ with the officer and Iven rebuilt on real skeletons.
 ## Next
 
 0. Starting sideways from standing still slides (~0.9 m): add a first turn-step so the hips don't rotate over planted feet. Then the attack rework (docs/design/animation-method.md).
+
+0. Shield (0.14.0, on top of strafe 0.13.2): merges together with strafe after Reid's preview. Attacks with the shield out still use the old free-arm pose.
 
 0. Review 0.13.1 (sword grip fit). New sword merged in 0.13.0; Rodin source zip 920d0a5e-... is in the project files, not the repo.
 

@@ -25,6 +25,7 @@
   "src/animation/officer-clips.js",
   "src/animation/inertialize.js",
   "src/animation/officer-anim.js",
+  "src/animation/officer-shield.js",
   "src/animation/officer-attack.js",
   "src/animation/iven-anim.js",
   "src/animation/transitions.js",

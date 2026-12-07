@@ -109,6 +109,7 @@ function officerBase(dt) {
   f.body.position.set(0, 0, 0);
   f.weapon.rotation.set(-0.62, 0, 0);
   officerGrip(f);
+  officerShieldMount(f);
   const p = f.rig.position;
   if (A.last === null) A.last = p.clone();
   const delta = p.clone().sub(A.last);
@@ -248,6 +249,7 @@ function officerBase(dt) {
   officerCarry(f);
   officerStairs(f, dt);
   officerTorchAct(f);
+  officerShield(f, A, dt);
 }
 // Planting the torch: he sinks and leans, the torch hand lowers until the shaft meets the stone
 // (sliding up the shaft to just under the head), lets go, and the hand falls back to his side; only
@@ -586,7 +588,7 @@ function kind_allows_plant(key) {
 function officerGrip(f) {
   if (!f.grips) return;
   f.grips.forEach((g, i) => {
-    const holding = i === 1 || !planted;
+    const holding = i === 1 || !planted || shieldOut;
     g.fingers.rotation.set(0, 0, holding ? -g.s * 1.35 : -g.s * 0.35);
     g.thumb.rotation.set(holding ? -0.3 : 0, 0, holding ? -g.s * 0.7 : -g.s * 0.2);
   });

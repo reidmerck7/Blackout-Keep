@@ -113,6 +113,12 @@ scales with it, world-space numbers about him multiply by `IVEN_SIZE` (iven-anim
 sword reach). The clapper is `assets/props/clapper.glb` from `production/props/clapper/clapper_build.py`,
 scaled the same (`CLAPPER.k`). Seated Iven uses `ivenSit` (chapel-scenes.js: hips on the bench by IK).
 
+## The shield (0.14.0)
+
+`src/combat/shield.js` (state: shieldOut, shieldAct, guarding, blockHit from injure) and
+`src/animation/officer-shield.js` (proxy model, mounts on back/forearm, brace/carry/hit/break/draw layers).
+Check with `tools/review/shield_check.py`. Reid's Rodin shield replaces the proxy (brief: project files shield/).
+
 ## Next priorities after the Rodin officer (1, 3, 4, 5 done in 0.11-0.12)
 
 From Astra's 0.9.0 playtest (good notes; Claude agrees). 1-4 done in 0.11.0 (attacks that start from the

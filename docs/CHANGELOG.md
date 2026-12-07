@@ -2,6 +2,26 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.14.0 · Dec 7, 2026 (review branch review/shield-0140, on strafe 0.13.4)
+The shield (Reid: Elden Ring hand slots, torch or shield in the left hand; a realistic full-body brace).
+- Hand slots: F plants / takes the torch as before. With the torch on the ground, X takes the shield off his
+  back (the left hand reaches over the shoulder, swings it round, forearm into the straps, 0.7 s); X puts it
+  back at any time. F at the torch with the shield out slings the shield, then takes the torch.
+- Block: with the shield out, hold right click (or K); it replaces the two-handed heavy. Blocks blows within
+  70 degrees of his front: 25% chip, no stagger, stamina by Iven's move (slam 42, sweep 36, shoulder 30,
+  hook 28, cast 24), refill at a third while raised, slide back 0.1-0.2 m. Out of stamina = guard break
+  (arm knocked wide, 1 s stagger, no roll). Guarded movement 1.9 m/s, no sprint, hips turn into travel less.
+- The brace (src/animation/officer-shield.js, layered over the mocap per docs/design/animation-method.md):
+  raised in 0.18 s, lowered in 0.25 s; hips 9 cm lower, pelvis turned so the left shoulder leads, torso
+  pitched into the shield, chin tucked with the eyes just over the rim (rim 1.44 m, head 1.48 m), staggered
+  stance with the shield foot forward and the back foot turned out (feet step out into it), sword drawn
+  back by the hip with the point forward. A blocked hit drives the shield back, the knees give and the back
+  foot slides, recovering over 0.35 s. Lowered, the shield is carried across the belly.
+- Shield model: a plain proxy heater shield (0.65 x 0.5 m) until Reid's Rodin shield (Astra brief in the
+  Claude project files, shield/astra-shield-brief.md). The forearm mount is solved by
+  tools/review/shield_check.py --solve.
+- Checks: tools/review/shield_check.py (numbers + contact sheet: back, draw, carry, brace, hit, break, walk,
+  attack, roll, stow). Jerk peaks through raise/walk/block/draw/stow stay within the strafe's own range.
 ## 0.13.4 · Dec 7, 2026 (review branch)
 Reid's follow-ups from the strafe glide.
 - Foot lock: grabs a stance foot up to 4.5 cm above the floor (was 3 cm; mid-blend stance feet hovered just over it and

@@ -78,7 +78,7 @@ function torchContactSound() {
   sound(140, 0.13, "triangle", 0.1, 65);
   announce(
     planted
-      ? "Torch planted · Right-click for a two-handed blow"
+      ? "Torch planted · Right-click for a two-handed blow · X for the shield"
       : "Torch recovered",
     2,
   );
