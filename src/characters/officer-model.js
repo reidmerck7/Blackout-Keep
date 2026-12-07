@@ -171,12 +171,21 @@ function equipOfficer(f, gltf) {
 // where their parent would carry them, with a little gravity, pushed out of the way by the legs
 // (capsules along thigh and shin, radius legR) and, for the capelet, by the back (a capsule from
 // the hips to the neck, radius backR). Chain: { bones: [b1, b2], len2?, legR, backR? }.
+const CAPE_SHIELD = { margin: 0.07, reach: 0.42 };
 function springChains(f, chains, dt) {
   dt = Math.min(dt, 1 / 30);
   f.rig.updateMatrixWorld(true);
   const wp = (o) => o.getWorldPosition(new T.Vector3());
   const legs = f.legs.map((l) => [wp(l.thigh), wp(l.shin), wp(l.ankle)]);
   const back = f.spine ? [wp(f.spine.hips), wp(f.spine.neck)] : null;
+  // The shield slung on his back (officer-shield.js) is a wall for the capelet: its points stay on the
+  // body's side of the shield's back face, CAPE_SHIELD.margin in front of it (the cloth mesh stands out
+  // from its bones), within the shield's radius plus a hem's width.
+  let wall = null;
+  if (f.shield && f.shieldOn === "back" && !f.shieldGlide && f.shield.parent) {
+    const q = f.shield.getWorldQuaternion(new T.Quaternion());
+    wall = { p: wp(f.shield), n: new T.Vector3(0, 0, 1).applyQuaternion(q) };
+  }
   // Cloth is carried most of the way through the rig's own turn and half its travel, so a quick
   // spin or a dash swings the hem behind him instead of leaving it a full turn behind.
   const at = f.rig.position,
@@ -242,6 +251,12 @@ function springChains(f, chains, dt) {
           push(p, knee, ankle, c.legR, dir);
         }
       if (c.backR && back) push(p, back[0], back[1], c.backR, dir);
+      if (c.backR && wall) {
+        const off = p.clone().sub(wall.p),
+          d = off.dot(wall.n),
+          side = off.clone().addScaledVector(wall.n, -d).length();
+        if (d > -CAPE_SHIELD.margin && side < CAPE_SHIELD.reach) p.addScaledVector(wall.n, -(d + CAPE_SHIELD.margin));
+      }
     }
     keepLengths();
     // Aim the bones at the simulated points: world = q * parent, so local = parent^-1 q parent.

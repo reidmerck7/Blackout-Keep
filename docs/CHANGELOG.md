@@ -2,6 +2,14 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.14.5 · Dec 7, 2026 (review branch review/shield-cape-0145)
+Reid: the cape popped through the shield slung on his back. The capelet's springs swung its tips back
+through the shield whenever he walked or ran. The slung shield is now a wall for the capelet
+(springChains, officer-model.js): its points stay 7 cm on the body's side of the shield's back face
+within the shield's radius. Only while it is on his back. Checked standing, walking, sprinting, stopping,
+turning both ways, rolling and attacking: the capelet tips never come closer than 6.5 cm to the shield.
+tools/review/shield_check.py waits for the shield model the way 0.14.2 loads it.
+
 ## 0.14.4 · Dec 7, 2026 (review branch; was 0.14.1/0.14.3)
 Reid: rolls should carry as far as they can and stop where interrupted, not cancel. Plus the first turn-step.
 - Roll travel: every frame goes through `blockMove` and keeps what it gets, sliding along Iven, benches and walls or
