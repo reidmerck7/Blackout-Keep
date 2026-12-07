@@ -1,10 +1,14 @@
 /* The great bell's clapper and its chain.
-   The clapper is a 1.4 m iron striker: an eye at the top, a long shaft, and the heavy flight
-   (the ball that strikes the bell) at the bottom. Its local frame: origin at the lead grip,
+   The clapper (assets/props/clapper.glb, built in production/props/clapper) is a forged iron
+   striker: an eye at the top where the chain is made fast, a leather grip bound with rope, a square
+   hammered shank with riveted collars, the pear-shaped bulb that strikes the bell, and the short
+   flight below it. It scales with Iven (IVEN_SIZE); CLAPPER numbers are in its own frame, world
+   lengths are times CLAPPER.k. Its local frame: origin at the lead grip,
    +y toward the eye, -y toward the flight. The chain runs from the left hoop of Iven's yoke to
    the eye; it is simulated (verlet, floor contact) so it swings, drags and piles up on its own. */
-const CLAPPER = { eye: 0.16, flight: -1.12, tip: -1.27, chain: 3.6, links: 42 };
+const CLAPPER = { eye: 0.3, flight: -1.06, tip: -1.28, k: IVEN_SIZE, chain: 3.6 * IVEN_SIZE, links: 46 };
 const clapper = group(scene);
+clapper.scale.setScalar(CLAPPER.k);
 (() => {
   const m = typeof oxide !== "undefined" ? oxide : iron;
   tor(clapper, m, 0, CLAPPER.eye, 0, 0.055, 0.017).rotation.y = Math.PI / 2;
@@ -22,6 +26,26 @@ const clapper = group(scene);
   ], 20);
   bake(clapper);
 })();
+// The modelled clapper replaces the placeholder once it loads.
+new GLTFLoader(loadManager).load(
+  (window.EMBED || {})["clapper.glb"] || window.assetPaths["clapper.glb"],
+  (gltf) => {
+    clapper.children.forEach((o) => (o.visible = false));
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = o.receiveShadow = true;
+      const m = o.material;
+      m.color.setScalar(1);
+      m.metalness = m.roughness = 1;
+      m.envMapIntensity = 1.0;
+      for (const t of [m.map, m.normalMap, m.metalnessMap]) if (t) t.anisotropy = 8;
+      if (typeof glintWear === "function") glintWear(m);
+    });
+    clapper.add(gltf.scene);
+  },
+  undefined,
+  (e) => console.error("clapper.glb failed to load", e),
+);
 clapper.visible = false;
 const clapperChain = {
   points: [],
@@ -30,7 +54,7 @@ const clapperChain = {
   ready: false,
 };
 for (let i = 0; i < CLAPPER.links; i++) {
-  const link = tor(scene, iron, 0, 0, 0, 0.026, 0.0075);
+  const link = tor(scene, iron, 0, 0, 0, 0.026 * CLAPPER.k, 0.0075 * CLAPPER.k);
   link.scale.y = 1.5;
   link.visible = false;
   clapperChain.meshes.push(link);
@@ -48,8 +72,8 @@ function placeClapper(grip, toFlight, side) {
   clapper.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z));
   clapper.position.copy(grip);
   // Never through the floor: lift the whole clapper if the flight would go under.
-  const tipW = new T.Vector3(0, CLAPPER.tip, 0).applyQuaternion(clapper.quaternion).add(grip);
-  const under = floorHeight(tipW.z) + 0.02 - tipW.y;
+  const tipW = new T.Vector3(0, CLAPPER.tip * CLAPPER.k, 0).applyQuaternion(clapper.quaternion).add(grip);
+  const under = floorHeight(tipW.z) + 0.03 - tipW.y;
   if (under > 0) clapper.position.y += under;
   clapper.updateMatrixWorld(true);
   clapperState.grip.copy(clapper.position);

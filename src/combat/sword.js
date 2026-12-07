@@ -50,7 +50,8 @@ function swingAcross(M) {
 // Called every frame of the hit window until the blade connects. Returns true on a hit.
 function resolveHit() {
   const M = attackMove();
-  if (phase !== "duel" || flatDist(player, keeper) > M.reach) return false;
+  // He is bigger than the reach was tuned for (0.12): his body starts further from his centre.
+  if (phase !== "duel" || flatDist(player, keeper) > M.reach + 0.78 * (IVEN_SIZE - 1)) return false;
   let delta = direction(player, keeper) - knight.rig.rotation.y;
   if (Math.cos(delta) < 0.32) return false;
   let exposed =

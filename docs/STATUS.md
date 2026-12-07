@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.11.3 on review/rodin-officer-0100 (Rodin officer, motion fixes, glint, Astra's notes 1-4); main is 0.9.0
-**Main branch:** 0.9.0 (commit 420276f), live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.12.0 on review/rodin-iven-0120 (Rodin Iven, 2.25 m, new clapper); main is 0.11.3
+**Main branch:** 0.11.3 (commit 37680cb), live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -22,17 +22,17 @@ with the officer and Iven rebuilt on real skeletons.
 | Officer movement and weapons (mocap locomotion, sword, grips) | Claude | Done in 0.4.0, on main |
 | Officer attacks redesigned (Elden Ring pacing) | Claude | Done in 0.5.1, on main |
 | Iven: model, clapper weapon, new moves | Claude | Done, on main (0.9.0) |
-| Rodin officer (paid tool): game-ready model with PBR | Claude | 0.10.0 model + 0.11.0 motion fixes and glint pass, awaiting review |
+| Rodin officer (paid tool): game-ready model with PBR | Claude | Done, on main (0.11.3) |
+| Rodin Iven (model, rig, 2.25 m, new clapper) | Claude | 0.12.0, awaiting review; 0.12.1 next (scenes, AI retune, wrist catch) |
 | GitHub access for Claude | Reid | Done; Claude pushes review branches |
 
 ## Next
 
-1. Review 0.11.0 (Rodin officer + motion fixes, glint, hit reactions, sidesteps, Iven rising, torch plant). Then: getting hit interrupts an attack, wrist-catch framing, stepping in attacks; then plan the dungeon and bosses.
-   Armor: plan in `docs/design/armor-and-equipment.md` (glint first, then removable slots); Reid to decide on a paid 3D tool (Rodin trial suggested).
-2. Next areas use the same environment layers; the kit textures and scripts carry over.
-2. Iven's cutscene poses on the new body (seated, rising, the ending); tune his AI and timings to the new moves.
-3. Getting hit interrupts an attack; turn-in-place and start/stop clips for the officer.
-4. Design bible doc 1: Dungeon and bosses.
+1. Review 0.12.0 (Rodin Iven at 2.25 m, new clapper). Then 0.12.1: Iven's cutscene poses on the new body
+   (seated, rising, the ending), retune his AI and timings (playtest bot vs 0.11.3), wrist-catch framing.
+2. Getting hit interrupts an attack; stepping in attacks; turn-in-place and start/stop clips for the officer.
+3. Design bible doc 1: Dungeon and bosses (before any second area).
+   Armor: plan in `docs/design/armor-and-equipment.md` (removable slots later).
 
 ## Decisions
 
@@ -45,6 +45,7 @@ with the officer and Iven rebuilt on real skeletons.
 - Attack speed as in 0.5.0 is right; swings should commit harder (Reid, Dec 6).
 - Environments are built in Blender in layers (layout, kit, materials, props, baked light, atmosphere); textures are CC0 from Poly Haven (Reid, Dec 6).
 - Builds go to review branches; Reid merges to main.
+- Iven stands 2.25 m, a head over the officer (Reid, Dec 7). Clapper redesign approved (Dec 7).
 
 ## How to check motion
 

@@ -15,9 +15,10 @@ function blockMove(p, delta, avoid = true) {
     const dx = x - keeper.x,
       dz = z - keeper.z,
       l = Math.hypot(dx, dz);
-    if (l < 0.78 && l > 0.001) {
-      x = keeper.x + (dx / l) * 0.78;
-      z = keeper.z + (dz / l) * 0.78;
+    const r = 0.78 * IVEN_SIZE; // his body and coat (he is scaled, 0.12)
+    if (l < r && l > 0.001) {
+      x = keeper.x + (dx / l) * r;
+      z = keeper.z + (dz / l) * r;
     }
   }
   p.set(x, floorHeight(z), z);

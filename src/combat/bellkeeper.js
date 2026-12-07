@@ -31,15 +31,15 @@ function chooseMove(forced, opts = {}) {
   let type = forced;
   if (!type) {
     // The toll, once, as he crosses into his second phase.
-    if (iven2.quick && !iven2.tolled && d < 3.2) {
+    if (iven2.quick && !iven2.tolled && d < 3.2 * IVEN_SIZE) {
       iven2.tolled = true;
       return startCombo(["slam", "slam", "sweep"]);
     }
     const w = behind
       ? { shoulder: 4, sweep: 2, hook: 1 }
-      : d > 3.25
+      : d > 3.25 * IVEN_SIZE
         ? { cast: 4, sweep: 0.6 }
-        : d > 1.8
+        : d > 1.8 * IVEN_SIZE
           ? { sweep: 3, slam: 3, hook: 2, cast: 1, shoulder: 0.5 }
           : { shoulder: 3, hook: 2, sweep: 2, slam: 1 };
     type = pickWeighted(w);
@@ -145,14 +145,14 @@ function keeperAI(dt) {
     cooldown -= dt;
     const a = direction(keeper, player);
     iven.rig.rotation.y = turn(iven.rig.rotation.y, a, dt * 3.4);
-    if (d > 1.7) {
+    if (d > 1.7 * IVEN_SIZE) {
       let v = vec(Math.sin(a), 0, Math.cos(a)).multiplyScalar(
-        dt * (d > 4 ? 2.55 : 1.42),
+        dt * (d > 4 * IVEN_SIZE ? 2.75 : 1.55), // longer legs than before 0.12
       );
       blockMove(keeper, v, false);
       keeperStep += dt * 7;
     }
-    if (cooldown <= 0 && d < 5.6) chooseMove();
+    if (cooldown <= 0 && d < 5.6 * IVEN_SIZE) chooseMove();
     return;
   }
   let m = move;
@@ -162,7 +162,7 @@ function keeperAI(dt) {
   if (iven.ivenModel) {
     let travel = ivenMoveTravel(m, t0, m.t);
     // Lunges stop 1.3 m short of the officer (yoke check: 0.95 m, it is meant to connect).
-    if (travel > 0) travel = Math.min(travel, Math.max(0, d - (m.type === "shoulder" ? 0.95 : 1.3)));
+    if (travel > 0) travel = Math.min(travel, Math.max(0, d - (m.type === "shoulder" ? 0.95 : 1.3) * IVEN_SIZE));
     if (travel) {
       const y = iven.rig.rotation.y;
       blockMove(keeper, vec(Math.sin(y) * travel, 0, Math.cos(y) * travel), false);
@@ -184,15 +184,15 @@ function keeperAI(dt) {
       let hit = false,
         ad = Math.cos(direction(keeper, player) - m.aim);
       if (m.type === "slam") {
-        hit = p > 0.32 && flatDist(tip, player) < 1.16;
+        hit = p > 0.32 && flatDist(tip, player) < 1.16 * CLAPPER.k;
       } else if (m.type === "shoulder") {
-        hit = p > 0.25 && d < 1.8 && ad > 0.1;
+        hit = p > 0.25 && d < 1.8 * IVEN_SIZE && ad > 0.1;
       } else if (m.type === "cast") {
-        hit = flatDist(tip, player) < 0.89;
+        hit = flatDist(tip, player) < 0.89 * CLAPPER.k;
       } else {
         let bearing = direction(keeper, tip);
         hit =
-          d < flatDist(tip, keeper) + 0.31 &&
+          d < flatDist(tip, keeper) + 0.31 * CLAPPER.k &&
           Math.cos(direction(keeper, player) - bearing) > 0.83;
       }
       if (hit) {

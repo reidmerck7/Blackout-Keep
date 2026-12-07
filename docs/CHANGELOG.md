@@ -2,6 +2,21 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.12.0 · Dec 7, 2026 (review branch)
+Iven rebuilt from Reid's Rodin model, and a new clapper.
+- Model: 50k triangles baked from the 500k Rodin mesh (colour with AO, metal/roughness, normals; full PBR
+  like the officer). Shared skeleton with his weight rules: yoke and hoops rigid on the chest, lantern rigid
+  on the hips, hair on the head, the coat on the four spring chains. The model looked up at the bell; his
+  head is brought level in the rest pose (production/characters/iven/rodin).
+- Height: 2.25 m standing straight (was 2.05), a head over the officer. His rig is scaled (IVEN_SIZE), so
+  his moves grow with him; world numbers scale too: clapper and chain (chain 3.6 -> 4.26 m), hit radii, AI
+  ranges, lunge stops, step sizes, his collision radius (0.78 -> 0.92 m) and the officer's reach to him.
+  He walks a little faster on the longer legs (1.42 -> 1.55, closing 2.55 -> 2.75 m/s).
+- Clapper: modelled and baked in Blender (production/props/clapper): forged eye, leather grip bound with
+  rope, hammered square shank with riveted collars, pear-shaped bulb and the short flight; rust and worn
+  edges. Replaces the rod-and-ball that read as a spoon.
+Not yet: cutscene poses on the new body (seated, rising, ending), AI/timing retune, wrist-catch framing (0.12.1).
+
 ## 0.11.3 · Dec 7, 2026 (review branch)
 Reid: no two-handed rest. With the torch planted the free hand lets go and falls back to his side; light
 attacks stay one-handed and only the heavy (right click) is two-handed. The heavy keeps 0.11.2's front

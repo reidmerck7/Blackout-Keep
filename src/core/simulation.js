@@ -97,7 +97,7 @@ function update(dt) {
     }
     // The move carries him forward, but not into Iven.
     let travel = officerMoveTravel(attack, t0, attack.time);
-    if (phase === "duel" && flatDist(player, keeper) < 1.35) travel = 0;
+    if (phase === "duel" && flatDist(player, keeper) < 1.35 + 0.78 * (IVEN_SIZE - 1)) travel = 0;
     if (travel > 0) {
       const y = knight.rig.rotation.y,
         before = player.clone();

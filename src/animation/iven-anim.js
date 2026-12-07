@@ -14,7 +14,9 @@ const ivenAnim = {
   snapshot: null,
   feet: null,
 };
-const IVEN_ANKLE = 0.13,
+// IVEN_ANKLE: ankle height above the floor in the world; IVEN_SCALE: his legs against the officer's
+// clips, in his own frame (the rig itself is scaled by IVEN_SIZE).
+const IVEN_ANKLE = 0.126 * IVEN_SIZE,
   IVEN_SCALE = 0.98 / 0.88;
 
 function ivenModelReady(f) {
@@ -35,7 +37,7 @@ function ivenLoco(f, dt) {
   const want = v < 0.3 ? 0 : clamp((v - 0.3) / 0.6, 0, 1);
   A.weights.walk = T.MathUtils.lerp(A.weights.walk, want, 1 - Math.exp(-dt * 6));
   A.weights.stand = 1 - A.weights.walk;
-  const stride = officerClips.clips.walk.stride * IVEN_SCALE;
+  const stride = officerClips.clips.walk.stride * IVEN_SCALE * IVEN_SIZE;
   if (step < 1) A.phase += step / stride;
   const joints = officerClips.controls.map((n) => f.ctrl[n]),
     acc = joints.map(() => new T.Quaternion(0, 0, 0, 0)),
@@ -57,12 +59,12 @@ function ivenLoco(f, dt) {
   }
   joints.forEach((j, i) => j.quaternion.copy(acc[i].normalize()));
   f.body.position.copy(offset);
-  f.body.position.y += ground + floorHeight(p.z) - p.y;
+  f.body.position.y += (ground + floorHeight(p.z) - p.y) / IVEN_SIZE;
   // An old man's carriage: stooped at the chest, chin up to see past the yoke, slow breath.
   f.ctrl.chest.rotation.x += 0.16 + 0.012 * Math.sin(clock * 1.1);
   f.ctrl.upperChest.rotation.x += 0.08;
-  f.ctrl.neck.rotation.x -= 0.12;
-  f.ctrl.head.rotation.x -= 0.1;
+  f.ctrl.neck.rotation.x -= 0.06;
+  f.ctrl.head.rotation.x -= 0.05;
   ivenPlantFeet(f, dt);
 }
 // Standing, Iven turns by stepping: each foot stays where it is until the stance has turned or
@@ -82,7 +84,7 @@ function ivenPlantFeet(f, dt) {
     let worst = -1,
       err = 0;
     A.lock.forEach((k, i) => {
-      const e = Math.hypot(k.w.x - want[i].x, k.w.z - want[i].z) / 0.2 + Math.abs(Math.atan2(Math.sin(yaw - k.yaw), Math.cos(yaw - k.yaw))) / 0.45;
+      const e = Math.hypot(k.w.x - want[i].x, k.w.z - want[i].z) / (0.2 * IVEN_SIZE) + Math.abs(Math.atan2(Math.sin(yaw - k.yaw), Math.cos(yaw - k.yaw))) / 0.45;
       if (e > 1 && e > err) (err = e), (worst = i);
     });
     if (worst >= 0) A.lock[worst].step = { from: A.lock[worst].w.clone(), fromYaw: A.lock[worst].yaw, t: 0 };
@@ -95,7 +97,7 @@ function ivenPlantFeet(f, dt) {
       k.step.t += dt / 0.34;
       const u = ease(Math.min(1, k.step.t));
       target = k.step.from.clone().lerp(want[i], u);
-      target.y += 0.09 * Math.sin(Math.PI * Math.min(1, k.step.t));
+      target.y += 0.09 * IVEN_SIZE * Math.sin(Math.PI * Math.min(1, k.step.t));
       footYaw = k.step.fromYaw + Math.atan2(Math.sin(yaw - k.step.fromYaw), Math.cos(yaw - k.step.fromYaw)) * u;
       if (k.step.t >= 1) {
         k.w.copy(want[i]);
@@ -124,7 +126,7 @@ function ivenHoldClapper(f, grip, aim) {
   placeClapper(grip, aim, side.lengthSq() > 0.1 ? side : null);
   f.rig.updateMatrixWorld(true);
   handTo(f, 1, clapperState.grip.clone(), new T.Vector3(0.8, -0.4, -0.5));
-  handTo(f, 0, clapperState.grip.clone().addScaledVector(aim, 0.3), new T.Vector3(-0.8, -0.4, -0.5));
+  handTo(f, 0, clapperState.grip.clone().addScaledVector(aim, 0.3 * IVEN_SIZE), new T.Vector3(-0.8, -0.4, -0.5));
   f.rig.updateMatrixWorld(true);
 }
 function ivenReadyPose(f) {
@@ -168,6 +170,8 @@ function ivenMovePose(f, m, dt) {
   const a = m.frame;
   a.yaw = f.rig.rotation.y;
   const D = { feet: M.feet, duration: M.feet[M.feet.length - 1][0] };
+  // Feet are authored in his own frame; the feet he starts from are in the world (scaled down here).
+  const aLocal = { ...a, feetStart: a.feetStart.map((w) => w.clone().sub(a.origin).divideScalar(IVEN_SIZE).add(a.origin)) };
   for (const j of ivenJoints(f)) j.quaternion.identity();
   const [hy, hp] = moveAt(M.hips, t),
     [cy, cp, cr] = moveAt(M.chest, t),
@@ -182,13 +186,13 @@ function ivenMovePose(f, m, dt) {
   );
   f.ctrl.neck.rotation.set(-cp * 0.35, -cy * 0.4, 0, "YXZ");
   f.ctrl.head.rotation.set(-cp * 0.3, -cy * 0.4, 0, "YXZ");
-  f.body.position.set(0, -drop + 0.06 * heave + floorHeight(p.z) - p.y, 0);
+  f.body.position.set(0, -drop + 0.06 * heave + (floorHeight(p.z) - p.y) / IVEN_SIZE, 0);
   f.rig.updateMatrixWorld(true);
   ["R", "L"].forEach((side, i) => {
     const l = f.legs[i],
-      foot = moveFoot(a, D, side, Math.min(t, D.duration)),
-      w = moveToWorld(a, foot.x, foot.z);
-    w.y = floorHeight(w.z) + IVEN_ANKLE + foot.lift;
+      foot = moveFoot(aLocal, D, side, Math.min(t, D.duration)),
+      w = moveToWorld(a, foot.x * IVEN_SIZE, foot.z * IVEN_SIZE);
+    w.y = floorHeight(w.z) + IVEN_ANKLE + foot.lift * IVEN_SIZE;
     limb(l.thigh, l.shin, l.ankle.position, w, new T.Vector3(l.s * 0.15, 0.05, 1));
     f.rig.updateMatrixWorld(true);
     const flat = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), a.yaw + l.s * 0.22);
@@ -200,7 +204,7 @@ function ivenMovePose(f, m, dt) {
   if (M.release !== undefined && t >= M.release && t < M.catch) {
     // The clapper is out on the chain: hands empty, reaching and then hauling.
     handTo(f, 1, grip, new T.Vector3(0.8, -0.4, -0.5));
-    handTo(f, 0, grip.clone().add(new T.Vector3(0, -0.05, 0)).addScaledVector(aim, 0.12), new T.Vector3(-0.8, -0.4, -0.5));
+    handTo(f, 0, grip.clone().add(new T.Vector3(0, -0.05, 0)).addScaledVector(aim, 0.12 * IVEN_SIZE), new T.Vector3(-0.8, -0.4, -0.5));
     ivenCastFlight(f, m, M, t);
     ivenAnim.hold = false;
   } else if (M.release !== undefined && t >= M.catch && t < M.catch + 0.25 && m.flightEnd) {
@@ -231,11 +235,11 @@ function ivenCastFlight(f, m, M, t) {
       to = m.target.clone().sub(hoop);
     to.y = 0;
     const reach = Math.sqrt(Math.max(0.5, clapperReach() ** 2 - hoop.y ** 2)) - 0.2;
-    to.setLength(Math.min(reach, Math.max(1.6, to.length())));
+    to.setLength(Math.min(reach, Math.max(1.6 * IVEN_SIZE, to.length())));
     const land = hoop.clone().add(to);
-    land.y = floorHeight(land.z) + 0.14;
+    land.y = floorHeight(land.z) + 0.14 * IVEN_SIZE;
     const home = f.rig.localToWorld(new T.Vector3(0.1, 0, 1.25));
-    home.y = floorHeight(home.z) + 0.14;
+    home.y = floorHeight(home.z) + 0.14 * IVEN_SIZE;
     m.flight = { start, land, home, dir: to.clone().normalize() };
   }
   const F = m.flight;
@@ -254,7 +258,7 @@ function ivenCastFlight(f, m, M, t) {
     aim = F.dir.clone().add(new T.Vector3(0, -0.15, 0)).normalize();
   }
   // The grip point is behind the eye; place the clapper so its flight sits at `pos`.
-  const grip = pos.clone().addScaledVector(aim, -CLAPPER.flight);
+  const grip = pos.clone().addScaledVector(aim, -CLAPPER.flight * CLAPPER.k);
   placeClapper(grip, aim, new T.Vector3(0, 1, 0).cross(aim).lengthSq() > 0.1 ? new T.Vector3(0, 1, 0).cross(aim).normalize() : null);
   m.flightEnd = { grip: clapperState.grip.clone(), aim: aim.clone() };
 }
@@ -308,7 +312,7 @@ function ivenPose(dt) {
     f.rig.updateMatrixWorld(true);
     const aim = new T.Vector3(0, -1, 0).applyQuaternion(clapper.quaternion);
     handTo(f, 1, clapperState.grip.clone(), new T.Vector3(0.8, -0.4, -0.5));
-    handTo(f, 0, clapperState.grip.clone().addScaledVector(aim, 0.3), new T.Vector3(-0.8, -0.4, -0.5));
+    handTo(f, 0, clapperState.grip.clone().addScaledVector(aim, 0.3 * IVEN_SIZE), new T.Vector3(-0.8, -0.4, -0.5));
   }
   // His head rides a long neck: it trails the body a little and settles.
   if (mode !== "film") {
@@ -362,7 +366,7 @@ function ivenReactPose(f, dt) {
   if (clav) clav.rotateZ(-side * 0.28 * env); // the near shoulder buckles
   f.ctrl.head.rotateX(0.15 * env);
   // Shoved back a little (real travel, away from the officer).
-  const push = 0.12 * clamp(u / 0.22, 0, 1);
+  const push = 0.12 * IVEN_SIZE * clamp(u / 0.22, 0, 1);
   const away = new T.Vector3(keeper.x - player.x, 0, keeper.z - player.z);
   if (away.lengthSq() > 1e-6 && push > R.pushed) {
     away.normalize().multiplyScalar(push - R.pushed);
@@ -377,9 +381,9 @@ function ivenReactPose(f, dt) {
     f.rig.updateMatrixWorld(true);
     const at = leg.ankle.getWorldPosition(new T.Vector3()),
       back = new T.Vector3(0, 0, -1).applyQuaternion(f.rig.getWorldQuaternion(new T.Quaternion()));
-    at.addScaledVector(back, 0.22 * step);
+    at.addScaledVector(back, 0.22 * IVEN_SIZE * step);
     at.x += 0; // keep the line
-    if (lifting) at.y += 0.07 * Math.sin(Math.PI * (u < 0.5 ? segment(u, 0.08, 0.32) : segment(u, 0.62, 0.92)));
+    if (lifting) at.y += 0.07 * IVEN_SIZE * Math.sin(Math.PI * (u < 0.5 ? segment(u, 0.08, 0.32) : segment(u, 0.62, 0.92)));
     const footQ = leg.ankle.getWorldQuaternion(new T.Quaternion());
     limb(leg.thigh, leg.shin, leg.ankle.position, at, new T.Vector3(leg.s * 0.15, 0.05, 1));
     f.rig.updateMatrixWorld(true);
@@ -392,5 +396,5 @@ function ivenMoveTravel(m, t0, t1) {
   if (!M) return 0;
   const a = ivenMoveTime({ ...m, t: t0 }, M),
     b = ivenMoveTime({ ...m, t: t1 }, M);
-  return moveAt(M.root, b)[0] - moveAt(M.root, a)[0];
+  return (moveAt(M.root, b)[0] - moveAt(M.root, a)[0]) * IVEN_SIZE;
 }
