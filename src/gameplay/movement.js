@@ -11,7 +11,7 @@ function movement() {
 // Stamina per dodge (Reid, Dec 7: half of the old 22).
 const DODGE_COST = 11;
 function dodge() {
-  if (mode !== "play" || roll || hurt > 0.25) return;
+  if (mode !== "play" || roll || hurt > 0.25 || guardBroken > 0) return;
   if (stamina < DODGE_COST) {
     dodgeBuffer = 0;
     announce("Not enough stamina to dodge", 1.3);

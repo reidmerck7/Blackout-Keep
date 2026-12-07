@@ -2,6 +2,7 @@ function update(dt) {
   let sprinting = false;
   elapsed += dt;
   if (torchAct) advanceTorchAct(dt);
+  updateGuard(dt);
   hurt = Math.max(0, hurt - dt);
   bossHurt = Math.max(0, bossHurt - dt);
   ropeWait = Math.max(0, ropeWait - dt);
@@ -35,15 +36,16 @@ function update(dt) {
       else player.copy(candidate);
     }
   } else {
-    const input = attack ? vec(0, 0, 0) : movement();
+    const input = attack || guardBroken > 0 ? vec(0, 0, 0) : movement();
     sprinting =
       !attack &&
+      guarding === 0 &&
       input.lengthSq() > 0 &&
       stamina > 1 &&
       (keys.has("ShiftLeft") || keys.has("ShiftRight"));
     // In the fight he moves at a run (Reid: strafing felt painstakingly slow at 2.15 m/s).
     const wish = input.multiplyScalar(
-      sprinting ? 3.9 : phase === "duel" ? 3.05 : 1.75,
+      sprinting ? 3.9 : guarding > 0 ? Math.min(SHIELD.walk, phase === "duel" ? 3.05 : 1.75) : phase === "duel" ? 3.05 : 1.75,
     );
     if (sprinting) stamina = Math.max(0, stamina - 10 * dt);
     const change = wish.clone().sub(travelVelocity);
@@ -136,7 +138,10 @@ function update(dt) {
       }
     }
   } else if (!roll && !sprinting)
-    stamina = Math.min(100, stamina + (phase === "duel" ? 17 : 30) * dt);
+    stamina = Math.min(
+      100,
+      stamina + (phase === "duel" ? 17 : 30) * (guarding > 0 ? SHIELD.regen : 1) * dt,
+    );
   keeperAI(dt);
   if (roll > 0) roll = Math.max(0, roll - dt);
   if (!specialHint && player.z < 7 && phase === "walk") {

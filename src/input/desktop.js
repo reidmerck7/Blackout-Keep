@@ -38,7 +38,10 @@ addEventListener("keydown", (e) => {
       swing(false);
       break;
     case "KeyK":
-      swing(true);
+      if (!shieldOut) swing(true); // with the shield out K is held to block (shield.js)
+      break;
+    case "KeyX":
+      toggleShield();
       break;
     case "KeyF":
       plantTorch();
@@ -89,6 +92,7 @@ addEventListener("keydown", (e) => {
 addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => {
   keys.clear();
+  guardHeld = false;
   if (mode === "play") pause();
 });
 document.addEventListener("visibilitychange", () => {
@@ -99,9 +103,15 @@ renderer.domElement.addEventListener("mousedown", (e) => {
   if (!document.pointerLockElement) capture();
   drag = true;
   if (e.button === 0) swing(false);
-  if (e.button === 2) swing(true);
+  if (e.button === 2) {
+    if (shieldOut) guardHeld = true;
+    else swing(true);
+  }
 });
-addEventListener("mouseup", () => (drag = false));
+addEventListener("mouseup", (e) => {
+  drag = false;
+  if (e.button === 2) guardHeld = false;
+});
 renderer.domElement.oncontextmenu = (e) => e.preventDefault();
 addEventListener("mousemove", (e) => {
   if (

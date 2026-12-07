@@ -198,7 +198,7 @@ function keeperAI(dt) {
       }
       if (hit) {
         m.hits.add(key);
-        injure(damage);
+        injure(damage, m.type);
       }
     }
     if (m.type === "slam" && p > 0.32 && !m.grate) {

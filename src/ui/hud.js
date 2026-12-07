@@ -2,8 +2,12 @@ function updateHud() {
   el("health").style.width = hp + "%";
   el("stamina").style.width = stamina + "%";
   el("resolve").style.width = (guard / 125) * 100 + "%";
-  el("stance").textContent = planted
-    ? "Two-handed  ·  torch planted"
+  el("stance").textContent = shieldOut
+    ? guardBroken > 0
+      ? "Guard broken"
+      : "Sword and shield  ·  hold right click to block"
+    : planted
+    ? "Two-handed  ·  torch planted  ·  X for the shield"
     : "Watch sword  ·  torch carried";
   el("reticle").hidden = true;
   el("place").textContent = player.z > 7 ? "GATEHOUSE STAIR" : "BELL CHAPEL";

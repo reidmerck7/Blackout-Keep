@@ -20,6 +20,7 @@ function swing(heavy, chained = false) {
     phase === "after"
   )
     return;
+  if (shieldAct || guardBroken > 0 || (heavy && shieldOut)) return;
   if (heavy && !planted) {
     announce("Plant your torch with F to free your sword hand.", 2.2);
     return;
@@ -84,8 +85,14 @@ function resolveHit() {
   }
   return true;
 }
-function injure(amount) {
+function injure(amount, type) {
   if (hurt > 0 || roll > 0) return;
+  // A raised shield facing the blow takes it (shield.js): chip damage, no stagger.
+  const chip = blockHit(amount, type);
+  if (chip !== null) {
+    hp = Math.max(1, hp - chip);
+    return;
+  }
   hp = Math.max(0, hp - amount);
   hurt = 0.48;
   sound(132, 0.22, "sawtooth", 0.11, 38);
