@@ -84,6 +84,7 @@ function ivenLoco(f, dt, gait) {
   // Walking in a cutscene his feet are held on the stone through each stance (the officer's foot lock).
   if (gait && A.weights.stand < 0.6) {
     A.walkFeet = A.walkFeet || {};
+    A.walkFeet.weights = A.weights; // officerFootLock reads the stand weight (0.14.1 start steps)
     if (A.standLock) {
       A.walkFeet.lock = A.standLock.map((k) => (k.step ? null : { at: k.w.clone(), w: 1, yaw: k.yaw, out: false }));
       A.standLock = null;
