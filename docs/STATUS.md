@@ -7,6 +7,7 @@ Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you fi
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
+**Token budget / Astra relay workflow:** `docs/HANDOFF.md`, "Token budget and Astra"
 
 ## Sprint goal (winter break)
 
@@ -28,45 +29,25 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-000000. Environment to souls quality (Reid approved Dec 8, plan: project files environment/environment-plan.md):
-   (1) quick win 0.20.0 MERGED: new 2K stone, surface pass, decals, depth haze; (2) stone kit: 0.21.1 MERGED Dec 8 (displaced slate walls
-   and flagstone floor via production/environments/kit/stone_kit.py); next kit pieces: chipped columns/arches,
-   doorways, stairs; (3) hero props: Astra is drawing turnarounds (brief: project files
-   environment/astra-props-brief.md). Reid finds Rodin by hand tedious: build furniture/stone props in Blender
-   from Astra's sheets, Rodin (API, Reid's key, never stored) only for the statue once the network allows it;
-   (4) set dressing. Lighting stays as is.
+Done and merged (details in CHANGELOG): Rodin officer and Iven, sword, shield, strafe, attacks rework and
+follow-ups, deaths, cutscenes, finger bones, hit feedback, lighting, environment quick win and stone kit.
 
-00000. Merged 0.19.1 (Dec 8, review/hit-feedback-0191): bloody slash sounds, red tinge when struck, hitstop freeze, flinch + hit-interrupt, camera kick, blood/sparks. Tune after Reid plays it.
+1. **Environment to souls quality** (plan: project files environment/environment-plan.md). Hero props 0.22.1
+   on review/rodin-props-0220 awaits Reid's review; after it merges, the stone-kit side drops the baked
+   pews/bench from chapel_props.py. Next kit pieces: chipped columns/arches, doorways, stairs. Then set dressing.
+   Lighting stays as is.
+2. **Arena rework** (Reid, Dec 8): rounder, more of an arena, fitted to the Iven fight; Elden Ring dungeon and
+   boss arenas as reference. Astra does the layout/concept from Claude's brief (relay workflow in HANDOFF).
+3. **Destructible props** (Reid, Dec 8): props break on contact with the officer, Iven, or attacks. Do it on
+   the rebake that removes the old pews, after the arena rework.
+4. **Music** (Reid, Dec 8): current track becomes pause/rest/campfire/title music; add a quieter exploration
+   track and a separate boss-fight track.
+5. Officer motion: stepping in attacks, turn-in-place and start/stop clips; starting sideways from standing
+   slides ~0.9 m (add a first turn-step).
+6. Design bible doc 1: dungeon and bosses (before any second area).
 
-0000. Merged 0.19.0 (Dec 8): officer finger bones, fingers wrap the sword grip / torch shaft (officer-hands.js).
-
-000. Merged 0.18.0 (Dec 8): authored officer death (stagger back, look down, fall backward, lie still).
-
-0. Merged 0.17.0 (Iven motion pass, refs in docs/design/animation-method.md section 5). 0.18.1 adds the rising bell,
-   whirling bell and falling bell (both phases, can be held), plus harder pacing; bell rush and toll ring left out on purpose (overlap).
-
-0. Merged 0.18.5 (Dec 8): attack rework. Merged 0.19.3 (Dec 8): the attack follow-ups (shield-out cut pose, cut2 finish away from the head,
-   heavy free-hand release, sprint attack held level at chest height). sprintHeavy left as is.
-
-00. Merged 0.16.2 (Dec 7): deaths (collapse.js, bodies still once down) + cutscene walking + Iven waking in the ending.
-- Review 0.15.0 (deaths: `src/animation/collapse.js`). Open threads in parallel: strafe (0.13.x), shield (0.14.x),
-  cutscene walking (0.16.0, will use `collapseRest` / `collapseRelease` for Iven waking in the ending).
-  Known: after Iven lands his legs can shuffle a little before he goes still.
-0. Merged 0.14.2: old knight/keeper models and unused assets removed; "Enter the keep" waits for the real
-   models. Open branches (light 0.14.1, attacks, deaths, cutscenes) rebase onto it; only docs/build-number conflicts.
-
-0. Starting sideways from standing still slides (~0.9 m): add a first turn-step so the hips don't rotate over planted feet. Then the attack rework (docs/design/animation-method.md).
-
-0. Shield (0.14.0, on top of strafe 0.13.2): merges together with strafe after Reid's preview. Attacks with the shield out still use the old free-arm pose.
-
-0. Review 0.13.1 (sword grip fit). New sword merged in 0.13.0; Rodin source zip 920d0a5e-... is in the project files, not the repo.
-
-1. Merged 0.12.1 (Rodin Iven at 2.25 m, new clapper, seated/rising/ending on the new body, wrist-catch shot,
-   AI retune). Known: the sweep is still his most dangerous move for the bot; the coat stretches a little
-   between hem and boot on long steps.
-2. (Hit-interrupt done in 0.19.1.) Stepping in attacks; turn-in-place and start/stop clips for the officer.
-3. Design bible doc 1: Dungeon and bosses (before any second area).
-   Armor: plan in `docs/design/armor-and-equipment.md` (removable slots later).
+Known: Iven's legs can shuffle a little after he lands before going still; his coat stretches between hem and
+boot on long steps; the sweep is his most dangerous move for the bot.
 
 ## Decisions
 

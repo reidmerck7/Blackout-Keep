@@ -2,6 +2,11 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## Docs · Dec 8, 2026 (review/token-workflow, no build change)
+Token-budget workflow (Reid approved): HANDOFF section "Token budget and Astra" (one image per build, helper
+model for render sheets, Astra relay through briefs Claude writes), tools/start.sh for thread startup,
+HANDOFF trimmed of 0.9-era history, STATUS Next list rewritten (arena rework, destructible props, music).
+
 ## 0.21.1 · Dec 8, 2026 (review/stone-kit-0210, merged to main with 0.21.0)
 Performance pass for 60 fps with the stone kit (Reid).
 - Surface shader: the damp/silt/algae noise now reads one 256 px tiling noise texture twice per pixel

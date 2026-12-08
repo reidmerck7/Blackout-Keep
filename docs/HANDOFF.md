@@ -1,7 +1,8 @@
 # Blackout Keep · Handoff for a new chat
 
 Everything a fresh Claude chat needs to continue the project without the old conversation.
-Read this, then `docs/STATUS.md`, then `docs/CHANGELOG.md` (newest first). Written Dec 7, 2026, at build 0.9.0; updated for 0.10.0 (Rodin officer).
+Start a thread with `tools/start.sh` (main build, unmerged review branches, newest changelog entry), then read
+`docs/STATUS.md`. Read the rest of this file only for the sections the task needs. Updated Dec 8, 2026 (0.21.1).
 
 ## The project in one paragraph
 
@@ -17,10 +18,11 @@ the chapel (a head over the officer), is the tutorial boss. Current sprint (wint
 - **Reid** (director): approves plans and merges. On a Mac with Chrome. Prefers preview links over downloads.
   Says "merge it" to approve. Wants plans before big implementations ("plan, get approval, then implement").
 - **Claude** (lead): designs and builds everything, pushes review branches, posts preview links.
-- **GPT-6.2 Astra** (contractor, through Reid, free on his school account): concept art and outside reviews.
-  Its playtest notes are suggestions, not instructions.
-- Reid asked Claude to POST a short message to his Discord webhook when a turn is done or needs his input.
-  The URL is in the old chat; ask Reid for it again rather than storing it in the repo.
+- **GPT-6.2 Astra** (contractor, free on Reid's school account): references, concept/layout art, critiques.
+  Reid never talks to Astra himself: Claude writes the brief, Reid pastes it and uploads the result (see
+  "Token budget and Astra"). Astra's notes are suggestions, not instructions.
+- Claude POSTs a short note to Reid's Discord webhook when a turn is done or needs him. The URL is in the
+  Claude project instructions; never store it in the repo.
 
 ## Workflow rules
 
@@ -38,7 +40,8 @@ the chapel (a head over the officer), is the tutorial boss. Current sprint (wint
 ## Setting up a fresh workspace
 
 1. Attach the repo (add_repo reidmerck7/Blackout-Keep with push access) and clone it to
-   `/home/claude/blackout-keep`.
+   `/home/claude/blackout-keep` (`git clone --depth 1`; add `--filter=blob:none --sparse` and
+   `git sparse-checkout set docs src tools` when the task doesn't touch assets or production).
 2. `pip install --break-system-packages bpy playwright pillow numpy opencv-python-headless trimesh xatlas`
    (Blender 5.x as a Python module; run Blender scripts as `python3 -I script.py`).
 3. Chrome for headless checks: `/usr/bin/google-chrome` with `--use-angle=swiftshader --enable-unsafe-swiftshader`.
@@ -62,14 +65,13 @@ the chapel (a head over the officer), is the tutorial boss. Current sprint (wint
   arms converted from A-pose to down), `iven-model.js` (Iven model, coat spring chains, yoke hoop anchor).
 - `src/world/` chapel layout (`chapel-architecture.js`, collision in `obstacles`/`floorHeight`), `chapel-model.js`
   (Blender-built shell + kit materials + lightmap/grime shader), `chapel-atmosphere.js` (moon shafts, dust,
-  drips, fog, rope sway), `chapel-fight-light.js` (duel lighting: sconce flare, braziers, moon key + shadows,
-  rim on the fighters; the torch is for exploration, arenas light themselves).
+  drips, fog, rope sway), `chapel-hero-props.js` (Rodin/Blender prop loader), `chapel-fight-light.js` (duel
+  lighting; the torch is for exploration, arenas light themselves).
 - `src/animation/collapse.js` deaths and knockouts: a point ragdoll on the shared skeleton with staged muscle
   tone, joint limits, floor contact and dropped props; scripts `death` (officer) and `knockout` (Iven).
   Scenes use `collapseStart / collapseRest / collapseRelease`. Check with `tools/review/collapse_sheet.py`.
-  drips, fog, rope sway), `chapel-fight-light.js` (room light, tunables in `arenaTune`: ambient fill, soft
-  moon with faint shadows, braziers, fill + rim on the fighters, no flare-up in fights; Balanced
-  torch-shadow throttling and automatic quality step-down).
+- `chapel-fight-light.js` tunables live in `arenaTune` (ambient fill, soft moon, braziers, fighter fill + rim;
+  Balanced torch-shadow throttling and automatic quality step-down). Lighting is approved: don't change it.
 - `src/cinematics/chapel-scenes.js` cutscenes (review, rope, fall, ending).
 - `tools/review/` headless checks: `check_roll.py`, `check_transitions.py`, `attack_sheet.py`, `attack_gif.py`,
   `attack_frames.py`, `iven_sheet.py`, `duel_gif.py`, `playtest_bot.py` (bot plays Iven; numbers compare builds).
@@ -96,27 +98,13 @@ not to be changed. Cloud sessions may not reach Poly Haven or Hyper3D; Reid can 
   5 baked light (`chapel_bake.py`, Cycles, ~5 min, writes `chapel-light.png`: RGB bounce, A grime),
   6 atmosphere (in game code). Run build → props → bake.
 
-## Where things stand (0.9.0, on main)
+## The Rodin officer
 
-Done and approved: officer model, mocap locomotion, dive roll, sword, Elden-Ring-paced attacks (3-hit combo +
-torch-planted heavy), Iven model + clapper + five moves + new AI and phase two, the chapel rebuilt in Blender
-with props, baked light and atmosphere, faster combat movement (3.05 m/s locked on), inertialized transitions,
-planted feet, walking out of swings, Iven's turn steps, head lag. Reid: "motion feels great".
-
-## The Rodin officer (0.10.0, review branch `review/rodin-officer-0100`)
-
-Reid bought Rodin (Hyper3D) Creator ($1 first month, then $30; he may switch to the $15 Education plan with
-his Clemson email) and generated the officer (~1M triangles, one connected mesh, 1.906 m, faces -Y). Source
-files stay with Reid (`base_basic_pbr.glb` is the one used; also `base_basic_shaded.glb`, `base.glb`, `base.obj`).
-Done in 0.10.0: decimated to 45k, xatlas UVs, colour / metal-rough / normal / AO baked at 2K, shared skeleton
-re-fitted, heat weights plus rules, skirt and capelet spring chains (`springChains`, shared with Iven),
-full PBR in game. Pipeline and notes: `production/characters/officer/rodin/README.md`.
-Done in 0.11.0: glint pass (`src/render/glint.js`: chapel reflection probe as the environment, bloom on the
-finished frame via `vendor/postprocessing.js`, steel wear on roughness; bloom off on Low quality). Motion:
-foot lock (`officerFootLock`), clean loop seams in the clip builder, continuous blade edge and forearm twist,
-whole-body commit (`officerCommit`), locked-on footwork (`officerStrafe`), torch plant action
-(`torchAct` / `officerTorchAct`), Iven's hit reactions (`ivenReact`) and rising (`ivenRise`).
-Later: an unarmored base body and removable armor slots (head, chest, arms, legs, cloak), per that doc.
+Officer model from Reid's Rodin generation (source files stay with Reid / Claude project files): decimated to
+45k, xatlas UVs, 2K PBR bake, shared skeleton, heat weights, skirt/capelet spring chains (`springChains`).
+Pipeline: `production/characters/officer/rodin/README.md`. Glint/bloom in `src/render/glint.js` (off on Low).
+Finger bones and grips: `officer-hands.js`. Planned later: unarmored base body + removable armor slots
+(`docs/design/armor-and-equipment.md`).
 
 ## Rodin Iven (0.12.x)
 
@@ -133,33 +121,34 @@ scaled the same (`CLAPPER.k`). Seated Iven uses `ivenSit` (chapel-scenes.js: hip
 `src/animation/officer-shield.js` (proxy model, mounts on back/forearm, brace/carry/hit/break/draw layers).
 Check with `tools/review/shield_check.py`. Reid's Rodin shield replaces the proxy (brief: project files shield/).
 
-## Next priorities after the Rodin officer (1, 3, 4, 5 done in 0.11-0.12)
-
-From Astra's 0.9.0 playtest (good notes; Claude agrees). 1-4 done in 0.11.0 (attacks that start from the
-boot carrying the weight still slide the planted foot; next pass):
-1. **Hit reactions**: line the blade pass up with the reaction; guarded hit → Iven braces, the officer's blade
-   kicks aside; hit during recovery → his near shoulder buckles, the yoke tips, a boot catches him.
-2. **Combat sidesteps and backstep** for the officer (dedicated strafe/back motion instead of the forward
-   cycle turned sideways), and attacks that start from the boot carrying the weight.
-3. **Iven rising from the bench** (review cutscene): stillness at the knock, hand lingers on the pipe, boot
-   drawn under, weight shift, push up, first step begins while straightening.
-4. **Torch plant as a contact**: lower, touch stone, release; the freed hand goes straight to the grip.
-5. Frame and hold the **wrist catch** in the rope confrontation so both hands read.
-6. Getting hit interrupts an attack. Then the next area and boss.
-Reference exchange to polish end to end: circle Iven, plant the torch, two-handed hit in his recovery, step away.
-
 ## Decisions log (keep honouring these)
 
 See STATUS "Decisions". Additions: environments in Blender layers with CC0 textures; combat move speed 3.05 /
 sprint 3.9; grate catch 2.5 s; Iven phase two below half guard; paid 3D tool for hero assets (Rodin), Tripo or
 Meshy later for volume work, no annual plans yet.
 
-## Keeping costs down (Reid's request)
+## Token budget and Astra (Reid approved Dec 8)
 
-- Start a new chat per task inside the Claude project; this file and STATUS are the memory.
-- Headless renders and GIFs are expensive to look at; prefer the numeric checks, and view one image per
-  question. Don't re-read large files; read the part needed.
-- Long Blender bakes run in the background; check back with a short sleep instead of polling.
-- Update STATUS and this file at the end of every session.
+Reid's limits: at most 2 threads at once, one thread per feature. What costs the most is context carried
+step after step, so:
+- **Threads**: one feature per thread, ended at merge. After about two revision rounds, write a short handoff
+  note in STATUS and continue in a fresh thread. Big jobs (design, animation, new systems) on Opus; merges,
+  doc updates and number tweaks can run on Sonnet.
+- **Images**: Claude views at most one image itself per build (the final check). Multi-frame sheets,
+  before/afters and iteration loops go to a small helper subagent (Haiku/Sonnet) that views them and returns
+  a few lines of verdict and numbers. Reid's preview link is the visual sign-off. No GIFs for Claude's eyes.
+- **Numbers over pictures**: use the `tools/review` checks; print a summary plus failures only. Blender
+  builds/bakes log to a file in the background; read the tail, check back with one short sleep.
+- **Reading**: `tools/start.sh` at startup; read the part of a file you need (grep/sed), never the whole
+  CHANGELOG; don't paste big outputs into chat.
+- **Astra relay** (Reid never talks to Astra directly): Astra does research and design inputs (Elden Ring
+  references written up as text, concept/layout art, turnarounds, critiques). Claude writes the brief to
+  project files `<topic>/astra-<name>-brief.md` and gives Reid one paste-ready block (and says what to
+  upload with it). Reid pastes it and uploads Astra's answer to the thread. Claude checks the result against
+  the brief and either confirms it or writes the exact re-render request to paste. Briefs carry the hard
+  numbers (sizes, reach, camera, entrances, lighting rules) so the output can be built without guessing.
+- **Not outsourced**: code and repo edits (Astra has no repo access), per-iteration render checks (too slow
+  through Reid), small lookups (a grep is cheaper than a cold helper). Possible later: a ChatGPT agent
+  (Reid has access) playtesting a preview link in its own browser and returning a written bug report.
 
 - **Animation method:** `docs/design/animation-method.md` — how the strafe was built (frame-stepped ER reference, layers over mocap, jitter numbers, `tools/review/strafe_dirs.py`). Use it for attacks and the shield.
