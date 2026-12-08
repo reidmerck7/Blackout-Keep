@@ -243,7 +243,7 @@ function poseDiveRoll(f) {
     f.spine.upperChest.rotation.set(0.26 * curl, 0, 0);
     f.spine.neck.rotation.set(0.22 * curl - 0.1 * lean, 0, 0);
   }
-  f.weapon.rotation.set(-0.87, 0, 0);
+  f.weapon.rotation.set(-0.87 + (typeof SWORD_GRIP !== "undefined" ? SWORD_GRIP.pitch : 0), 0, 0);
 
   // Feet carry weight during the gather and from the plant onward.
   // In the gather the feet stay where they stood (fixed in the world, not dragged along with the body),
@@ -413,7 +413,9 @@ function swordReach(f) {
 function keepSwordOffFloor(f) {
   const reach = swordReach(f);
   f.rig.updateMatrixWorld(true);
-  const grip = f.weapon.getWorldPosition(vec()),
+  // The sword's own axis runs through the fist, offset from the weapon origin (SWORD_GRIP x/z).
+  const m = f.swordMount ? f.swordMount.position : vec(),
+    grip = f.weapon.localToWorld(vec(m.x, 0, m.z)),
     world = f.weapon.getWorldQuaternion(new T.Quaternion()),
     blade = vec(0, -1, 0).applyQuaternion(world);
   const fixed = clearAxis(grip, blade, reach.tip, reach.pommel, 0.06);
