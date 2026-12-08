@@ -1,6 +1,5 @@
 function blockMove(p, delta, avoid = true) {
-  let x = clamp(p.x + delta.x, -5.52, 5.52),
-    z = clamp(p.z + delta.z, -9.25, 17.6);
+  let [x, z] = arenaClamp(p.x + delta.x, p.z + delta.z, 0.48, 17.6); // the ring wall or the entrance lane
   for (const [ox, oz, r] of obstacles) {
     let dx = x - ox,
       dz = z - oz,

@@ -25,7 +25,7 @@ function pose(dt) {
       crumple = broken ? Math.max(0, 1 - Math.abs(j - 1) / 4) : 0;
     b.rotation.z = crumple * 0.36;
     b.rotation.x = crumple * 0.3;
-    b.position.x = j * 0.19 + crumple * 0.12;
+    b.position.x = grate.x + j * 0.19 + crumple * 0.12;
   }
   const moving = mode === "play" ? walkSpeed : 0;
   // The ending scene walks and sits him on his locomotion too (film-walk.js).

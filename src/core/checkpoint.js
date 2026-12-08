@@ -23,9 +23,9 @@ function reset(near = false) {
   travelVelocity.set(0, 0, 0);
   cameraRailY = null;
   sideReview = false;
-  player.set(near ? 0.75 : 0, 0, near ? -2 : 15.5);
+  player.set(near ? -0.5 : 0, 0, near ? -4.4 : 15.5);
   player.y = floorHeight(player.z);
-  keeper.set(-1.75, 0, -6.05);
+  keeper.set(-3, 0, -8.45);
   knight.rig.rotation.set(0, Math.PI, 0);
   iven.rig.rotation.set(0, 0.18, 0);
   cameraYaw = pitch = 0;

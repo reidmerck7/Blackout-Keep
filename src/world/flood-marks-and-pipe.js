@@ -2,14 +2,14 @@
 const coatRough = mapFile("keeper-rough.jpg"),
   oxide = mat(0x534733, 0.39, 0.78, { roughnessMap: coatRough });
 // A flared listening horn and polished lip give his fingertips a real target.
-const pipeMouth = new T.Vector3(-2.25, 1.26, -5.87);
+const pipeMouth = new T.Vector3(-3.5, 1.26, -8.27);
 curveRod(
   scene,
   brass,
   [
-    [-3.9, 1.3, -6],
-    [-3.3, 1.19, -6.07],
-    [-2.52, 1.13, -6.1],
+    [-5.15, 1.3, -8.4],
+    [-4.55, 1.19, -8.47],
+    [-3.77, 1.13, -8.5],
     pipeMouth.toArray(),
   ],
   0.075,
@@ -60,23 +60,18 @@ const saltMap = canvasMap(768, 160, (c, w, h) => {
 });
 saltMap.colorSpace = T.SRGBColorSpace;
 saltMap.wrapS = T.RepeatWrapping;
-saltMap.repeat.x = 4;
-for (const s of [-1, 1]) {
-  let stain = mesh(
-    scene,
-    new T.PlaneGeometry(17, 0.94),
-    new T.MeshStandardMaterial({
-      map: saltMap,
-      transparent: true,
-      depthWrite: false,
-      roughness: 0.53,
-      side: T.DoubleSide,
-    }),
-    s * 5.965,
-    1.39,
-    -0.8,
-  );
-  stain.rotation.y = (s * Math.PI) / 2;
+saltMap.repeat.x = 20;
+// The flood's salt line runs round the ring wall (open where the arch is).
+{
+  const gap = Math.asin((RING.portal + 0.3) / RING.wall),
+    stain = mesh(
+      scene,
+      new T.CylinderGeometry(RING.wall - 0.025, RING.wall - 0.025, 0.94, 96, 1, true, gap, Math.PI * 2 - 2 * gap),
+      new T.MeshStandardMaterial({ map: saltMap, transparent: true, depthWrite: false, roughness: 0.53, side: T.BackSide }),
+      RING.x,
+      1.39,
+      RING.z,
+    );
 }
 
 // Scale the grain to the bench boards and keep the hand-polished edges legible in close-up.
@@ -132,7 +127,7 @@ const slateWriting = canvasMap(640, 384, (c, w, h) => {
   c.fillStyle = "#a19e90";
 });
 slateWriting.colorSpace = T.SRGBColorSpace;
-const slate = group(scene, -0.79, 0.604, -6.23);
+const slate = group(scene, -2.04, 0.604, -8.63);
 slate.rotation.y = 0.19;
 box(slate, wood, 0, 0, 0, 0.37, 0.025, 0.229);
 const scriptFace = mesh(

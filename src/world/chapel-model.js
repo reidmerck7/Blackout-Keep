@@ -89,7 +89,7 @@ function chapelSurface(shader, name) {
   float chAlgae = ${stone ? "1.0" : "0.0"} * chWall * smoothstep(0.5, 0.75, chN2.r);
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.78, 0.92, 0.74), ${f(k.algae)} * chAlgae);
   // silt banked against the walls (|x| near the side walls) and in floor hollows
-  float chSilt = ${stone ? "chUp" : "0.0"} * (smoothstep(4.6, 5.9, abs(vChW.x)) * 0.8 + 0.35 * smoothstep(0.62, 0.8, chMid))
+  float chSilt = ${stone ? "chUp" : "0.0"} * (smoothstep(12.3, 13.6, length(vChW.xz - vec2(${RING.x.toFixed(2)}, ${RING.z.toFixed(2)}))) * 0.8 + 0.35 * smoothstep(0.62, 0.8, chMid))
     * smoothstep(0.35, 0.6, mix(chN1.b, chN2.g, 0.5)) * smoothstep(0.4, 0.0, vChW.y);
   vec3 chSiltCol = texture2D(chDirt, vChW.xz * 0.45).rgb * vec3(0.55, 0.52, 0.46);
   diffuseColor.rgb = mix(diffuseColor.rgb, chSiltCol, ${f(k.silt)} * chSilt);`,
@@ -155,7 +155,9 @@ function chapelProps(props) {
     scene.add(l);
     chapelShell.lights.push(l);
   }
-  obstacles.push([-0.5, -9.6, 0.55], [0.5, -9.6, 0.55], [-4.6, -9.75, 0.35], [4.4, -9.8, 0.33]);
+  // The altar block in the apse and the floor candles in its corners (chapel_props.py, 0.23.0).
+  const [ax, az] = [props.altar[0], props.altar[1]];
+  obstacles.push([ax - 0.5, az, 0.55], [ax + 0.5, az, 0.55], [...ringAt(-3.4, 12.6), 0.35], [...ringAt(3.4, 12.6), 0.33]);
 }
 function chapelFlicker() {
   for (const l of chapelShell.lights)

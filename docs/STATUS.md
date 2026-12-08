@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.21.1 on main (stone kit + perf pass, merged Dec 8); review 0.22.1 (Rodin hero props + Blender furniture, review/rodin-props-0220)
-**Main branch:** 0.21.1, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.23.0 on main (bell rotunda arena on top of the 0.22.1 chapel props, merged Dec 8)
+**Main branch:** 0.23.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -30,16 +30,16 @@ with the officer and Iven rebuilt on real skeletons.
 ## Next
 
 Done and merged (details in CHANGELOG): Rodin officer and Iven, sword, shield, strafe, attacks rework and
-follow-ups, deaths, cutscenes, finger bones, hit feedback, lighting, environment quick win and stone kit.
+follow-ups, deaths, cutscenes, finger bones, hit feedback, lighting, environment quick win, stone kit, chapel
+hero props (0.22.1) and the arena rework (0.23.0: the bell rotunda from Astra's layout, project files arena/).
 
-1. **Environment to souls quality** (plan: project files environment/environment-plan.md). Hero props 0.22.1
-   on review/rodin-props-0220 awaits Reid's review; after it merges, the stone-kit side drops the baked
-   pews/bench from chapel_props.py. Next kit pieces: chipped columns/arches, doorways, stairs. Then set dressing.
-   Lighting stays as is.
-2. **Arena rework** (Reid, Dec 8): rounder, more of an arena, fitted to the Iven fight; Elden Ring dungeon and
-   boss arenas as reference. Astra does the layout/concept from Claude's brief (relay workflow in HANDOFF).
-3. **Destructible props** (Reid, Dec 8): props break on contact with the officer, Iven, or attacks. Do it on
-   the rebake that removes the old pews, after the arena rework.
+1. **Iven closes distance** (Reid, Dec 8, after 0.23.0): the round room makes it easy to keep away from him.
+   He should close fast; Reid suggests a supernatural leap: jumps very high toward you, hovers a moment, slams down.
+2. **Destructible props** (Reid, Dec 8): props break on contact with the officer, Iven, or attacks. The baked
+   pews are gone since 0.23.0; the breakables are the furniture glb pieces placed in chapel-hero-props.js.
+3. **Environment to souls quality** (plan: project files environment/environment-plan.md): next kit pieces
+   (chipped columns/arches, doorways), then set dressing. Lighting stays as is (0.23.0 only steepened the moon
+   to fall through the oculus).
 4. **Music** (Reid, Dec 8): current track becomes pause/rest/campfire/title music; add a quieter exploration
    track and a separate boss-fight track.
 5. Officer motion: stepping in attacks, turn-in-place and start/stop clips; starting sideways from standing

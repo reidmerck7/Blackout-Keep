@@ -161,9 +161,9 @@ function filmStepFeet(f, A, dt) {
   });
 }
 
-// The listening bench (seat top 0.58 m, depth centred at z -6.25). The officer sits the way Iven
+// The listening bench (seat top 0.58 m, depth centred at z -8.65). The officer sits the way Iven
 // does (ivenSit): hips onto the seat, boots on the floor in front, by IK. v: 0 standing, 1 seated.
-const OFFICER_SEAT = { y: 0.66, z: -6.22 };
+const OFFICER_SEAT = { y: 0.66, z: -8.62 };
 function officerSit(f, v) {
   const A = officerAnim;
   A.filmSit = v;

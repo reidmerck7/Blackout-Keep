@@ -85,6 +85,10 @@ Reid: characters and combat are at souls quality, the environment looked like a 
 win (textures, surface pass, decals, haze; 0.20.0) → reusable modular stone kit for the whole dungeon → hero
 props (Astra sheets; Blender-built where possible, Rodin only for sculpted pieces) → set dressing. Lighting is
 not to be changed. Cloud sessions may not reach Poly Haven or Hyper3D; Reid can upload downloads to the thread.
+Since 0.23.0 the chapel is the bell rotunda (Astra's layout, project files arena/): ring centre at game (0, -5.6),
+`ringAt(X, Y)` turns plan metres into game space and `arenaClamp()` keeps bodies and cameras inside the ring or
+the entrance lane (both in `chapel-architecture.js`). The Blender shell (`chapel_build.py`) builds the ring from
+40 stone-kit panels with `local_uv`; the moon falls through the oculus.
 
 ## Pipelines (all in `production/`)
 

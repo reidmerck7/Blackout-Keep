@@ -9,12 +9,11 @@
    Outside the duel only the moon's shadows are new. */
 const arena = { k: 0, last: null, braziers: [], rims: [], patched: new Map(), base: null };
 
-// Two iron braziers either side of the altar steps, cold until the fight.
+// Two iron braziers either side of the apse (Astra's plan, 0.23.0), cold until the fight.
 {
   const coalMat = new T.MeshStandardMaterial({ color: 0x1b1612, roughness: 0.95, emissive: 0xff5a14, emissiveIntensity: 0 });
   for (const s of [-1, 1]) {
-    const x = s * 3.5,
-      z = -8.1,
+    const [x, z] = ringAt(s * 5.0, 10.2),
       b = heroProp("brazier", scene, x, 0, z, s * 0.4); // Rodin brazier, rim at about 0.9 m
     const coals = cyl(b, coalMat, 0, 0.8, 0, 0.4, 0.3, 0.06, 18);
     coals.castShadow = false;
@@ -33,7 +32,7 @@ const arena = { k: 0, last: null, braziers: [], rims: [], patched: new Map(), ba
 // does not shadow the whole room; only what stands in the nave (the fighters, pews) casts.
 {
   const dir = moon.position.clone().sub(moon.target.position).normalize();
-  moon.target.position.set(0.5, 0, -1);
+  moon.target.position.set(RING.x, 0, RING.z + 2); // follows the fighters in arenaLight() (0.23.0)
   moon.position.copy(moon.target.position).addScaledVector(dir, 7.5);
   moon.castShadow = true;
   moon.shadow.mapSize.set(768, 768); // a little softer at the edges
@@ -225,6 +224,12 @@ function arenaLight() {
     shadowShare = moon.castShadow ? t.shadowShare : 0;
   moon.intensity = moonAll * shadowShare;
   arena.moonFill.intensity = moonAll * (1 - shadowShare);
+  // The round room is bigger than the moon's shadow frustum: keep it centred between the fighters.
+  if (typeof keeper !== "undefined") {
+    moon.target.position.set((player.x + keeper.x) / 2, 0, (player.z + keeper.z) / 2);
+    moon.position.copy(moon.target.position).addScaledVector(arena.moonDir, 7.5);
+    arena.moonFill.position.copy(moon.position);
+  }
 
   // Rims and fill: patch the models once they exist, then aim each rim every frame.
   if (typeof knight !== "undefined" && knight.officerModel) arenaRimRoot(knight.rig, () => knight.rig.getWorldPosition(arenaTmp.p).setY(1.2));

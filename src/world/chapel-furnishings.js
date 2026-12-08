@@ -1,4 +1,4 @@
-function standard(x, z) {
+function standard(x, z, turn = 0) {
   const col = canvasMap(256, 512, (c, w, h) => {
     c.fillStyle = "#4e4435";
     c.fillRect(0, 0, w, h);
@@ -38,62 +38,17 @@ function standard(x, z) {
     if (v < -1.45) p.setY(i, v + Math.abs(u) * 0.46 + rand() * 0.095);
   }
   geo.computeVertexNormals();
-  mesh(
-    root,
-    geo,
-    mat(0xd3c4ad, 0, 0.98, { map: col, side: T.DoubleSide }),
-    x,
-    4.24,
-    z,
-  );
-  rod(root, brass, [x - 0.73, 5.74, z], [x + 0.73, 5.74, z], 0.033);
+  const g = group(root, x, 0, z);
+  g.rotation.y = turn;
+  mesh(g, geo, mat(0xd3c4ad, 0, 0.98, { map: col, side: T.DoubleSide }), 0, 4.24, 0);
+  rod(g, brass, [-0.73, 5.74, 0], [0.73, 5.74, 0], 0.033);
 }
-standard(-3.92, -10.03);
-standard(3.92, -10.03);
-for (const bay of [-6.3, -1.1, 4.1, 9.5])
-  for (let side of [-1, 1])
-    for (let dir of [-1, 1]) {
-      const x = 5.45 * side,
-        off = 2.55 * dir;
-      curveRod(
-        root,
-        trim,
-        [
-          [x, 4.68, bay + off],
-          [x * 0.83, 6.53, bay + off * 0.83],
-          [x * 0.49, 8.24, bay + off * 0.48],
-          [0, 9.22, bay],
-        ],
-        0.115,
-      );
-    }
-for (let z of [-8.8, -3.5, 1.6, 6.8, 12.2])
-  for (let s of [-1, 1])
-    for (let j = 0; j < 3; j++) {
-      let o = box(
-        root,
-        pale,
-        s * (5.54 - j * 0.06),
-        4.72 + j * 0.18,
-        z + 0.23,
-        1.15 + j * 0.08,
-        0.12,
-        1.05 + j * 0.08,
-      );
-    }
-for (let s of [-1, 1]) {
-  rod(root, brass, [s * 5.92, 1.64, -10], [s * 5.92, 1.64, 7.8], 0.018);
-  for (let i = 0; i < 6; i++)
-    box(
-      root,
-      brass,
-      s * 5.91,
-      1.55 - i * 0.13,
-      -3.1,
-      0.035,
-      0.018,
-      i % 2 ? 0.13 : 0.25,
-    );
+// The gate office's standards hang either side of the apse, on the ring wall, facing the ring.
+for (const s of [-1, 1]) {
+  const a = ((90 + s * 22) * Math.PI) / 180,
+    x = RING.x + Math.cos(a) * (RING.wall - 0.12),
+    z = RING.z - Math.sin(a) * (RING.wall - 0.12);
+  standard(x, z, Math.atan2(RING.x - x, RING.z - z));
 }
 const notice = canvasMap(768, 384, (c, w, h) => {
   c.fillStyle = "#51493c";
@@ -116,15 +71,14 @@ const notice = canvasMap(768, 384, (c, w, h) => {
   c.fillText("CITY OF VEYR", w / 2, 315);
 });
 notice.colorSpace = T.SRGBColorSpace;
-for (const x of [-4.58, -2.58]) box(root, wood, x, 0.99, 7, 0.12, 2.05, 0.13);
-box(root, iron, -3.58, 2.18, 7, 2.47, 1.29, 0.12);
-mesh(
-  root,
-  new T.PlaneGeometry(2.4, 1.2),
-  mat(0xdfd5bf, 0.32, 0.65, { map: notice }),
-  -3.58,
-  2.18,
-  7.072,
-);
+// The flood notice stands in the ambulatory just west of the arch, facing the ring.
+{
+  const [x, z] = ringAt(-4.31, -11.84),
+    g = group(root, x, 0, z);
+  g.rotation.y = Math.atan2(RING.x - x, RING.z - z);
+  for (const dx of [-1, 1]) box(g, wood, dx, 0.99, 0, 0.12, 2.05, 0.13);
+  box(g, iron, 0, 2.18, 0, 2.47, 1.29, 0.12);
+  mesh(g, new T.PlaneGeometry(2.4, 1.2), mat(0xdfd5bf, 0.32, 0.65, { map: notice }), 0, 2.18, 0.072);
+}
 
 bake(root);

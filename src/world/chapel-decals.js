@@ -37,19 +37,26 @@ const DECALS = { group: new T.Group(), mat: null };
       m.rotation.set(-Math.PI / 2, 0, rnd() * Math.PI * 2);
       m.position.set(x, floorHeight(z) + 0.004, z);
     });
-  const wall = (cell, side, z, y, w, h) =>
+  // On the ring wall at an angle in degrees (from east, counter-clockwise as on Astra's plan), facing in.
+  const wall = (cell, deg, y, w, h) =>
     quad(cell, w, h, (m) => {
-      m.rotation.set(0, side < 0 ? Math.PI / 2 : -Math.PI / 2, (rnd() - 0.5) * 0.25);
-      m.position.set(side * 5.968, y, z);
+      const a = (deg * Math.PI) / 180, r = RING.wall - 0.012;
+      m.rotation.set(0, Math.atan2(-Math.cos(a), Math.sin(a)), (rnd() - 0.5) * 0.25);
+      m.position.set(RING.x + Math.cos(a) * r, y, RING.z - Math.sin(a) * r);
     });
-  // floor: damp patches, old blood near the altar and the bench, soot drifts along the walls
-  for (const [x, z, s] of [[-3, -1, 2.2], [2.5, 3, 2.8], [0.5, -4, 1.6], [4, -7, 2.0], [-4.3, 6, 2.4], [-1.5, 4.5, 1.4], [3.2, -2.2, 1.3]]) floor(1, x, z, s);
-  for (const [x, z, s] of [[-0.6, -7.7, 1.2], [1.9, 0.6, 0.8], [-2.2, -5.4, 0.7]]) floor(2, x, z, s);
-  for (const [x, z, s] of [[-5.2, -2, 1.8], [5.1, 4, 2.0], [-5.0, 3.2, 1.5], [5.2, -5.5, 1.7], [0, -9.0, 1.6]]) floor(3, x, z, s);
+  const at = (X, Y) => ringAt(X, Y);
+  // floor: damp patches, old blood near the bench and the rope, soot drifts against the wall
+  for (const [X, Y, s] of [[-3.5, 1.2, 2.2], [3.2, -2.5, 2.8], [0.8, 3.5, 1.6], [5.5, 5.0, 2.0], [-5.8, -4.5, 2.4], [-1.5, -5.0, 1.4], [4.0, 1.5, 1.3], [-7.5, 4.0, 2.0], [7.8, -6.0, 2.2]])
+    floor(1, ...at(X, Y), s);
+  for (const [X, Y, s] of [[-0.6, 2.2, 1.2], [1.9, -4.0, 0.8], [-2.2, 3.4, 0.7]]) floor(2, ...at(X, Y), s);
+  for (const [deg, s] of [[20, 1.8], [75, 2.0], [140, 1.5], [200, 1.7], [235, 1.6], [305, 1.8], [340, 1.5]]) {
+    const a = (deg * Math.PI) / 180;
+    floor(3, ...at(Math.cos(a) * 12.6, Math.sin(a) * 12.6), s);
+  }
   // walls: cracks running down from the string course, damp blooms above the plinth
-  for (const [s, z, y, h] of [[-1, -6, 3.0, 2.4], [-1, -1, 2.7, 1.8], [-1, 4.5, 3.2, 2.6], [1, -3.5, 2.9, 2.2], [1, 2, 3.4, 2.0], [1, 6.2, 2.6, 1.6]])
-    wall(0, s, z, y, h * 0.7, h);
-  for (const [s, z] of [[-1, -3], [-1, 2], [1, -7], [1, 0.5], [1, 5]]) wall(1, s, z, 1.75, 1.8, 1.25);
+  for (const [deg, y, h] of [[15, 3.0, 2.4], [52, 2.7, 1.8], [128, 3.2, 2.6], [165, 2.9, 2.2], [222, 3.4, 2.0], [318, 2.6, 1.6]])
+    wall(0, deg, y, h * 0.7, h);
+  for (const [deg] of [[40], [100], [170], [200], [345]]) wall(1, deg, 1.75, 1.8, 1.25);
   // One mesh, one draw call (0.21.0 perf pass).
   const merged = new T.BufferGeometry();
   for (const k of ["position", "normal", "uv"]) {

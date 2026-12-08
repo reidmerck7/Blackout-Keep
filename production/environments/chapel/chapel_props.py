@@ -70,15 +70,18 @@ def pew(x, z, plain=False):
         box(ex, h / 2, z, 0.07, h, 0.56, "wood", 0.015)
         if not plain:
             cyl(ex, h, h + 0.08, z - 0.12, 0.05, 0.035, "wood", 10)         # finial
-pew(-1.75, -6.25, plain=True)
-for s in (-1, 1):
-    for z in (2, 5):
-        pew(s * 3.9, z)
+# 0.23.0: the pews and the bench come from the Blender furniture glb (chapel-hero-props.js); none are baked.
+
+# ---- the rotunda (0.23.0, Astra's plan): ring centre in game space, plan metres -> game x/z ----
+RING_Z, RING_WALL = -5.6, 13.6
+def ring(X, Y): return X, RING_Z - Y
+def at_angle(deg, r): a = math.radians(deg); return ring(math.cos(a) * r, math.sin(a) * r)
+AZ = -8.28   # the altar moved from the nave's window wall into the north apse
 
 # ---- the altar under the window, and its candles ----
-box(0, 0.06, -9.55, 2.1, 0.12, 1.0, "block", 0.02)          # step
-box(0, 0.55, -9.65, 1.7, 0.9, 0.7, "block", 0.03)          # altar
-box(0, 1.04, -9.65, 1.9, 0.08, 0.8, "block", 0.02)         # mensa (top slab)
+box(0, 0.06, -9.55 + AZ, 2.1, 0.12, 1.0, "block", 0.02)          # step
+box(0, 0.55, -9.65 + AZ, 1.7, 0.9, 0.7, "block", 0.03)          # altar
+box(0, 1.04, -9.65 + AZ, 1.9, 0.08, 0.8, "block", 0.02)         # mensa (top slab)
 flames, clusters = [], []
 def candles(cx, cy, cz, n, spread=0.22, tall=(0.08, 0.34)):
     clusters.append([cx, cy + 0.25, cz])
@@ -90,12 +93,12 @@ def candles(cx, cy, cz, n, spread=0.22, tall=(0.08, 0.34)):
         # A puddle of wax at the foot and a drip down the side.
         cyl(x, cy, cy + 0.008, z, rad * random.uniform(1.8, 2.6), rad * 1.6, "wax", 12)
         if random.random() < 0.6: flames.append([round(x, 3), round(cy + h + 0.02, 3), round(z, 3)])
-candles(-0.55, 1.08, -9.7, 5, 0.18)
-candles(0.6, 1.08, -9.62, 4, 0.16)
-candles(-4.6, 0.0, -9.75, 9, 0.32, (0.06, 0.4))
-candles(4.4, 0.0, -9.8, 7, 0.3, (0.06, 0.32))
-candles(-5.62, 1.07, -2.6, 4, 0.1, (0.06, 0.22))   # on the plinth ledge
-candles(5.62, 1.07, 3.6, 3, 0.1, (0.06, 0.2))
+candles(-0.55, 1.08, -9.7 + AZ, 5, 0.18)
+candles(0.6, 1.08, -9.62 + AZ, 4, 0.16)
+x, z = ring(-3.4, 12.6); candles(x, 0.0, z, 9, 0.32, (0.06, 0.4))   # in the apse corners
+x, z = ring(3.4, 12.6); candles(x, 0.0, z, 7, 0.3, (0.06, 0.32))
+x, z = at_angle(160, 13.42); candles(x, 1.07, z, 4, 0.1, (0.06, 0.22))   # on the plinth ledge
+x, z = at_angle(20, 13.42); candles(x, 1.07, z, 3, 0.1, (0.06, 0.2))
 
 # ---- rubble: broken stone and fallen brick where the walls meet the floor ----
 def rock(x, y, z, size, mat="rubble"):
@@ -110,18 +113,17 @@ def pile(cx, cz, n, r, wall_x=None):
     for i in range(n):
         a, d = random.uniform(0, 6.3), r * math.sqrt(random.random())
         x, z = cx + math.cos(a) * d, cz + math.sin(a) * d
-        if wall_x is not None: x = max(min(x, 5.9), -5.9)
+        if wall_x is not None:   # keep it inside the ring wall
+            dx, dz = x, z - RING_Z; d0 = math.hypot(dx, dz)
+            if d0 > RING_WALL - 0.08: x, z = dx * (RING_WALL - 0.08) / d0, RING_Z + dz * (RING_WALL - 0.08) / d0
         s = random.uniform(0.05, 0.2) * (1.4 if d < r * 0.4 else 1)
         if random.random() < 0.45:
             box(x, 0.035 + random.uniform(0, 0.03), z, 0.22, 0.065, 0.11, "brick", 0.006, yaw=random.uniform(0, 6.3),
                 tilt=(random.uniform(-0.3, 0.3), random.uniform(-0.3, 0.3)))
         else:
             rock(x, 0.0, z, s, random.choice(["rubble", "block"]))
-pile(-5.35, -9.65, 22, 0.75, True)
-pile(5.4, -9.6, 14, 0.55, True)
-pile(5.5, -1.3, 12, 0.5, True)
-pile(-5.5, 3.3, 10, 0.45, True)
-pile(-5.45, 7.4, 16, 0.6, True)
+for deg, n, r in ((106, 22, 0.75), (74, 14, 0.55), (22, 12, 0.5), (165, 10, 0.45), (248, 16, 0.6), (300, 12, 0.5)):
+    pile(*at_angle(deg, 13.1), n, r, True)
 for i in range(10):                     # loose stones at the stair edges
     zz = random.uniform(8.3, 16.2); fl = min(3.42, math.floor((zz - 8) / 0.48 + 1) * 0.19)
     rock(random.choice((-1, 1)) * random.uniform(5.55, 5.85), fl, zz, random.uniform(0.05, 0.12))
@@ -144,35 +146,17 @@ def chain(top, length, link=0.085):
     ob = bpy.data.objects.new("hook", cu); bpy.context.collection.objects.link(ob)
     bpy.ops.object.select_all(action="DESELECT"); bpy.context.view_layer.objects.active = ob; ob.select_set(True)
     bpy.ops.object.convert(target="MESH"); finish(ob, "rust")
-for bay, length in ((-1.1, 2.4), (4.1, 3.0), (9.5, 2.1)):
-    chain((0, 9.22, bay), length)
+for deg, length in ((55, 2.4), (200, 3.0), (318, 2.1)):   # from the ring vault over the column line
+    x, z = at_angle(deg, 9.6); chain((x, 9.6, z), length)
 
 # ---- rope coil beside the bell rope ----
 for k in range(5):
     bpy.ops.mesh.primitive_torus_add(major_radius=0.2 - k * 0.012, minor_radius=0.03, major_segments=24, minor_segments=6,
-                                     location=G(1.75, 0.03 + k * 0.05, -4.25), rotation=(math.pi / 2, 0, 0))
-    o = bpy.context.active_object; o.rotation_euler = (0, 0, 0); o.location = G(1.75 + 0.01 * k, 0.03 + k * 0.05, -4.25)
+                                     location=G(0.5, 0.03 + k * 0.05, -6.65), rotation=(math.pi / 2, 0, 0))
+    o = bpy.context.active_object; o.rotation_euler = (0, 0, 0); o.location = G(0.5 + 0.01 * k, 0.03 + k * 0.05, -6.65)
     finish(o, "rope")
 
-# ---- the bell's frame: cheeks from the beam ends to the walls, braces, and the wheel on the axle ----
-for s in (-1, 1):
-    box(s * 4.75, 7.75, -6.9, 2.5, 0.38, 0.32, "wood", 0.02)                   # timbers to the walls
-    p0, p1 = G(s * 5.9, 6.3, -6.9), G(s * 4.3, 7.6, -6.9)                      # diagonal brace
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(p0 + p1) / 2)
-    o = bpy.context.active_object; o.scale = (0.2, 0.2, (p1 - p0).length)
-    o.rotation_euler = (p1 - p0).to_track_quat("Z", "Y").to_euler(); bpy.ops.object.transform_apply(scale=True, rotation=True)
-    finish(o, "wood", 0.015)
-    box(s * 5.85, 6.0, -6.9, 0.22, 0.6, 0.45, "block", 0.02)                    # corbel under the brace
-wx, wy, wz, wr = 0.62, 7.0, -6.9, 0.78
-bpy.ops.mesh.primitive_torus_add(major_radius=wr, minor_radius=0.045, major_segments=40, minor_segments=8,
-                                 location=G(wx, wy, wz), rotation=(0, math.pi / 2, 0))
-finish(bpy.context.active_object, "wood")
-for k in range(6):
-    a = k * math.pi / 3
-    p0, p1 = G(wx, wy, wz), G(wx, wy + math.sin(a) * wr, wz + math.cos(a) * wr)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.025, depth=(p1 - p0).length, location=(p0 + p1) / 2)
-    o = bpy.context.active_object; o.rotation_euler = (p1 - p0).to_track_quat("Z", "Y").to_euler(); finish(o, "wood")
-cyl(wx, wy - 0.07, wy + 0.07, wz, 0.08, 0.08, "rust", 12)
+# 0.23.0: the bell hangs from a headstock across the dome (chapel-architecture.js); no frame or wheel.
 
 # Apply modifiers and give props world-space UVs like the shell, then join each material into its shell object.
 for o in pieces:
@@ -198,6 +182,6 @@ for name, objs in groups.items():
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     bpy.ops.object.join(); bpy.context.active_object.name = "props_" + name
 print("props", {k: len(v) for k, v in groups.items()}, "flames", len(flames))
-json.dump({"flames": flames, "clusters": clusters, "altar": [0, -9.6, 1.05]},
+json.dump({"flames": flames, "clusters": clusters, "altar": [0, -9.6 + AZ, 1.05]},
           open("/home/claude/blackout-keep/assets/chapel/chapel-props.json", "w"), indent=1)
 bpy.ops.wm.save_as_mainfile(filepath="/home/claude/models/chapel_kit.blend")

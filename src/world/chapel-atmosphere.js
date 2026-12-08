@@ -1,6 +1,7 @@
 /* Layer 6, atmosphere: what makes the chapel feel alive between the fights.
-   - Moonlight shafts through the window, ray-marched through a box, patterned by the window's own
-     mullions, transoms and rose, with drifting dust in them; and the same pattern laid on the floor.
+   - Moonlight shafts down through the broken oculus over the bell (0.23.0; before, through the nave's
+     window), ray-marched through a box, with the bell's silhouette cut out of them and drifting dust in
+     them; and the same pool laid on the floor.
    - Dust motes that drift on slow currents and catch the light where they cross a shaft.
    - Water dripping from the vault into three puddles that ripple and reflect the torches.
    - Low fog over the nave floor, warmed where the officer's torch passes.
@@ -8,29 +9,36 @@
    Everything here is cheap enough for the M2 at 1080p: one ray-marched box (24 steps), a few thousand
    points, three planes of fog and a handful of small meshes. */
 const ATMOS = {
-  moon: new T.Vector3(4, -9, 13).normalize(), // matches the moon light in chapel-lighting.js
-  windowZ: -10.2,
+  moon: new T.Vector3(2.5, -10, 4.5).normalize(), // matches the moon light in chapel-lighting.js
   t0: performance.now(),
   drips: [],
 };
-// GLSL shared by the shafts, the floor pattern and the dust: is this point lit through the window?
+// GLSL shared by the shafts, the floor pattern and the dust: is this point lit through the oculus?
+// (The names are the window's from before 0.23.0: w is now where the light crossed the oculus, in x/z.)
 const WINDOW_GLSL = `
 uniform vec3 uMoon;
 uniform float uTime;
+const vec2 RING_C = vec2(${RING.x.toFixed(2)}, ${RING.z.toFixed(2)});
+const float OCULUS_Y = 14.2, BELL_Y = 10.7;
+// The oculus is broken: its edge wanders between 1.5 and 2.1 m from the centre.
 float paneLightSoft(vec2 w, float soft) {
-  if (w.x < -2.88 || w.x > 2.88 || w.y < 2.88 || w.y > 8.93) return 0.0;
-  float m = smoothstep(0.075 - soft, 0.1 + soft, abs(fract(w.x / 0.89 + 0.5) - 0.5) * 0.89);
-  float t = smoothstep(0.05 - soft, 0.075 + soft, abs(fract((w.y - 3.6) / 1.3 + 0.5) - 0.5) * 1.3);
-  float ring = smoothstep(0.1 - soft, 0.14 + soft, abs(length(w - vec2(0.0, 7.75)) - 1.17));
-  float edge = smoothstep(0.0, 0.25, w.x + 2.88) * smoothstep(0.0, 0.25, 2.88 - w.x) * smoothstep(0.0, 0.3, 8.93 - w.y);
-  return m * t * ring * edge;
+  vec2 d = w - RING_C;
+  float ang = atan(d.y, d.x);
+  float rim = 1.6 + 0.22 * sin(ang * 3.0 + 1.3) + 0.12 * sin(ang * 7.0) + 0.08 * sin(ang * 13.0 + 2.0);
+  return smoothstep(rim + 0.06 + soft, rim - 0.06 - soft, length(d));
 }
 float paneLight(vec2 w) { return paneLightSoft(w, 0.0); }
-// Where the moonlight through point p entered: trace back along the light to the window plane.
+// What the bell (about 1.3 m in radius at mid-height) shades on the light's way down.
+float bellShade(vec3 p) {
+  if (p.y > BELL_Y) return 1.0;
+  vec3 q = p - uMoon * ((p.y - BELL_Y) / uMoon.y);
+  return smoothstep(1.1, 1.45, length(q.xz - RING_C));
+}
+// Where the moonlight through point p entered: trace back up along the light to the oculus.
 vec2 windowPoint(vec3 p, out float along) {
-  along = (p.z - (-10.2)) / uMoon.z;
+  along = (p.y - OCULUS_Y) / uMoon.y;
   vec3 q = p - uMoon * along;
-  return q.xy;
+  return bellShade(p) > 0.5 ? q.xz : vec2(1e4);
 }
 float hash3(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 float noise3(vec3 p) {
@@ -43,8 +51,8 @@ const atmosUniforms = { uMoon: { value: ATMOS.moon }, uTime: { value: 0 }, uTorc
 
 // ---- moonlight shafts ----
 (() => {
-  const min = new T.Vector3(-3.0, 0.03, -10.08), // just inside the walls: back faces on a wall z-fight
-    max = new T.Vector3(5.8, 9.0, 3.4);
+  const min = new T.Vector3(RING.x - 2.4, 0.03, RING.z - 2.4), // from the oculus down to its pool on the floor
+    max = new T.Vector3(RING.x + 6.2, 14.2, RING.z + 9.6);
   const geo = new T.BoxGeometry(max.x - min.x, max.y - min.y, max.z - min.z);
   geo.translate((min.x + max.x) / 2, (min.y + max.y) / 2, (min.z + max.z) / 2);
   const mat = new T.ShaderMaterial({
@@ -74,7 +82,7 @@ void main() {
     float dust = 0.45 + 0.9 * noise3(p * 1.1 + vec3(0.0, uTime * 0.05, uTime * 0.11));
     acc += lit * dust * exp(-along * 0.09) * stepLen;
   }
-  float view = 0.55 + 0.45 * pow(max(dot(-rd, uMoon), 0.0), 3.0); // brighter looking toward the window
+  float view = 0.55 + 0.45 * pow(max(dot(-rd, uMoon), 0.0), 3.0); // brighter looking up toward the moon
   gl_FragColor = vec4(vec3(0.5, 0.62, 0.8) * acc * 0.3 * view, 1.0);
 }`,
     defines: { STEPS: 36 },
@@ -89,7 +97,7 @@ void main() {
   scene.add(shafts);
   ATMOS.shafts = shafts;
   // The window's pattern where the moonlight lands on the floor.
-  const floorGeo = new T.PlaneGeometry(9.5, 13.5).rotateX(-Math.PI / 2).translate(1.4, 0.006, -3.6);
+  const floorGeo = new T.PlaneGeometry(6, 6).rotateX(-Math.PI / 2).translate(RING.x + 3.55, 0.006, RING.z + 6.4);
   const floorMat = new T.ShaderMaterial({
     uniforms: atmosUniforms,
     vertexShader: `varying vec3 vWorld; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
@@ -120,9 +128,10 @@ void main() {
     pos = new Float32Array(n * 3),
     seed = new Float32Array(n);
   for (let i = 0; i < n; i++) {
-    pos[i * 3] = (rand() - 0.5) * 11.4;
+    const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * 12.5;
+    pos[i * 3] = RING.x + Math.cos(a) * r;
     pos[i * 3 + 1] = rand() * 8.5;
-    pos[i * 3 + 2] = -10 + rand() * 20;
+    pos[i * 3 + 2] = RING.z + Math.sin(a) * r;
     seed[i] = rand();
   }
   const g = new T.BufferGeometry();
@@ -179,7 +188,7 @@ void main() { vec2 c = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.1, lengt
 void main() {
   vec3 p = vWorld * vec3(0.45, 1.0, 0.45) + vec3(uTime * 0.035, uLayer * 3.7, uTime * 0.02);
   float n = noise3(p) * 0.6 + noise3(p * 2.3 + 5.0) * 0.4;
-  float edge = smoothstep(5.95, 4.6, abs(vWorld.x)) * smoothstep(-10.2, -8.6, vWorld.z) * smoothstep(8.2, 6.4, vWorld.z);
+  float edge = smoothstep(13.6, 12.0, length(vWorld.xz - vec2(${RING.x.toFixed(2)}, ${RING.z.toFixed(2)})));
   float a = smoothstep(0.3, 0.8, n) * edge * (0.34 - uLayer * 0.08);
   float torch = exp(-distance(vWorld, uTorch) * 0.9);
   float along; vec2 w = windowPoint(vWorld, along);
@@ -190,8 +199,8 @@ void main() {
       transparent: true,
       depthWrite: false,
     });
-    const plane = new T.Mesh(new T.PlaneGeometry(11.9, 18.4, 1, 1).rotateX(-Math.PI / 2), m);
-    plane.position.set(0, y, -1.0);
+    const plane = new T.Mesh(new T.CircleGeometry(RING.wall, 48).rotateX(-Math.PI / 2), m);
+    plane.position.set(RING.x, y, RING.z);
     plane.renderOrder = 4;
     scene.add(plane);
     return m;
@@ -201,9 +210,9 @@ void main() {
 // ---- drips and puddles ----
 (() => {
   const spots = [
-    [2.2, -7.5],
-    [-3.3, 0.9],
-    [-4.4, 6.2],
+    ringAt(6.5, 4.0),
+    ringAt(-6.0, -5.5),
+    ringAt(-8.5, 6.0),
   ];
   const puddleMat = new T.MeshStandardMaterial({
     color: 0x07090b,

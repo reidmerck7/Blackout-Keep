@@ -52,15 +52,16 @@ me = ch.data; lm = me.uv_layers["lightmap"]
 sc = bpy.context.scene
 sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.use_denoising = False
 sc.render.bake.margin = 4; sc.render.bake.target = "IMAGE_TEXTURES"
-# Lights as in src/world/chapel-lighting.js: six wall sconces and the moon through the window.
+# Lights as in src/world/chapel-lighting.js: six sconces on the ring wall and the moon through the oculus (0.23.0).
+RZ = -5.6
+SCONCES = [(math.cos(math.radians(d)) * 13.1, RZ - math.sin(math.radians(d)) * 13.1) for d in (30, 65, 115, 150, 210, 330)]
 lamps = []
-for s in (-1, 1):
-    for z in (-7.9, 0.4, 6.9):
+for x, z in SCONCES:
         L = bpy.data.lights.new("sconce", "POINT"); L.energy = 260; L.color = (1.0, 0.58, 0.24); L.shadow_soft_size = 0.12
-        o = bpy.data.objects.new("sconce", L); o.location = G(s * 5.5, 2.75, z); sc.collection.objects.link(o); lamps.append(o)
+        o = bpy.data.objects.new("sconce", L); o.location = G(x, 2.75, z); sc.collection.objects.link(o); lamps.append(o)
 M = bpy.data.lights.new("moon", "SUN"); M.energy = 2.2; M.color = (0.78, 0.86, 0.95); M.angle = math.radians(3)
 mo = bpy.data.objects.new("moon", M); sc.collection.objects.link(mo); lamps.append(mo)
-mo.rotation_euler = (G(1, 0, 3) - G(-3, 9, -10)).to_track_quat("-Z", "Y").to_euler()
+mo.rotation_euler = G(2.5, -10, 4.5).to_track_quat("-Z", "Y").to_euler()
 world = bpy.data.worlds.new("w"); sc.world = world; world.use_nodes = True
 bg = world.node_tree.nodes["Background"]; bg.inputs[0].default_value = (0.16, 0.2, 0.26, 1); bg.inputs[1].default_value = 1.0
 
@@ -128,8 +129,10 @@ rng = np.random.default_rng(3)
 noise = cv2.GaussianBlur(rng.random((RES, RES)).astype(np.float32), (0, 0), 2)
 noise = (noise - noise.mean()) / (noise.std() + 1e-6)
 damp = np.exp(-h / 0.7) * (0.8 + 0.2 * noise)
-streak = np.exp(-np.maximum(0, np.abs(gx) - 2.9) * 3) * (gz < -10.0) * np.clip((2.9 - gy) / 2.9, 0, 1) * (gy < 2.9)
-soot = np.exp(-((gy - 3.6) ** 2) / 0.8) * np.exp(-np.minimum.reduce([np.hypot(gz - z, 0) for z in (-7.9, 0.4, 6.9)]) ** 2 / 0.3) * (np.abs(gx) > 5.8)
+# Rain through the oculus: a stain on the floor under it and runs down the dome from its broken rim.
+rr = np.hypot(gx, gz - RZ)
+streak = np.exp(-((rr - 2.4) ** 2) / 4.0) * (gy < 0.05) + np.clip((gy - 10.5) / 4.0, 0, 1) * (rr < 7.1) * (0.6 + 0.4 * noise)
+soot = np.exp(-((gy - 3.6) ** 2) / 0.8) * np.exp(-np.minimum.reduce([np.hypot(gx - x, gz - z) for x, z in SCONCES]) ** 2 / 0.3) * (rr > 12.8)
 grime = (0.62 + 0.38 * ao ** 1.2) * (1 - 0.3 * damp) * (1 - 0.25 * streak) * (1 - 0.35 * soot)
 grime = np.clip(grime, 0.25, 1.0)
 grime[~covered] = 1.0

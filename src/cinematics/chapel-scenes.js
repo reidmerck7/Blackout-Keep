@@ -13,7 +13,7 @@ const cinCaption = () => el("filmCaption");
 function startFilm(kind) {
   if (kind === "review") {
     player.set(0.75, 0, -1.5);
-    keeper.set(-1.75, 0, -6.05);
+    keeper.set(-3, 0, -8.45);
     knight.rig.rotation.y = Math.PI;
     iven.rig.rotation.y = 0.18;
     travelVelocity.set(0, 0, 0);
@@ -56,7 +56,7 @@ function filmScript(kind) {
   const G = FILM_GAIT,
     S = {};
   if (kind === "review") {
-    const stop = vec(0.75, 0, -4.31);
+    const stop = vec(-0.5, 0, -6.71);
     S.walk = filmPath([film.p, stop], 0.55, G.officer, { from: Math.PI, face: direction(stop, keeper) });
     // His first steps start while he is still straightening (push 5.55-7.05): two heavy steps on.
     S.ivenGo = 6.35;
@@ -64,12 +64,12 @@ function filmScript(kind) {
     S.iven = filmPath([film.b, on], S.ivenGo, G.iven, { from: 0.18 });
     S.length = Math.max(9.5, S.iven.end + 0.7);
   } else if (kind === "rope") {
-    const at = vec(1.06, 0, -4.27);
+    const at = vec(-0.19, 0, -6.67);
     S.walk = filmPath([film.p, at], 0, G.officer, { from: film.pa, face: Math.PI });
     // The beats after the reach (knocks at 1.43, the keeper rising at 3.04) wait for him to arrive.
     S.d = Math.max(0, S.walk.arrive - 1.9);
     // The keeper rises (3.04-4.46) and comes for him with urgency: a longer, quicker heavy stride.
-    const meet = vec(0.58, 0, -4.95);
+    const meet = vec(-0.67, 0, -7.35);
     S.iven = filmPath([film.b, meet], S.d + 3.95, { ...G.iven, cruise: 1.1, ramp: 0.9, stride: 0.85 }, { from: 0.57, face: direction(meet, at) });
     S.catchAt = S.iven.arrive - 0.7; // his hand closes on the wrist as he arrives
     S.catchShot = S.catchAt - 0.1;
@@ -77,8 +77,8 @@ function filmScript(kind) {
     // Then they separate, each backing off a step or two into the fight.
     const pFrom = at,
       iFrom = meet;
-    S.awayP = filmPath([pFrom, vec(1.06, 0, -3.61)], S.catchEnd - 0.05, G.officer);
-    S.awayI = filmPath([iFrom, vec(-0.05, 0, -4.95)], S.catchEnd + 0.1, G.iven);
+    S.awayP = filmPath([pFrom, vec(-0.19, 0, -6.01)], S.catchEnd - 0.05, G.officer);
+    S.awayI = filmPath([iFrom, vec(-1.3, 0, -7.35)], S.catchEnd + 0.1, G.iven);
     S.awayP.hold = S.awayI.hold = true;
     S.length = Math.max(S.awayP.end, S.awayI.end) + 0.35;
   } else if (kind === "fall") {
@@ -92,7 +92,7 @@ function filmScript(kind) {
     S.fallAt = 2.4; // he starts to tip back
     S.downAt = S.fallAt + OFFICER_FALL.time; // his back meets the stone: the ragdoll takes over
   } else if (kind === "bench") {
-    const rope = vec(1.01, 0, -4.28);
+    const rope = vec(-0.24, 0, -6.68);
     S.clear = filmPath([film.p, rope], 0.3, G.officer, { from: film.pa, face: Math.PI });
     S.answer = Math.max(1.05, S.clear.arrive - 0.6);
     S.letGo = [S.answer, S.answer + 1.45];
@@ -112,7 +112,7 @@ function filmScript(kind) {
       after = S.upEnd + 0.3;
     }
     // The keeper walks home and turns to sit.
-    const home = vec(-1.87, 0, -6.02);
+    const home = vec(-3.12, 0, -8.42);
     if (!from) {
       // He comes up a thigh's length forward over his front foot (ivenGetUp).
       from = S.up.p0.clone().addScaledVector(S.up.fwd, S.up.lead);
@@ -124,7 +124,7 @@ function filmScript(kind) {
     S.speak = 6.91 + d;
     S.scoot = 7.1 + d;
     // The officer walks over, turns, and sits beside him.
-    const beside = vec(-1.05, 0, -5.96);
+    const beside = vec(-2.3, 0, -8.36);
     S.join = filmPath([rope, beside], 8.1 + d, G.officer, { from: Math.PI, face: 0.18 });
     S.sitP = S.join.arrive + S.join.settle * 0.7;
     S.last = S.sitP + 1.2;
@@ -242,7 +242,7 @@ function finishFilm() {
     startDuel();
   } else {
     phase = "after";
-    keeper.set(-2.2, 0, -6.05);
+    keeper.set(-3.45, 0, -8.45);
     player.set(-1.28, 0, -5.46);
     knight.rig.rotation.y = 0.18;
     cameraYaw = Math.PI;
@@ -258,8 +258,8 @@ function confrontationCamera(dt) {
   let best = null, bestScore = -Infinity;
   for (let i = 0; i < 16; i++) {
     const angle = i * Math.PI / 8;
-    const eye = vec(clamp(centre.x + Math.cos(angle) * 4.8, -5.05, 5.05), 2.15,
-      clamp(centre.z + Math.sin(angle) * 4.8, -8.8, 16.8));
+    const [ex, ez] = arenaClamp(centre.x + Math.cos(angle) * 4.8, centre.z + Math.sin(angle) * 4.8, 0.7, 16.8);
+    const eye = vec(ex, 2.15, ez);
     const forward = centre.clone().sub(eye); forward.y = 0; forward.normalize();
     const right = vec(forward.z, 0, -forward.x);
     const screenX = points.map(p => p.clone().sub(eye).dot(right));
@@ -297,8 +297,8 @@ function filmCamera() {
     aim,
     lens = 43;
   if (k === "review") {
-    pos = vec(3.8, 1.65, -2.0);
-    aim = vec(-0.45, 1.05, -4.55);
+    pos = vec(2.55, 1.65, -4.4);
+    aim = vec(-1.7, 1.05, -6.95);
     lens = 47;
   } else if (k === "rope" && t >= film.S.catchShot && t < film.S.catchEnd) {
     // The wrist catch, framed and held (Astra's note 5): a two-shot from the side, low enough that
@@ -346,20 +346,20 @@ function filmCamera() {
     aim = S.up.p0.clone().addScaledVector(S.up.fwd, 0.3).add(vec(0, 0.55 + 0.85 * rise, 0));
     lens = 42;
   } else if (t < film.S.home.start) {
-    pos = vec(2.11, 1.48, -4.18);
-    aim = vec(1.15, 1.16, -4.65);
+    pos = vec(0.86, 1.48, -6.58);
+    aim = vec(-0.1, 1.16, -7.05);
     lens = 43;
   } else if (t < film.S.sitI + 1.35) {
-    pos = vec(0.59, 1.6, -2.17);
+    pos = vec(-0.66, 1.6, -4.57);
     aim = keeper.clone().add(vec(0, 1.25, 0));
     lens = 45;
   } else if (t < film.S.join.start + 1.6) {
-    pos = vec(-0.57, 1.44, -4.59);
+    pos = vec(-1.82, 1.44, -6.99);
     aim = iven.head.localToWorld(vec(0, 0.15, 0));
     lens = 40;
   } else {
-    pos = vec(-0.29, 1.57, -2.6);
-    aim = vec(-1.79, 1.16, -6.13);
+    pos = vec(-1.54, 1.57, -5);
+    aim = vec(-3.04, 1.16, -8.53);
     pos.z += segment(t, film.S.join.start + 1.6, film.length) * 0.39;
     lens = 40;
   }
@@ -392,8 +392,8 @@ function setLens(fov) {
     camera.updateProjectionMatrix();
   }
 }
-// The listening bench: seat top 0.58 m, its depth centred at z -6.25 (the plain pew in chapel_props.py).
-const IVEN_SEAT = { y: 0.69, z: -6.27 };
+// The listening bench: seat top 0.58 m, its depth centred at z -8.65 (the plain pew in chapel_props.py).
+const IVEN_SEAT = { y: 0.69, z: -8.67 };
 // Iven on the Rodin model sits by placing his hips on the bench and his boots on the floor in front of
 // it (the joint-angle sit below was made for the old figure's proportions). v: 0 standing, 1 seated.
 function ivenSit(f, v) {
@@ -540,7 +540,7 @@ function filmPose(dt) {
     if (onRope > 0) {
       scene.updateMatrixWorld(true);
       const palm = knight.arms[1].hand.getWorldPosition(vec());
-      handTo(knight, 1, palm.lerp(vec(1.19, 1.19, -4.71), onRope));
+      handTo(knight, 1, palm.lerp(vec(-0.06, 1.19, -7.11), onRope));
     }
     if (t > S.sitI + 0.9) {
       iven.head.rotation.y = 0.58 * (1 - segment(t, S.speak + 1.4, S.speak + 5.0));

@@ -12,13 +12,14 @@ function view(dt) {
   }
   setLens(55);
   if (phase === "ending") {
-    camera.position.set(0.35, 1.43, -3.55);
-    camera.lookAt(-1.78, 1.03, -6.05);
+    camera.position.set(-0.9, 1.43, -5.95);
+    camera.lookAt(-3.03, 1.03, -8.45);
     return;
   }
   if (mode === "cover") {
-    camera.position.set(3.4 + Math.sin(clock * 0.13) * 0.22, 2.85, 5.2);
-    camera.lookAt(0.1, 2.83, -6.7);
+    // Title: across the ring from the south-east, Iven on his bench under the bell rope.
+    camera.position.set(4.6 + Math.sin(clock * 0.13) * 0.22, 2.7, 2.6);
+    camera.lookAt(-1.4, 3.0, -8.2);
     return;
   }
   const height = stairPitch(player.z);
@@ -50,8 +51,7 @@ function view(dt) {
     locked ? 0.62 : 0.5,
   );
   let desired = focus.clone().addScaledVector(behind, dist).add(side);
-  desired.x = clamp(desired.x, -5.76, 5.76);
-  desired.z = clamp(desired.z, -9.74, 18.8);
+  [desired.x, desired.z] = arenaClamp(desired.x, desired.z, 0.22, 18.8);
   // High enough to see over the officer's shoulders and helmet (raised 0.65 m in 0.6.1).
   desired.y = Math.max(stairPitch(desired.z) + 1.3, focus.y + 1.25 + pitch);
   // Shorten the camera arm at columns so the view stays on the player.

@@ -152,7 +152,7 @@ function update(dt) {
     specialHint = true;
   }
   if (phase === "after" || phase === "ending") {
-    keeper.lerp(vec(-2.2, 0, -6.05), 1 - Math.exp(-dt * 2));
+    keeper.lerp(vec(-3.45, 0, -8.45), 1 - Math.exp(-dt * 2));
     iven.rig.rotation.y = turn(iven.rig.rotation.y, 0.18, dt * 3);
   }
   updateHud();

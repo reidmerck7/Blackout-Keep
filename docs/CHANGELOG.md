@@ -2,6 +2,26 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.23.0 · Dec 8, 2026 (review branch review/arena-0230, on 0.22.1)
+The chapel becomes a round boss arena, "the bell rotunda", from Astra's layout (brief, plan, section and numbers in
+project files arena/). Ring centre at game (0, -5.6); Astra's plan metres map to game space with ringAt(X, Y).
+- Room: 27.2 m across inside a 40-sided ring wall (R 13.6), a 20 m fight floor clear to eight 1.6 m columns at
+  R 10.8, a 2 m ambulatory behind them, a ring vault and a broken dome (spring 10 m, 3.2 m oculus at 14.5 m).
+  The stairs and landing are unchanged and enter through an 11 m segmental arch on the south; the altar stands in
+  an arched recess in the north apse; the statue (east) and sealed door (west) get stone surrounds.
+- The bell hangs over the centre (9.6-12 m) from a headstock across the dome; its rope drops 1.5 m north of centre.
+- Collision and cameras: arenaClamp() keeps bodies and cameras inside the ring or the entrance lane (collision.js,
+  follow.js, cutscene shot search). Columns, pews (now in the ambulatory bays), altar, statue and debris block.
+- Bench, rope, horn and cutscene marks moved together by (-1.25, -2.4), so every scene keeps its spacing; the
+  listening horn's pipe now rises from the floor beside the bench; the flood pipe runs behind the statue.
+- Grate at plan (-3, -1.5); braziers at plan (+-5, 10.2); six sconces round the wall; banners flank the apse.
+- Light: same intensities and colours (arenaTune untouched). The moon now falls steeply through the oculus (its
+  shadow frustum follows the fighters), the ray-marched shafts trace the broken oculus with the bell's silhouette
+  cut out, and the rebake (chapel_build/props/bake) carries the sconces and moon in their new places. The stone
+  kit gained local_uv panels so the ring wall wraps one continuous slate pattern. Baked pews and the bell frame
+  are gone (the furniture glb has the pews).
+- playtest_bot.py starts at the moved marks and reports "pinned" (seconds the officer spends against the edge).
+
 ## 0.22.1 · Dec 8, 2026 (review branch review/rodin-props-0220, on 0.22.0)
 The rest of Astra's chapel sheet, built in Blender (no Rodin credits): production/props/chapel/furniture_build.py
 makes pew, broken pew, plain bench, wall sconce, candle stand and a debris set (fallen bell, chain coil, hymn

@@ -17,21 +17,25 @@ function flame(p, x, y, z, scale = 1) {
   flames.push(f);
   return f;
 }
-for (let s of [-1, 1])
-  for (let z of [-7.9, 0.4, 6.9]) {
-    let x = s * 5.65;
-    heroProp("chapel_furniture", root, s * 5.97, 1.9, z, -s * Math.PI / 2, "sconce"); // Blender sconce, its cage under the flame
-    flame(root, x, 2.62, z, 1.2);
-    const l = new T.PointLight(0xff943c, 17, 8, 2);
-    l.position.set(x - s * 0.15, 2.8, z);
-    scene.add(l);
-    sconceLights.push(l);
-  }
+// Six sconces on the ring wall, clear of the arch, the apse, the door and the statue (angles from east, CCW).
+for (const deg of [30, 65, 115, 150, 210, 330]) {
+  const a = (deg * Math.PI) / 180,
+    out = [Math.cos(a), -Math.sin(a)], // toward the wall in game x, z
+    at = (r) => [RING.x + out[0] * r, RING.z + out[1] * r];
+  const [wx, wz] = at(RING.wall - 0.03), [fx, fz] = at(RING.wall - 0.35), [lx, lz] = at(RING.wall - 0.5);
+  heroProp("chapel_furniture", root, wx, 1.9, wz, Math.atan2(-out[0], -out[1]), "sconce"); // Blender sconce, its cage under the flame
+  flame(root, fx, 2.62, fz, 1.2);
+  const l = new T.PointLight(0xff943c, 17, 8, 2);
+  l.position.set(lx, 2.8, lz);
+  scene.add(l);
+  sconceLights.push(l);
+}
 const hemi = new T.HemisphereLight(0xa6bdcf, 0x4d3930, 0.84);
 scene.add(hemi);
 let moon = new T.DirectionalLight(0xc7daed, 2.3);
-moon.position.set(-3, 9, -10);
-moon.target.position.set(1, 0, 3);
+// Through the oculus (0.23.0): the same moon, steeper, so its pool lands on the fight floor south of the bell.
+moon.position.set(RING.x - 2.5, 10, RING.z - 4.5);
+moon.target.position.set(RING.x, 0, RING.z);
 scene.add(moon, moon.target);
 for (let i = 0; i < 3; i++) {
   const m = new T.MeshBasicMaterial({
@@ -47,14 +51,17 @@ for (let i = 0; i < 3; i++) {
     m,
     -1.5 + i * 1.45,
     4.2,
-    -6.7,
+    -6.7, // hidden by chapel-atmosphere.js (ray-marched shafts replace them)
   );
   o.rotation.set(-0.65, 0.12, -0.14);
   o.castShadow = false;
 }
 const motePos = [];
 for (let i = 0; i < 260; i++)
-  motePos.push((rand() - 0.5) * 11, rand() * 7, -10 + rand() * 29);
+  {
+  const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * 13;
+  motePos.push(RING.x + Math.cos(a) * r, rand() * 9, RING.z + Math.sin(a) * r);
+}
 const mg = new T.BufferGeometry();
 mg.setAttribute("position", new T.Float32BufferAttribute(motePos, 3));
 const motes = new T.Points(

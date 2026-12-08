@@ -12,10 +12,16 @@ BOT = r"""
   window.requestAnimationFrame = () => 0;
   try { begin(); } catch (e) {}
   reset(true); mode = 'play'; phase = 'walk';
-  player.set(0.6, 0, -2.8); keeper.set(-1.75, 0, -6.05); knight.rig.rotation.set(0, Math.PI, 0);
+  // The rotunda (0.23.0) moved the bench and the rope by (-1.25, -2.4); older builds start where they were.
+  const [ox, oz] = typeof RING === 'undefined' ? [0, 0] : [-1.25, -2.4];
+  player.set(0.6 + ox, 0, -2.8 + oz); keeper.set(-1.75 + ox, 0, -6.05 + oz); knight.rig.rotation.set(0, Math.PI, 0);
+  // How often the officer is pinned against the room's edge (within 0.6 m of where collision stops him).
+  const edgeGap = () => typeof RING === 'undefined'
+    ? Math.min(5.52 - Math.abs(player.x), player.z + 9.25)
+    : (RING.wall - 0.48) - Math.hypot(player.x - RING.x, player.z - RING.z);
   startDuel();
   let s = seed; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const log = { hitsTaken: {}, dodges: 0, dodgedClean: 0, cuts: 0, heavies: 0, hitsLanded: 0, openings: 0, grate: 0, time: 0, result: 'timeout', hpTrace: [] };
+  const log = { pinned: 0, hitsTaken: {}, dodges: 0, dodgedClean: 0, cuts: 0, heavies: 0, hitsLanded: 0, openings: 0, grate: 0, time: 0, result: 'timeout', hpTrace: [] };
   let seen = null, dodgedThis = false, plantedOnce = false, lastHp = hp, lastHits = bossHits, lastMoveHits = 0;
   const dt = 1 / 60;
   const hold = (k, on) => (on ? keys.add(k) : keys.delete(k));
@@ -54,6 +60,7 @@ BOT = r"""
       else hold(rnd() < 0.5 ? 'KeyA' : 'KeyD', (f % 90) < 40);
     }
     clock += dt; update(dt); pose(dt);
+    if (player.z < 7 && edgeGap() < 0.6) log.pinned += dt;
     if (hp < lastHp) { const t = m ? m.type : 'none'; log.hitsTaken[t] = (log.hitsTaken[t] || 0) + 1; if (dodgedThis) log.hitDuringDodgeMove = (log.hitDuringDodgeMove || 0) + 1; }
     lastHp = hp;
     if (bossHits > lastHits) log.hitsLanded += bossHits - lastHits;
@@ -62,7 +69,7 @@ BOT = r"""
     if (phase === 'choice') { log.result = 'won'; break; }
     if (mode === 'film' || hp <= 0) { log.result = 'died'; break; }
   }
-  log.grate = grateBreaks; log.hp = Math.round(hp); log.guard = Math.round(guard); log.moves = moveIndex;
+  log.pinned = +log.pinned.toFixed(1); log.grate = grateBreaks; log.hp = Math.round(hp); log.guard = Math.round(guard); log.moves = moveIndex;
   return log;
 }
 """

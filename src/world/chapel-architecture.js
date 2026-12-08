@@ -1,3 +1,23 @@
+/* The bell rotunda (0.23.0). Layout by Astra (project files arena/: plan, section, numbers): a round
+   chapel 27.2 m across inside the wall, a 20 m fight floor clear to the column ring, a 2 m ambulatory
+   behind the columns, the bell hanging in a broken dome over the centre, the stairs from the gatehouse
+   entering through an 11 m arch on the south (+z), the altar in an apse on the north (-z).
+   Astra's plan is in metres from the ring centre with north +Y; in game space x = X, z = RING.z - Y.
+   The Blender shell (chapel.glb) replaces the rough procedural one below once it loads. */
+const RING = { x: 0, z: -5.6, floor: 10.0, cols: 10.8, colR: 0.8, wall: 13.6, thick: 0.8, portal: 5.5 };
+const ringAt = (X, Y) => [RING.x + X, RING.z - Y];
+const RING_COLUMNS = [[9.62, 4.9], [3.34, 10.27], [-3.34, 10.27], [-9.62, 4.9], [-10.67, -1.69], [-6.35, -8.74], [6.35, -8.74], [10.67, -1.69]]
+  .map(([X, Y]) => ringAt(X, Y));
+// Keep a point (x, z) inside the room: the ring, or the lane of the entrance arch and the stairs.
+function arenaClamp(x, z, inset, zMax) {
+  const half = RING.portal - inset,
+    R = RING.wall - inset,
+    lane = RING.z + Math.sqrt(R * R - half * half);
+  if (z > lane && Math.abs(x) <= half) return [x, Math.min(z, zMax)];
+  if (z > lane) return [T.MathUtils.clamp(x, -half, half), Math.min(z, zMax)];
+  const dx = x - RING.x, dz = z - RING.z, r = Math.hypot(dx, dz);
+  return r > R ? [RING.x + (dx / r) * R, RING.z + (dz / r) * R] : [x, z];
+}
 // Body and camera follow the stair pitch. Soles still sample individual treads.
 function stairPitch(z) {
   return T.MathUtils.clamp((z - 8 + 0.24) * (0.19 / 0.48), 0, 3.42);
@@ -5,148 +25,32 @@ function stairPitch(z) {
 function floorHeight(z) {
   return z > 8 ? Math.min(3.42, Math.floor((z - 8) / 0.48 + 1) * 0.19) : 0;
 }
-box(root, floorMat, 0, -0.2, 2, 13, 0.4, 25);
+// The rough procedural shell (hidden when chapel.glb loads): floor, stairs, ring wall, columns.
+cyl(root, floorMat, RING.x, -0.2, RING.z, RING.wall + 0.4, RING.wall + 0.4, 0.4, 48);
+box(root, floorMat, 0, -0.2, 7.2, 11, 0.4, 2);
 for (let i = 0; i < 18; i++)
   box(root, floorMat, 0, 0.095 + i * 0.19, 8.24 + i * 0.48, 11, 0.19, 0.48);
 box(root, floorMat, 0, 3.25, 18, 11, 0.34, 3);
-for (const s of [-1, 1]) {
-  box(root, stone, s * 6.4, 4.6, 3.7, 0.85, 9.4, 32);
-  box(root, trim, s * 6.02, 0.34, 1, 0.25, 0.68, 25);
-  box(root, trim, s * 5.96, 4.7, 1, 0.22, 0.16, 25);
-}
-box(root, stone, 0, 1.42, -10.65, 13, 2.84, 0.9);
-for (const s of [-1, 1]) box(root, stone, s * 4.7, 6.1, -10.65, 3.6, 7, 0.9);
-box(root, stone, 0, 10, -10.65, 13, 2, 0.9);
-box(root, stone, 0, 9.7, 4, 13, 0.75, 32);
-function arch(z, r, base) {
-  for (let i = 0; i < 22; i++) {
-    let a = (i * Math.PI) / 22,
-      b = ((i + 1) * Math.PI) / 22;
-    let shape = new T.Shape();
-    let point = (ang, rad) => [
-      Math.cos(ang) * rad,
-      base + Math.sin(ang) * rad * 0.86,
-    ];
-    shape.moveTo(...point(a, r));
-    shape.lineTo(...point(b, r));
-    shape.lineTo(...point(b, r + 0.37));
-    shape.lineTo(...point(a, r + 0.37));
-    shape.closePath();
-    mesh(
-      root,
-      new T.ExtrudeGeometry(shape, {
-        depth: 0.56,
-        bevelEnabled: true,
-        bevelSegments: 1,
-        steps: 1,
-        bevelSize: 0.018,
-        bevelThickness: 0.015,
-      }),
-      i % 4 === 0 ? pale : trim,
-      0,
-      0,
-      z,
-    );
-  }
-}
-for (const m of [trim, pale]) {
-  m.map = floorMat.map;
-  m.normalMap = floorMat.normalMap;
-  m.roughnessMap = floorMat.roughnessMap;
-  m.normalScale = new T.Vector2(0.46, 0.46);
-  m.userData.mapping = 0.7;
-  m.color.set(m === pale ? 0xc7c0ad : 0x9a9ca1);
-}
-const columnZ = [-8.9, -3.7, 1.5, 6.7, 12.3, 17.2],
-  obstacles = [];
-for (const z of columnZ) {
-  let base = Math.max(0, floorHeight(z));
-  arch(z, 5.55, 4.55);
-  for (const s of [-1, 1]) {
-    let x = s * 5.56;
-    box(root, trim, x, base + 0.21, z + 0.25, 1.12, 0.42, 1.08);
-    cyl(root, pale, x, base + 0.52, z + 0.25, 0.53, 0.65, 0.25, 8);
-    cyl(
-      root,
-      trim,
-      x,
-      (4.55 + base + 0.61) / 2,
-      z + 0.25,
-      0.43,
-      0.5,
-      Math.max(0.3, 4.55 - base - 0.61),
-      12,
-    );
-    for (let i = 0; i < 6; i++) {
-      let a = (i * Math.PI) / 3;
-      cyl(
-        root,
-        pale,
-        x + 0.39 * Math.cos(a),
-        (4.65 + base + 0.62) / 2,
-        z + 0.25 + 0.39 * Math.sin(a),
-        0.09,
-        0.11,
-        Math.max(0.2, 4.6 - base - 0.62),
-        8,
-      );
+for (const s of [-1, 1]) box(root, stone, s * 6.4, 4.6, 13.5, 0.85, 9.4, 12.5);
+{
+  const n = 40, chord = 2 * (RING.wall + RING.thick / 2) * Math.sin(Math.PI / n);
+  for (let i = 0; i < n; i++) {
+    const a = ((i + 0.5) / n) * Math.PI * 2, // 0 = south (+z)
+      sx = Math.sin(a), sz = Math.cos(a), r = RING.wall + RING.thick / 2;
+    const w = box(root, stone, RING.x + sx * r, 4.5, RING.z + sz * r, chord + 0.05, 9, RING.thick);
+    w.rotation.y = a;
+    if (sz > 0 && Math.abs(sx * r) < RING.portal + 0.4) {
+      w.scale.y = 0.25; // only the wall over the arch
+      w.position.y = 8.9;
     }
-    box(root, pale, x, 4.45, z + 0.25, 1.15, 0.2, 0.98);
-    obstacles.push([x, z + 0.25, 0.61]);
   }
 }
-const glass = canvasMap(512, 512, (c, w, h) => {
-  let g = c.createLinearGradient(0, 0, w, h);
-  g.addColorStop(0, "#445b66");
-  g.addColorStop(0.45, "#c7d7d7");
-  g.addColorStop(1, "#394c57");
-  c.fillStyle = g;
-  c.fillRect(0, 0, w, h);
-  for (let i = 0; i < 26000; i++) {
-    let v = rand() * 200;
-    c.fillStyle = "rgba(" + v + "," + v + "," + v + ",.16)";
-    c.fillRect(rand() * w, rand() * h, 1 + rand() * 4, 1 + rand() * 11);
-  }
-  c.strokeStyle = "#56656a";
-  c.lineWidth = 2;
-  for (let i = -600; i < 1024; i += 50) {
-    c.beginPath();
-    c.moveTo(i, 0);
-    c.lineTo(i + 320, 512);
-    c.stroke();
-    c.beginPath();
-    c.moveTo(i, 0);
-    c.lineTo(i - 320, 512);
-    c.stroke();
-  }
-});
-glass.colorSpace = T.SRGBColorSpace;
-const windowMat = new T.MeshBasicMaterial({ map: glass, color: 0xd7e0e6 });
-box(root, windowMat, 0, 5.8, -10.72, 6, 6, 0.09);
-for (let i = -3; i <= 3; i++) {
-  box(root, trim, i * 0.89, 5.9, -10.11, 0.17, 6, 0.3);
-  for (const s of [-1, 1])
-    rod(
-      root,
-      dark,
-      [i * 0.89, 5, -10.02],
-      [i * 0.89 + s * 0.43, 6.4, -10.02],
-      0.035,
-    );
+for (const [x, z] of RING_COLUMNS) {
+  box(root, trim, x, 0.21, z, 1.9, 0.42, 1.9);
+  cyl(root, pale, x, 4.5, z, RING.colR, RING.colR, 8.2, 16);
+  box(root, pale, x, 8.5, z, 1.9, 0.3, 1.9);
 }
-for (let j = 0; j < 4; j++)
-  box(root, dark, 0, 3.6 + j * 1.3, -10.05, 5.9, 0.08, 0.2);
-tor(root, trim, 0, 7.75, -9.99, 1.17, 0.13);
-for (let i = 0; i < 8; i++) {
-  let a = (i * Math.PI) / 4;
-  rod(
-    root,
-    trim,
-    [0, 7.75, -9.97],
-    [Math.cos(a) * 1.1, 7.75 + Math.sin(a) * 1.1, -9.97],
-    0.055,
-  );
-}
+const obstacles = RING_COLUMNS.map(([x, z]) => [x, z, RING.colR + 0.05]);
 function bell(p, x, y, z, r, m) {
   profile(
     p,
@@ -181,62 +85,56 @@ function bell(p, x, y, z, r, m) {
 bell(root, 0, 5.85, -6.9, 1.03, brass);
 box(root, wood, 0, 7.75, -6.9, 7, 0.34, 0.38);
 rod(root, iron, [0, 7.32, -6.9], [0, 7.74, -6.9], 0.055);
-const ropeX = 1.25,
-  ropeZ = -4.7;
-// The rope hangs from a pivot at the wheel so the atmosphere layer can let it sway.
-const ropeGroup = group(root, 0.52, 7.7, -6.9),
-  ropeInner = group(ropeGroup, -0.52, -7.7, 6.9);
+// The bell hangs over the ring centre (body 9.6-12.0 m) from a timber headstock across the dome.
+bell(root, RING.x, 9.6, RING.z, 1.55, brass);
+box(root, wood, RING.x, 12.3, RING.z, 12.4, 0.45, 0.5);
+rod(root, iron, [RING.x, 11.95, RING.z], [RING.x, 12.3, RING.z], 0.08);
+// The rope drops from the clapper to a floor point 1.5 m north of centre (where Iven's bench faces).
+const ropeX = 0,
+  ropeZ = RING.z - 1.5;
+// The rope hangs from a pivot at the clapper so the atmosphere layer can let it sway.
+const ropeGroup = group(root, RING.x, 9.45, RING.z),
+  ropeInner = group(ropeGroup, -RING.x, -9.45, -RING.z);
 curveRod(
   ropeInner,
   leather,
   [
-    [0.52, 7.7, -6.9],
-    [1.15, 7.2, -5.4],
+    [RING.x, 9.45, RING.z],
+    [ropeX, 7.0, ropeZ + 0.55],
     [ropeX, 5, ropeZ],
     [ropeX, 1, ropeZ],
   ],
   0.045,
 );
 tor(ropeInner, brass, ropeX, 0.99, ropeZ, 0.13, 0.036);
-// The pews are modelled (chapel.glb, production/environments/chapel/chapel_props.py); the side pews
-// still block movement.
-for (let s of [-1, 1])
-  for (let z of [2, 5]) {
-    obstacles.push([s * 3.9, z, 0.87]);
-  }
-for (let h of [0.62, 1.07]) {
-  rod(root, brass, [-5.82, h, -9.9], [-5.82, h, 8], 0.11);
-  for (let z = -9; z < 7; z += 2)
-    rod(root, iron, [-5.82, h, z], [-5.82, h, z + 0.12], 0.15);
+// The listening horn's pipe comes up out of the floor beside the bench (flood-marks-and-pipe.js has the horn).
+curveRod(root, brass, [[-5.4, -0.05, -8.1], [-5.4, 0.85, -8.2], [-5.25, 1.22, -8.34], [-5.15, 1.3, -8.4]], 0.11);
+// The flood pipe: two runs along the east wall, behind the statue in its niche.
+for (const h of [0.62, 1.07]) {
+  const pts = [];
+  for (let a = -0.55; a <= 0.551; a += 0.11) pts.push([RING.x + Math.cos(a) * 13.42, h, RING.z - Math.sin(a) * 13.42]);
+  curveRod(root, brass, pts, 0.11);
+  for (let a = -0.5; a < 0.55; a += 0.25)
+    rod(root, iron, [RING.x + Math.cos(a) * 13.38, h, RING.z - Math.sin(a) * 13.38], [RING.x + Math.cos(a) * 13.6, h, RING.z - Math.sin(a) * 13.6], 0.15);
 }
-curveRod(
-  root,
-  brass,
-  [
-    [-5.8, 1, -6.7],
-    [-4.1, 1, -6.7],
-    [-4.05, 1.0, -6],
-    [-3.9, 1.3, -6],
-  ],
-  0.11,
-);
-const grate = { x: 0, z: -1.6, r: 1.42 };
-box(root, dark, 0, 0.009, grate.z, 2.6, 0.018, 2.3);
+// The drain grate (his clapper can wedge in it), flush with the floor.
+const grate = { x: -3.0, z: RING.z + 1.5, r: 1.42 };
+box(root, dark, grate.x, 0.009, grate.z, 2.6, 0.018, 2.3);
 const grateBars = [];
 for (let i = -6; i <= 6; i++)
   grateBars.push(
-    box(scene, iron, i * 0.19, 0.032, grate.z, 0.058, 0.045, 2.25),
+    box(scene, iron, grate.x + i * 0.19, 0.032, grate.z, 0.058, 0.045, 2.25),
   );
 for (let i of [-1, 1])
-  box(root, brass, 0, 0.043, grate.z + i * 1.1, 2.7, 0.065, 0.07);
+  box(root, brass, grate.x, 0.043, grate.z + i * 1.1, 2.7, 0.065, 0.07);
 for (let i = 0; i < 3; i++)
   curveRod(
     root,
     dark,
     [
-      [0.4, 0.045, -0.45],
-      [0.5 + i * 0.13, 0.048, -0.1],
-      [0.67 + i * 0.23, 0.045, 0.18 + i * 0.24],
+      [grate.x + 0.4, 0.045, grate.z + 1.15],
+      [grate.x + 0.5 + i * 0.13, 0.048, grate.z + 1.5],
+      [grate.x + 0.67 + i * 0.23, 0.045, grate.z + 1.78 + i * 0.24],
     ],
     0.014,
   );

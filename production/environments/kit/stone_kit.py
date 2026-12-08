@@ -26,8 +26,11 @@ def sample(img, u, v):
     x0 %= W; y0 %= H; x1 = (x0 + 1) % W; y1 = (y0 + 1) % H
     return (img[y0, x0] * (1 - fx) * (1 - fy) + img[y0, x1] * fx * (1 - fy) + img[y1, x0] * (1 - fx) * fy + img[y1, x1] * fx * fy)
 
-def displaced_panel(name, origin, du, dv, normal, tile, depth, step=0.04, base=0.0, decimate=0.3, edge_fade=0.0):
+def displaced_panel(name, origin, du, dv, normal, tile, depth, step=0.04, base=0.0, decimate=0.3, edge_fade=0.0,
+                    local_uv=None):
     """origin: game-space corner; du, dv: game-space edge vectors; normal: game-space outward unit normal.
+    local_uv (0.23.0, curved walls): (u0, v0) in metres. The texture runs along the panel's own edges, starting
+    at u0/v0, instead of being projected along a world axis, so a ring of panels wraps one continuous pattern.
     Height h in [0,1] from the map; offset = (base + h) * depth along the normal (base=-1 keeps tops on the plane).
     edge_fade (m): blend the offset to `base*depth` near the panel border so neighbours meet cleanly."""
     o, U, V, N = (np.array(a, float) for a in (origin, du, dv, normal))
@@ -39,7 +42,11 @@ def displaced_panel(name, origin, du, dv, normal, tile, depth, step=0.04, base=0
     B = np.stack([P[..., 0], -P[..., 2], P[..., 1]], -1)
     bn = np.array([N[0], -N[2], N[1]]); ax = int(np.argmax(np.abs(bn)))
     keep = [k for k in range(3) if k != ax]
-    h = sample(disp_map(name), B[..., keep[0]] / tile, B[..., keep[1]] / tile)
+    if local_uv is not None:
+        UU, VV = (local_uv[0] + s * lu) / tile, (local_uv[1] + t * lv) / tile
+        h = sample(disp_map(name), UU, VV)
+    else:
+        h = sample(disp_map(name), B[..., keep[0]] / tile, B[..., keep[1]] / tile)
     off = (base + h) * depth
     if edge_fade > 0:
         d = np.minimum.reduce([s * lu, (1 - s) * lu, t * lv, (1 - t) * lv])
@@ -60,7 +67,7 @@ def displaced_panel(name, origin, du, dv, normal, tile, depth, step=0.04, base=0
         bpy.context.view_layer.objects.active = ob; ob.select_set(True)
         bpy.ops.object.modifier_apply(modifier="dec"); ob.select_set(False)
     # Tags that survive joining (generic attributes join by name):
-    #   kit_axis (face): 1 + the Blender axis UV0 is projected along (0 = not a panel);
+    #   kit_axis (face): 1 + the Blender axis UV0 is projected along (0 = not a panel; 4 = local UVs in kit_u/kit_v);
     #   kit_panel (face): panel id; lm_u / lm_v (corner): planar lightmap coords in metres.
     me = ob.data
     me.shade_smooth()  # one shared vertex per corner: a third of the vertices, and soft relief under the torch
@@ -74,8 +81,11 @@ def displaced_panel(name, origin, du, dv, normal, tile, depth, step=0.04, base=0
     loops = np.array([l.vertex_index for l in me.loops])
     for nm, vals in (("lm_u", lu_v[loops]), ("lm_v", lv_v[loops])):
         me.attributes.new(nm, "FLOAT", "CORNER").data.foreach_set("value", vals.astype(np.float32))
+    if local_uv is not None:  # texture coords in tiles, along the panel's own edges
+        for nm, vals in (("kit_u", (local_uv[0] + lu_v[loops]) / tile), ("kit_v", (local_uv[1] + lv_v[loops]) / tile)):
+            me.attributes.new(nm, "FLOAT", "CORNER").data.foreach_set("value", vals.astype(np.float32))
     nf = len(me.polygons)
-    me.attributes.new("kit_axis", "INT", "FACE").data.foreach_set("value", [ax + 1] * nf)
+    me.attributes.new("kit_axis", "INT", "FACE").data.foreach_set("value", [4 if local_uv is not None else ax + 1] * nf)
     me.attributes.new("kit_panel", "INT", "FACE").data.foreach_set("value", [_PANELS] * nf)
     return ob
 _PANELS = 0
