@@ -9,8 +9,8 @@
 const SKY = {
   far: 7, // he only does it from here out
   wait: 0.6, // seconds the officer must stay that far before he considers it
-  every: [10, 7], // at most once per this many seconds (phase one, two)
-  chance: [0.5, 0.67],
+  every: [8, 5.5], // at most once per this many seconds (phase one, two); was 10 / 7 (Reid: slightly more often)
+  chance: [0.65, 0.8], // was 0.5 / 0.67
   apex: 4.8, // metres above the floor (raised clapper tops out ~8.4 m; the bell's body starts at 9.6 m)
   rise: 0.5,
   drop: 0.2,

@@ -2,6 +2,9 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.24.2 · Dec 8, 2026 (review/iven-skyfall-0240, merged to main)
+Falling sky a little more often (Reid): chance 50/67% -> 65/80% (phase one/two), cooldown 10/7 s -> 8/5.5 s.
+
 ## 0.24.1 · Dec 8, 2026 (review branch review/iven-skyfall-0240, on 0.24.0)
 Camera fixes from Reid's review of the falling sky.
 - Locked on while Iven is in the air, the camera pulls back 1.5 m, drops 1.1 m and looks up at him (aim at

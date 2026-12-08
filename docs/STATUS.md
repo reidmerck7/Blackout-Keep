@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.23.0 on main; 0.24.1 (Iven's "Falling sky" leap + camera fixes) on review/iven-skyfall-0240 awaits Reid's review
-**Main branch:** 0.23.0, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.24.2 on main (Iven's "Falling sky" leap, lock-on air camera, fading columns; merged Dec 8)
+**Main branch:** 0.24.2, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -31,20 +31,19 @@ with the officer and Iven rebuilt on real skeletons.
 
 Done and merged (details in CHANGELOG): Rodin officer and Iven, sword, shield, strafe, attacks rework and
 follow-ups, deaths, cutscenes, finger bones, hit feedback, lighting, environment quick win, stone kit, chapel
-hero props (0.22.1) and the arena rework (0.23.0: the bell rotunda from Astra's layout, project files arena/).
+hero props (0.22.1), the arena rework (0.23.0: the bell rotunda from Astra's layout, project files arena/) and
+Iven's long-range "Falling sky" leap (0.24.2; tuning in SKY, iven-skyfall.js).
 
-1. **Iven closes distance**: 0.24.1 "Falling sky" (long-range leap, hang, slam, shockwave) on
-   review/iven-skyfall-0240 awaits Reid's review. Tuning levers in SKY (iven-skyfall.js).
-2. **Destructible props** (Reid, Dec 8): props break on contact with the officer, Iven, or attacks. The baked
+1. **Destructible props** (Reid, Dec 8): props break on contact with the officer, Iven, or attacks. The baked
    pews are gone since 0.23.0; the breakables are the furniture glb pieces placed in chapel-hero-props.js.
-3. **Environment to souls quality** (plan: project files environment/environment-plan.md): next kit pieces
+2. **Environment to souls quality** (plan: project files environment/environment-plan.md): next kit pieces
    (chipped columns/arches, doorways), then set dressing. Lighting stays as is (0.23.0 only steepened the moon
    to fall through the oculus).
-4. **Music** (Reid, Dec 8): current track becomes pause/rest/campfire/title music; add a quieter exploration
+3. **Music** (Reid, Dec 8): current track becomes pause/rest/campfire/title music; add a quieter exploration
    track and a separate boss-fight track.
-5. Officer motion: stepping in attacks, turn-in-place and start/stop clips; starting sideways from standing
+4. Officer motion: stepping in attacks, turn-in-place and start/stop clips; starting sideways from standing
    slides ~0.9 m (add a first turn-step).
-6. Design bible doc 1: dungeon and bosses (before any second area).
+5. Design bible doc 1: dungeon and bosses (before any second area).
 
 Known: Iven's legs can shuffle a little after he lands before going still; his coat stretches between hem and
 boot on long steps; the sweep is his most dangerous move for the bot.
