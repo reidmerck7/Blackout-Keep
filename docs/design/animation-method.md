@@ -48,3 +48,13 @@ look just as good." This is the loop that got it there.
    shoulder -> arm wave keyed from the measured timings, blade path checked against the new sword's reach.
 4. Same checks: per-move contact sheets beside the reference sheet, jitter pass across chains and transitions
    (attack <-> strafe, sprint -> attack, attack -> dodge), then preview.
+
+## 5. Iven (0.17.0)
+- Refs: ER colossal weapon attacks `c167q22MxeY` (2H light chain 18:42, swing ~1123.0-1125.4 s; 2H heavy 19:40,
+  slam top ~1181.75, impact ~1182.2), heavy-weapon movement `UBxqHGD4NGY` (2H walk 14:32, strafe walk 20:59).
+  Boss fights (Godfrey, Gundyr) were too busy to frame-step; Gundyr only confirms the weapon held low across the body.
+- Measured: sweep = coil ~0.6 s on the back leg, strike ~0.3 s with a ~0.8 m step, stance ~0.75x height, hips down
+  ~15% of height, torso ~30 deg forward, follow-through drags into the floor. Slam = ~0.45 s accelerating fall with a
+  whole-body step, impact in a deep crouch, held ~0.35 s.
+- Kept every wind/active/recover time; weight changes are drop, pitch, feet and the `shift` key only.
+- Check: `tools/review/iven_sheet.py` per move, `tools/review/iven_loco.py` for walking/circling, `playtest_bot.py`.

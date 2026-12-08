@@ -2,6 +2,28 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.17.0 · Dec 7, 2026 (review branch review/iven-motion-0170, on main 0.16.2)
+Reid: same measured-reference method as the officer, for Iven. References: Elden Ring two-handed colossal weapon
+light chain and heavy (c167q22MxeY), heavy-weapon movement (UBxqHGD4NGY), Gundyr (DS3). Attack timings, hit
+windows and damage are unchanged.
+- Weight in all five moves (`iven-moves.js`): deeper drops (sweep 0.13 -> 0.27, slam 0.24 -> 0.33, hook 0.18 -> 0.27,
+  in his frame), more forward pitch at the blow (sweep 0.25 -> 0.45 rad), hips turning ~0.05 s before the chest,
+  wider lunges (sweep front foot 0.55 -> 0.78, back foot set back for the coil), and a new `shift` key: the pelvis
+  rides back over the rear foot in the coil and forward into the blow. The sweep's follow-through drags the clapper
+  low before he heaves it back up.
+- Slam: the fall now takes ~0.26 s and speeds up (was a 0.14 s snap), starting right after the top-of-swing pause;
+  impact is on the same frame. He rises onto his toes at the top and lands in a deep crouch.
+- Chain throw: he leans against the spinning clapper and hauls it home with his legs.
+- Duel walking (`ivenLoco` with `IVEN_DUEL_GAIT`): only travel along his facing walks the legs (backwards plays the
+  cycle in reverse); a fast approach (>2.1 m/s) blends into a heavy jog instead of an over-quick walk; feet are held
+  by the foot lock with Iven-sized thresholds (`IVEN_FOOT_LOCK`, `officerFootLock` now takes `A.footLock`).
+- Circling and giving ground (`bellkeeper.js`, Reid chose it): after ~30% of moves (15% in phase two, never out of
+  a stuck slam) he steps back ~0.6 m and circles for 0.8-1.4 s before choosing again; closing in from mid range he
+  angles round you. Sideways he stays in stance and steps (lead foot opens, other closes, never crossing).
+  Planted-foot slide while circling 0.08 m/s. Bot (4 rounds): still wins every round, rounds ~5 s longer.
+- Fix: a stop from walking no longer snaps the feet forward (the stance lock started from the predicted step).
+- Tool: `tools/review/iven_loco.py OUT [approach|far|pace|orbit|turn]` (sheet, slide, foot acceleration).
+
 ## 0.16.2 · Dec 7, 2026 (review/cutscene-walk-0161)
 Reid's notes on the deaths and the get-up:
 - Bodies lie still once they've fallen. They never settled before (the joint limits kept correcting against

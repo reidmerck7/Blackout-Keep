@@ -9,7 +9,7 @@ const moves = {
 // same move three times running. Wind-ups vary in length (and a slam is sometimes held at the top), he
 // sometimes chains one move straight into another, answers a flurry of cuts with a quick yoke check,
 // and below half his guard he quickens and adds the toll: slam, slam, sweep.
-const iven2 = { last: [], hits: [], quick: false, tolled: false };
+const iven2 = { last: [], hits: [], quick: false, tolled: false, pace: null, side: 1 };
 function ivenRand() {
   return rand();
 }
@@ -26,6 +26,7 @@ function pickWeighted(weights) {
   return Object.keys(weights)[0];
 }
 function chooseMove(forced, opts = {}) {
+  iven2.pace = null;
   let d = flatDist(keeper, player),
     behind = Math.cos(direction(keeper, player) - iven.rig.rotation.y) < -0.15;
   let type = forced;
@@ -146,14 +147,38 @@ function keeperAI(dt) {
     cooldown -= dt;
     const a = direction(keeper, player);
     iven.rig.rotation.y = turn(iven.rig.rotation.y, a, dt * 3.4);
-    if (d > 1.7 * IVEN_SIZE) {
-      let v = vec(Math.sin(a), 0, Math.cos(a)).multiplyScalar(
-        dt * (d > 4 * IVEN_SIZE ? 2.75 : 1.55), // longer legs than before 0.12
-      );
-      blockMove(keeper, v, false);
-      keeperStep += dt * 7;
+    const fwd = vec(Math.sin(a), 0, Math.cos(a)),
+      side = vec(Math.cos(a), 0, -Math.sin(a)),
+      P = iven2.pace;
+    let v = null;
+    if (P && P.t > 0) {
+      // Between attacks (0.17.0): a step or two back, then circling you, sizing you up. Speeds are
+      // the walk's, in his own scale; he still comes in if you drift out of reach.
+      P.t -= dt;
+      if (P.back > 0) {
+        P.back -= dt;
+        v = fwd.clone().multiplyScalar(-0.75 * IVEN_SIZE);
+      } else {
+        v = side.clone().multiplyScalar(P.dir * 0.62 * IVEN_SIZE);
+        if (d > 2.4 * IVEN_SIZE) v.addScaledVector(fwd, 0.55 * IVEN_SIZE);
+        else if (d < 1.5 * IVEN_SIZE) v.addScaledVector(fwd, -0.35 * IVEN_SIZE);
+      }
+    } else if (d > 1.7 * IVEN_SIZE) {
+      v = fwd.clone().multiplyScalar(d > 4 * IVEN_SIZE ? 2.75 : 1.55); // longer legs than before 0.12
+      // Closing in from middle distance he angles round you rather than marching straight at you.
+      if (d < 3.2 * IVEN_SIZE) v.addScaledVector(side, (iven2.side || 1) * 0.45 * IVEN_SIZE);
     }
-    if (cooldown <= 0 && d < 5.6 * IVEN_SIZE) chooseMove();
+    if (v) {
+      const from = keeper.clone();
+      blockMove(keeper, v.multiplyScalar(dt), false);
+      keeperStep += dt * 7;
+      // Blocked (a pillar, a bench, the wall): turn the circle the other way.
+      if (flatDist(from, keeper) < 0.4 * v.length()) {
+        iven2.side = -(iven2.side || 1);
+        if (P) P.dir = -P.dir;
+      }
+    }
+    if (cooldown <= 0 && d < 5.6 * IVEN_SIZE && !(P && P.t > 0)) chooseMove();
     return;
   }
   let m = move;
@@ -230,5 +255,13 @@ function keeperAI(dt) {
   if (m.t >= m.wind + m.active + m.recover) {
     move = null;
     cooldown = iven2.quick ? 0.22 : 0.38;
+    // Sometimes he gives ground after a move and circles before the next (0.17.0). Not out of a
+    // stuck slam (that opening is the player's), and less often once he quickens.
+    iven2.pace = null;
+    if (!m.stuck && ivenRand() < (iven2.quick ? 0.15 : 0.3)) {
+      const dir = ivenRand() < 0.5 ? -1 : 1;
+      iven2.side = dir;
+      iven2.pace = { back: 0.7, t: 0.7 + 0.8 + 0.6 * ivenRand(), dir };
+    }
   }
 }

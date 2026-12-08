@@ -16,6 +16,10 @@ const ivenAnim = {
 };
 // IVEN_ANKLE: ankle height above the floor in the world; IVEN_SCALE: his legs against the officer's
 // clips, in his own frame (the rig itself is scaled by IVEN_SIZE).
+// The duel gait (0.17.0): cruise is the AI's walk-in speed; above jogFrom (m/s) a fast approach
+// lengthens into a heavy jog instead of an over-quick walk.
+const IVEN_DUEL_GAIT = { duel: true, cruise: 1.55, stride: 1, jogFrom: 2.1 };
+const IVEN_FOOT_LOCK = { height: 0.12, speed: 2.2, reach: 0.42, release: 0.13, yaw: 0.9, clear: 0.05 };
 const IVEN_ANKLE = 0.126 * IVEN_SIZE,
   IVEN_SCALE = 0.98 / 0.88;
 
@@ -40,19 +44,38 @@ function ivenLoco(f, dt, gait) {
   // Backing away (cutscenes): the walk runs backwards.
   const yaw = f.rig.rotation.y,
     back = gait && step > 1e-5 && dx * Math.sin(yaw) + dz * Math.cos(yaw) < -0.3 * step;
-  const want = gait ? Math.min(1, clamp(v / gait.cruise, 0, 1.15) * gait.stride) : v < 0.3 ? 0 : clamp((v - 0.3) / 0.6, 0, 1);
+  let want = gait ? Math.min(1, clamp(v / gait.cruise, 0, 1.15) * gait.stride) : v < 0.3 ? 0 : clamp((v - 0.3) / 0.6, 0, 1);
+  // In the duel (0.17.0) only travel along his facing walks the legs: forward, or backward with the
+  // cycle reversed. Sideways (circling) he stays in his stance and steps (ivenPlantFeet), and a
+  // fast approach lengthens into a heavy jog.
+  let fwd = 0,
+    jog = 0;
+  if (gait && gait.duel) {
+    fwd = step > 1 ? 0 : (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / Math.max(dt, 1e-4);
+    const lat = step > 1 ? 0 : (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / Math.max(dt, 1e-4),
+      along = clamp((Math.abs(fwd) - 0.7 * Math.abs(lat)) / 0.35, 0, 1);
+    want = clamp((Math.abs(fwd) - 0.25) / 0.6, 0, 1) * along;
+    jog = clamp((fwd - gait.jogFrom) / 0.6, 0, 1);
+    A.vel = A.vel || new T.Vector3();
+    A.vel.lerp(new T.Vector3(step > 1 ? 0 : dx / Math.max(dt, 1e-4), 0, step > 1 ? 0 : dz / Math.max(dt, 1e-4)), 1 - Math.exp(-dt * 8));
+  } else A.vel = null;
   A.weights.walk = T.MathUtils.lerp(A.weights.walk, want, 1 - Math.exp(-dt * 6));
   A.weights.stand = 1 - A.weights.walk;
+  A.jog = T.MathUtils.lerp(A.jog || 0, jog, 1 - Math.exp(-dt * 4));
   const stride = officerClips.clips.walk.stride * IVEN_SCALE * IVEN_SIZE;
-  if (step < 1) A.phase += (back ? -step : step) / (stride * (gait ? Math.max(0.3, A.weights.walk) : 1));
+  if (gait && gait.duel) {
+    const jogStride = officerClips.clips.jog.stride * IVEN_SCALE * IVEN_SIZE;
+    if (step < 1) A.phase += (fwd * dt) / T.MathUtils.lerp(stride, jogStride, A.jog);
+  } else if (step < 1) A.phase += (back ? -step : step) / (stride * (gait ? Math.max(0.3, A.weights.walk) : 1));
   const joints = officerClips.controls.map((n) => f.ctrl[n]),
     acc = joints.map(() => new T.Quaternion(0, 0, 0, 0)),
     offset = new T.Vector3(),
     qs = [],
     off = new T.Vector3();
   let ground = 0;
-  for (const k of ["stand", "walk"]) {
-    const w = A.weights[k];
+  const jogW = gait && gait.duel ? A.weights.walk * A.jog : 0;
+  for (const k of ["stand", "walk", "jog"]) {
+    const w = k === "jog" ? jogW : k === "walk" ? A.weights.walk - jogW : A.weights[k];
     if (w < 1e-3) continue;
     sampleOfficerClip(officerClips.clips[k], k === "stand" ? 0 : A.phase, qs, off);
     qs.forEach((q, i) => {
@@ -85,6 +108,8 @@ function ivenLoco(f, dt, gait) {
   if (gait && A.weights.stand < 0.6) {
     A.walkFeet = A.walkFeet || {};
     A.walkFeet.weights = A.weights; // officerFootLock reads the stand weight (0.14.1 start steps)
+    // His feet are bigger and his stride longer than the officer's (0.17.0).
+    A.walkFeet.footLock = IVEN_FOOT_LOCK;
     if (A.standLock) {
       A.walkFeet.lock = A.standLock.map((k) => (k.step ? null : { at: k.w.clone(), w: 1, yaw: k.yaw, out: false }));
       A.standLock = null;
@@ -95,7 +120,8 @@ function ivenLoco(f, dt, gait) {
 // Standing, Iven turns by stepping: each foot stays where it is until the stance has turned or
 // drifted away from it, then steps (one foot at a time, lifted) to where the stance wants it.
 function ivenPlantFeet(f, dt) {
-  const A = ivenAnim;
+  const A = ivenAnim,
+    vel = A.vel && A.vel.lengthSq() > 0.04 ? A.vel : null;
   if (A.weights.stand < 0.6) {
     if (A.lock) A.standLock = A.lock;
     A.lock = null;
@@ -104,10 +130,14 @@ function ivenPlantFeet(f, dt) {
   f.rig.updateMatrixWorld(true);
   const yaw = f.rig.rotation.y,
     want = f.legs.map((l) => l.ankle.getWorldPosition(new T.Vector3()));
+  // Circling or giving ground (duel): each step lands ahead of the stance along the way he is going,
+  // so the leading foot opens the stance and the other closes it (step-together, never crossing).
+  const here = want.map((w) => w.clone());
+  if (vel) want.forEach((w) => w.addScaledVector(vel, 0.3));
   // Stopping from a cutscene walk: start from where the walk held the feet.
   if (!A.lock) {
     const held = A.walkFeet && A.walkFeet.lock;
-    A.lock = want.map((w, i) => ({ w: held && held[i] && held[i].w > 0.5 ? held[i].at.clone() : w.clone(), yaw, step: null }));
+    A.lock = here.map((w, i) => ({ w: held && held[i] && held[i].w > 0.5 ? held[i].at.clone() : w.clone(), yaw, step: null }));
   }
   A.standLock = null;
   // Start a step for the foot that is furthest off, if neither is stepping.
@@ -115,7 +145,13 @@ function ivenPlantFeet(f, dt) {
     let worst = -1,
       err = 0;
     A.lock.forEach((k, i) => {
-      const e = Math.hypot(k.w.x - want[i].x, k.w.z - want[i].z) / (0.2 * IVEN_SIZE) + Math.abs(Math.atan2(Math.sin(yaw - k.yaw), Math.cos(yaw - k.yaw))) / 0.45;
+      let e = Math.hypot(k.w.x - want[i].x, k.w.z - want[i].z) / (0.2 * IVEN_SIZE) + Math.abs(Math.atan2(Math.sin(yaw - k.yaw), Math.cos(yaw - k.yaw))) / 0.45;
+      // Moving, the foot on the side he is going leads.
+      if (vel) {
+        const c = f.rig.position,
+          lead = (k.w.x - c.x) * vel.x + (k.w.z - c.z) * vel.z > 0;
+        if (lead) e *= 1.3;
+      }
       if (e > 1 && e > err) (err = e), (worst = i);
     });
     if (worst >= 0) A.lock[worst].step = { from: A.lock[worst].w.clone(), fromYaw: A.lock[worst].yaw, t: 0 };
@@ -125,7 +161,7 @@ function ivenPlantFeet(f, dt) {
     let target = k.w.clone(),
       footYaw = k.yaw;
     if (k.step) {
-      k.step.t += dt / 0.34;
+      k.step.t += dt / (vel ? 0.4 : 0.34);
       const u = ease(Math.min(1, k.step.t));
       target = k.step.from.clone().lerp(want[i], u);
       target.y += 0.09 * IVEN_SIZE * Math.sin(Math.PI * Math.min(1, k.step.t));
@@ -217,7 +253,9 @@ function ivenMovePose(f, m, dt) {
   );
   f.ctrl.neck.rotation.set(-cp * 0.35, -cy * 0.4, 0, "YXZ");
   f.ctrl.head.rotation.set(-cp * 0.3, -cy * 0.4, 0, "YXZ");
-  f.body.position.set(0, -drop + 0.06 * heave + (floorHeight(p.z) - p.y) / IVEN_SIZE, 0);
+  // Weight over the front or back foot (0.17.0): the pelvis rides forward into a blow, back into a coil.
+  const shift = M.shift ? moveAt(M.shift, t)[0] : 0;
+  f.body.position.set(0, -drop + 0.06 * heave + (floorHeight(p.z) - p.y) / IVEN_SIZE, shift);
   f.rig.updateMatrixWorld(true);
   ["R", "L"].forEach((side, i) => {
     const l = f.legs[i],
@@ -355,7 +393,7 @@ function ivenPose(dt) {
     ivenMovePose(f, move, dt);
     key = "move-" + move.type;
   } else if (combat && phase === "duel") {
-    ivenLoco(f, dt);
+    ivenLoco(f, dt, IVEN_DUEL_GAIT);
     f.rig.updateMatrixWorld(true);
     ivenReadyPose(f);
     key = "ready";

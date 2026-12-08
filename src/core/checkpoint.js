@@ -16,7 +16,7 @@ function reset(near = false) {
   collapseStop(iven);
   knockoutView = null;
   hurt = bossHurt = combo = moveIndex = 0;
-  if (typeof iven2 !== "undefined") Object.assign(iven2, { last: [], hits: [], quick: false, tolled: false });
+  if (typeof iven2 !== "undefined") Object.assign(iven2, { last: [], hits: [], quick: false, tolled: false, pace: null, side: 1 });
   queuedAttack = false;
   dodgeBuffer = 0;
   ropeWait = 0;

@@ -544,8 +544,10 @@ function officerSettle(dt) {
 // whole stance (the clip's stride never matches the ground exactly, and turns drag it), and lets go
 // smoothly as the clip lifts it. The leg reaches it by IK; the knee keeps the clip's direction and
 // the foot keeps its own orientation.
-const FOOT_LOCK = { height: 0.045, speed: 1.4, reach: 0.26, release: 0.11, yaw: 0.9, clear: 0.04 };
+const OFFICER_FOOT_LOCK = { height: 0.045, speed: 1.4, reach: 0.26, release: 0.11, yaw: 0.9, clear: 0.04 };
 function officerFootLock(f, A, dt) {
+  // A.footLock: the thresholds for a bigger body (Iven, 0.17.0); the officer uses FOOT_LOCK.
+  const FOOT_LOCK = A.footLock || OFFICER_FOOT_LOCK;
   if (!A.lock) A.lock = [null, null];
   f.rig.updateMatrixWorld(true);
   f.legs.forEach((l, i) => {
