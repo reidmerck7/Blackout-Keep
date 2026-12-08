@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.16.2 on main (deaths + cutscene walking). Review: 0.17.0 on review/iven-motion-0170 (Iven's weight, walk, circling)
-**Main branch:** 0.16.2, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.17.0 on main (Iven's weight, heavier walk, circling; merged Dec 7)
+**Main branch:** 0.17.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -28,8 +28,8 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-0. Review 0.17.0 (Iven motion pass, refs in docs/design/animation-method.md section 5). Then Reid picks new Iven attacks
-   (he's open to more than the five).
+0. Merged 0.17.0 (Iven motion pass, refs in docs/design/animation-method.md section 5). Next for Iven: Reid picks new
+   attacks from: bell rush, leaping crush, chain whirl, backstep upswing, toll ring (he's open to more than the five).
 
 00. Merged 0.16.2 (Dec 7): deaths (collapse.js, bodies still once down) + cutscene walking + Iven waking in the ending.
 - Review 0.15.0 (deaths: `src/animation/collapse.js`). Open threads in parallel: strafe (0.13.x), shield (0.14.x),
