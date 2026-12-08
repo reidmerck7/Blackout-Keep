@@ -129,7 +129,8 @@ function officerHandHandle(f, h) {
   const palmW = h.hand.localToWorld(h.palm.clone());
   if (f.swordMount && f.weapon && f.weapon.visible !== false) {
     const s = at(f.swordMount, HAND_HANDLES.sword);
-    if (h.i === 1 || segSegDistance(palmW, palmW, s.a, s.b) < HAND_REACH) {
+    // f.freeLetGo: the free hand opens off the grip before a two-handed move's recovery pulls it away (officer-attack.js).
+    if (h.i === 1 || (!f.freeLetGo && segSegDistance(palmW, palmW, s.a, s.b) < HAND_REACH)) {
       // Not when the sword has fallen out of this hand (collapse.js drops it).
       if (segSegDistance(palmW, palmW, s.a, s.b) < 0.12) return s;
     }
