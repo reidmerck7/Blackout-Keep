@@ -107,7 +107,8 @@ function officerBase(dt) {
   for (const j of joints) j.quaternion.identity();
   f.body.quaternion.identity();
   f.body.position.set(0, 0, 0);
-  f.weapon.rotation.set(-0.62, 0, 0);
+  f.weapon.rotation.set(-0.62 + SWORD_GRIP.pitch, 0, 0);
+  if (f.swordMount) f.swordMount.position.set(SWORD_GRIP.x, SWORD_GRIP.y, SWORD_GRIP.z);
   officerGrip(f);
   officerShieldMount(f);
   const p = f.rig.position;
@@ -431,7 +432,9 @@ function officerCarry(f) {
   }
   sword.upper.quaternion.slerpQuaternions(e(-0.1, 0, sword.s * 0.1), sword.upper.quaternion.clone(), 0.6);
   sword.lower.quaternion.slerpQuaternions(e(-0.38, 0, 0), sword.lower.quaternion.clone(), 0.45);
-  sword.hand.quaternion.slerpQuaternions(e(-0.15, 0, 0), sword.hand.quaternion.clone(), 0.3);
+  // Carried, the wrist is cocked toward the little finger (ulnar, ~30 degrees) so the blade still points down and
+  // forward with the grip square across the palm (SWORD_GRIP.pitch).
+  sword.hand.quaternion.slerpQuaternions(e(-0.15 + 0.3, 0, 0), sword.hand.quaternion.clone(), 0.3);
 }
 // On the stairs, put each foot on its own tread and drop the pelvis for the lower one.
 function officerStairs(f, dt) {

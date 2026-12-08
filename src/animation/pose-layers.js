@@ -207,7 +207,7 @@ function performancePose(dt) {
       f.body.rotation.y = twist;
       arm.upper.rotation.set(raise, 0.18 * twist, out);
       arm.lower.rotation.x = elbow;
-      f.weapon.rotation.set(-0.87 + 0.22 * Math.sin(n * Math.PI), 0, 0.16 * twist);
+      f.weapon.rotation.set(-0.87 + SWORD_GRIP.pitch + 0.22 * Math.sin(n * Math.PI), 0, 0.16 * twist);
       f.body.rotation.x +=
         0.18 * segment(n, 0.3, 0.48) * (1 - segment(n, 0.63, 1));
       f.body.position.x += side * 0.035 * Math.sin(Math.PI * n);
