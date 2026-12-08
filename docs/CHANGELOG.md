@@ -2,6 +2,24 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.29.0 · Dec 8, 2026 (review/destructibles-0290)
+Destructible props (Reid, Dec 8: "break on collision with me or Iven, or our attacks"). Plan: project files
+destructibles/plan.md. No rebake was needed: the baked pews left the bake in 0.23.0.
+- Breakable: the 4 pews, the broken pew, the 2 candle stands and the debris pile. Whole: altar, statue, door,
+  columns, and Iven's listening bench (the cutscenes seat him on it).
+- Triggers: the officer or Iven pressing into one (collision.js; a walk knocks it apart, a sprint/roll bursts it),
+  the officer's swing in its hit window (reach + forward cone, works out of the duel, tiny hitstop), Iven's
+  clapper head while striking (bellkeeper.js), the Falling sky landing and its shockwave ring (iven-skyfall.js).
+  The prop's circles leave `obstacles`, so the way is clear afterwards.
+- New src/world/breakables.js: each prop type is cut once at load into up to 16 pieces (its own boards/bars,
+  welded by position; long boards cut to <= 0.72 m; crumbs join neighbours). Pieces fly with a cheap step
+  (gravity, bounce, floor friction, ring wall and columns) and settle onto their flattest side; when all rest
+  they merge into one mesh per material, so a broken prop draws like a whole one. Dust and splinter bursts,
+  procedural wood crack / iron clatter. reset() (death/retry) restores every prop.
+- Check: `tools/review/breakables.py [OUT.png]` breaks every prop by body, sword, clapper and skyfall: all
+  break, settle on the floor inside the ring, merge, and come back on reset; step cost ~0.05-0.2 ms/frame.
+  Lighting unchanged (same materials).
+
 ## 0.28.0 · Dec 8, 2026 (review/iven-knockout-0280)
 Iven's knockout is the officer's death fall (Reid: "basically the same as the officer's death animation").
 - The same every time, whatever the blow (`src/animation/iven-knockout.js`): the last cut still lands in slow

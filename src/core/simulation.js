@@ -132,6 +132,7 @@ function update(dt) {
     }
     if (!attack.hit && attack.time >= M.hit[0] && t0 <= M.hit[1])
       attack.hit = resolveHit();
+    if (attack.time >= M.hit[0] && t0 <= M.hit[1]) swingBreaks(M); // props in reach break (breakables.js)
     // Late in the recovery, pressing a direction walks out of the swing (no queued attack).
     const pressing = movement().lengthSq() > 0.1;
     if (
