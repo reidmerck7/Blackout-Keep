@@ -2,6 +2,22 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.18.6 · Dec 8, 2026 (review branch review/attack-followups-0186, on main 0.18.5)
+The three follow-ups left from the attack rework.
+- Shield out: the cuts no longer fling the shield arm back like the torch. The shield stays up in front of his left
+  side and turns with the chest; it opens out to the left (face turned out) while the sword arm comes across the
+  body, and closes across the chest (below the eyes) when the sword goes out to the right, on the torch keys' timing,
+  eased like a heavy object. The forearm turns in the straps so the face points where it should (the arm solver alone
+  spun it up to 40 degrees in a frame). Checked: sword arm and blade never touch the shield in the combo.
+- Two-handed heavy: the free hand now lets go of the grip during the recovery (last ~0.4 s) and eases down to the
+  pose it has standing, so it arrives there as the move ends. Before, it held the pommel to the last frame, stopped,
+  and was then pulled away (the pop: hand back up to 2.6 m/s after the move; now 0.5). The free elbow's clearance
+  solver also no longer jumps 13 degrees between frames in the recovery (it is eased now).
+- Sprint attack, from Elden Ring's running light (1WO0ynl4EpI ~174.3-175.3 s): still leans into the coil, then
+  strikes more upright from the knees (torso 41 -> 31 degrees) and holds the arm out level at chest height while
+  the run skids out, instead of finishing low. Timings, damage, reach and travel unchanged.
+- Tools: `attack_review.py` has `shield_combo` and `shield_sprint` cases.
+
 ## 0.18.5 · Dec 8, 2026 (review branch review/attacks-0185, on main 0.18.4)
 The attack rework (0.15.0-0.18.2 below) on main 0.18.4, plus a steadier sword arm (Reid: "the arm could still be stabilized"):
 - Elbow: its swivel (the solver that turns the elbow about the shoulder-hand line to keep the wrist in range) reset to zero at every chained cut, snapping the elbow, and flipped from one side to the other inside cut3. It now carries across chained cuts and moves more slowly (no flip).

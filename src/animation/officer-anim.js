@@ -547,6 +547,9 @@ function officerSettle(dt) {
     return { w, planted: w.y - floorHeight(w.z + 0.05) < 0.115 && speed < 0.6 };
   });
   A.feet = A.lastFeet.map((p) => p.w.clone());
+  // The free arm standing with the torch planted: where a two-handed move lets go of the grip to (officer-attack.js).
+  if (key === "loco" && planted && !torchAct && !shieldOut && A.weights && A.weights.stand > 0.9 && (A.lastV || 0) < 0.1 && !A.plant)
+    A.freeRest = [f.arms[0].upper, f.arms[0].lower, f.arms[0].hand].map((b) => b.quaternion.clone());
   A.snapshot = { q: officerJoints(f).map((j) => j.quaternion.clone()), body: f.body.position.clone() };
 }
 // Only settling back into locomotion holds feet; rolls and attacks place the feet themselves.

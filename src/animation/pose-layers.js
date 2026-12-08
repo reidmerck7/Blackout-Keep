@@ -132,7 +132,9 @@ function handTo(f, side, target, pole) {
 // Keep an arm out of the torso: swing the elbow around the shoulder-to-hand line (the hand stays put,
 // and keeps its world orientation) to the nearest angle where the arm clears the body by `clear`.
 // The torso is a capsule from the hips to the neck. Officer only (needs f.ctrl).
-function clearElbow(f, side, clear = 0.21) {
+// With a state object the turn is eased from frame to frame (the search steps 15 degrees, so on its own it
+// could toggle a whole step between frames: the 13-degree elbow jumps in the heavy's recovery).
+function clearElbow(f, side, clear = 0.21, state = null, dt = 1 / 60) {
   const a = f.arms[side];
   if (!f.ctrl || !f.ctrl.hips) return;
   f.rig.updateMatrixWorld(true);
@@ -158,7 +160,10 @@ function clearElbow(f, side, clear = 0.21) {
     for (let k = 1; k <= 4; k++) m = Math.min(m, room(s.clone().lerp(el, k / 4)), room(el.clone().lerp(h, k / 4)));
     return m;
   };
-  if (worst(e) >= clear) return;
+  if (worst(e) >= clear && !(state && Math.abs(state.ang || 0) > 1e-3)) {
+    if (state) state.ang = 0;
+    return;
+  }
   let best = 0,
     bestScore = -Infinity;
   for (let i = -12; i <= 12; i++) {
@@ -170,6 +175,8 @@ function clearElbow(f, side, clear = 0.21) {
       best = ang;
     }
   }
+  if (worst(e) >= clear) best = 0;
+  if (state) best = state.ang = T.MathUtils.lerp(state.ang || 0, best, 1 - Math.exp(-dt * 14));
   if (!best) return;
   const handQ = a.hand.getWorldQuaternion(new T.Quaternion()),
     upperQ = a.upper.getWorldQuaternion(new T.Quaternion()),
