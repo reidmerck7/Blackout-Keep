@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.21.1 on main (stone kit + perf pass, merged Dec 8)
+**Current build:** 0.21.1 on main (stone kit + perf pass, merged Dec 8); review 0.22.1 (Rodin hero props + Blender furniture, review/rodin-props-0220)
 **Main branch:** 0.21.1, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -35,6 +35,10 @@ with the officer and Iven rebuilt on real skeletons.
    environment/astra-props-brief.md). Reid finds Rodin by hand tedious: build furniture/stone props in Blender
    from Astra's sheets, Rodin (API, Reid's key, never stored) only for the statue once the network allows it;
    (4) set dressing. Lighting stays as is.
+   Review 0.22.x (review/rodin-props-0220): Rodin altar, brazier, statue, double door (Hyper3D API works from
+   cloud threads; key only allows Gen-2.5-Low, 0.5 credit/job; keep credits for future bosses/arenas) and Blender
+   furniture from Astra's sheet (pews, broken pew, bench, sconces, candle stands, debris). After merge the
+   stone-kit owner drops the baked pews/bench from chapel_props.py and rebakes.
 
 00000. Merged 0.19.1 (Dec 8, review/hit-feedback-0191): bloody slash sounds, red tinge when struck, hitstop freeze, flinch + hit-interrupt, camera kick, blood/sparks. Tune after Reid plays it.
 

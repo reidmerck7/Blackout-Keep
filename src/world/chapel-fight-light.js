@@ -15,27 +15,15 @@ const arena = { k: 0, last: null, braziers: [], rims: [], patched: new Map(), ba
   for (const s of [-1, 1]) {
     const x = s * 3.5,
       z = -8.1,
-      b = group(scene, x, 0, z);
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2 + 0.4;
-      rod(b, iron, [Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3], [Math.cos(a) * 0.12, 0.72, Math.sin(a) * 0.12], 0.022);
-    }
-    band(b, iron, 0, 0.36, 0, 0.17, 0.014);
-    profile(b, iron, 0, 0.7, 0, [
-      [0.05, 0],
-      [0.22, 0.06],
-      [0.3, 0.17],
-      [0.32, 0.2],
-    ]);
-    band(b, iron, 0, 0.89, 0, 0.315, 0.018);
-    const coals = cyl(b, coalMat, 0, 0.86, 0, 0.27, 0.2, 0.06, 18);
+      b = heroProp("brazier", scene, x, 0, z, s * 0.4); // Rodin brazier, rim at about 0.9 m
+    const coals = cyl(b, coalMat, 0, 0.8, 0, 0.4, 0.3, 0.06, 18);
     coals.castShadow = false;
     const f = flame(b, 0, 0.84, 0, 1.5);
     f.scale.setScalar(0.001);
     const l = new T.PointLight(0xff8a3c, 0, 10, 2);
     l.position.set(x, 1.45, z + 0.2);
     scene.add(l);
-    obstacles.push([x, z, 0.36]);
+    obstacles.push([x, z, 0.5]);
     arena.braziers.push({ light: l, flame: f, phase: s > 0 ? 2.1 : 0 });
   }
   arena.coalMat = coalMat;

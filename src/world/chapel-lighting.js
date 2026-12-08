@@ -20,8 +20,7 @@ function flame(p, x, y, z, scale = 1) {
 for (let s of [-1, 1])
   for (let z of [-7.9, 0.4, 6.9]) {
     let x = s * 5.65;
-    rod(root, iron, [s * 6, 1.9, z], [x, 2.45, z], 0.078);
-    cyl(root, brass, x, 2.49, z, 0.17, 0.08, 0.16);
+    heroProp("chapel_furniture", root, s * 5.97, 1.9, z, -s * Math.PI / 2, "sconce"); // Blender sconce, its cage under the flame
     flame(root, x, 2.62, z, 1.2);
     const l = new T.PointLight(0xff943c, 17, 8, 2);
     l.position.set(x - s * 0.15, 2.8, z);
