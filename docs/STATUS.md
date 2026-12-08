@@ -42,9 +42,11 @@ hero props (0.22.1) and the arena rework (0.23.0: the bell rotunda from Astra's 
    to fall through the oculus).
 4. **Music** (Reid, Dec 8): current track becomes pause/rest/campfire/title music; add a quieter exploration
    track and a separate boss-fight track.
-5. Officer motion: stepping in attacks, turn-in-place and start/stop clips; starting sideways from standing
+5. Explore posture (0.26.0, review/explore-posture-0260): upright walk/sprint, longer sprint stride. Awaiting
+   Reid's preview. Tune in `UPRIGHT` (officer-anim.js); check with `tools/review/explore_posture.py`.
+6. Officer motion: stepping in attacks, turn-in-place and start/stop clips; starting sideways from standing
    slides ~0.9 m (add a first turn-step).
-6. Design bible doc 1: dungeon and bosses (before any second area).
+7. Design bible doc 1: dungeon and bosses (before any second area).
 
 Known: Iven's legs can shuffle a little after he lands before going still; his coat stretches between hem and
 boot on long steps; the sweep is his most dangerous move for the bot.
@@ -76,6 +78,7 @@ Serve the repo (`python3 -m http.server 8000`), then:
 - `python3 tools/review/check_roll.py` — floor clearance for body, hands, sword and torch on flat floor,
   both stair directions and the wall, plus travel and the largest per-frame joint jump.
 - `python3 tools/review/roll_sheet.py OUT [forward|stairs|blocked|left|stand]` — side and rear contact sheets.
+- `python3 tools/review/explore_posture.py - [jitter idle walk sprint duel_run]` — explore posture and cadence numbers.
 - `python3 tools/review/check_transitions.py` — pops, planted-foot slide and floor clearance across state changes.
 - `python3 tools/review/attack_sheet.py OUT [combo|heavy|cut1|duel]` — attack contact sheets plus per-frame numbers.
 - `python3 tools/review/attack_gif.py OUT.gif [combo|heavy|cut1|duel] [camera yaw]` — the attack in motion.

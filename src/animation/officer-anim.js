@@ -181,10 +181,13 @@ function officerBase(dt) {
   for (const k in A.weights)
     A.weights[k] = T.MathUtils.lerp(A.weights[k], target[k], 1 - Math.exp(-dt * 9));
   const W = A.weights;
+  // Exploring (not locked on, not in a cutscene): the upright carriage and the long sprint stride below.
+  A.explore = T.MathUtils.lerp(A.explore === undefined ? 1 : A.explore, locked || filming ? 0 : 1, 1 - Math.exp(-dt * 6));
+  const reach = 1 + (UPRIGHT.reach - 1) * A.explore * clamp((v - 3.1) / 0.7, 0, 1) * W.run;
   let stride = 0,
     moving = 0;
   for (const k of ["walk", "jog", "run"]) {
-    stride += W[k] * officerClips.clips[k].stride;
+    stride += W[k] * officerClips.clips[k].stride * (k === "run" ? reach : 1);
     moving += W[k];
   }
   // The cycle advances by the travel along the way the legs point, so it runs backwards in a backpedal
@@ -245,6 +248,7 @@ function officerBase(dt) {
   f.ctrl.chest.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), clamp(-lead * 0.03, -0.12, 0.12)));
   f.ctrl.head.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), clamp(-lead * 0.025, -0.1, 0.1)));
 
+  officerUpright(f, A, W, reach);
   // Legs follow the direction of travel when strafing; the chest keeps facing forward.
   if (Math.abs(A.legYaw) > 1e-3) {
     const yaw = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), A.legYaw);
@@ -302,6 +306,45 @@ function officerTorchAct(f) {
   free.hand.quaternion.copy(free.lower.getWorldQuaternion(new T.Quaternion()).invert().multiply(handWas));
   f.rig.updateMatrixWorld(true);
   clearElbow(f, 0);
+}
+// Exploring stands tall (Reid, Dec 8: "stand tall and proud"; ref aRRBR4JKEBA walk ~0:16, run ~0:44,
+// sprint ~1:11). Elden Ring's walk carries the trunk vertical with the chest up and the head level; the run
+// and sprint lean ~15-25 deg, but as one straight line from the hips with the head up, never a curled back.
+// The mocap walk rounds the upper back and looks at the floor; the run curls chest and neck forward. Offsets
+// (rad, +x bends forward) per gait, faded by A.explore so the locked-on strafe keeps its approved carriage.
+// The sprint also lengthens its stride (reach): the thighs swing further and the cycle slows to match.
+const UPRIGHT = {
+  // walk: lower back -4 -> -2, upper back +7 -> +2, gaze 20 -> 3 deg down, shoulders 2 cm back
+  walk: { spine: 0.07, chest: -0.16, neck: 0.09, head: -0.3 },
+  // sprint: trunk 11 -> ~20 deg as one line (lower ~19, upper ~21, head in line), gaze 3 deg down
+  run: { spine: 0.41, chest: -0.33, neck: -0.02, head: 0.05 },
+  // explore idle: the combat stance stays, the gaze comes up from 24 to ~6 deg down
+  stand: { head: -0.3 },
+  // sprint steps 1.21 -> 1.57 m at 3.9 m/s (3.2 -> 2.5 steps/s)
+  reach: 1.3,
+};
+function officerUpright(f, A, W, reach) {
+  const e = A.explore;
+  if (e < 1e-3) return;
+  const g = W.walk * e,
+    r = (W.run + W.jog) * e,
+    c = f.ctrl;
+  c.spine.rotation.x += UPRIGHT.walk.spine * g + UPRIGHT.run.spine * r;
+  c.chest.rotation.x += UPRIGHT.walk.chest * g + UPRIGHT.run.chest * r;
+  c.neck.rotation.x += UPRIGHT.walk.neck * g + UPRIGHT.run.neck * r;
+  c.head.rotation.x += UPRIGHT.walk.head * g + UPRIGHT.run.head * r + UPRIGHT.stand.head * W.stand * e;
+  // Longer stride: scale each thigh's swing about the hip (its clip rotation from rest) by reach.
+  if (reach > 1.001)
+    for (const l of f.legs) {
+      const q = l.thigh.quaternion,
+        w = clamp(q.w, -1, 1),
+        ang = 2 * Math.acos(Math.abs(w)),
+        sn = Math.sqrt(Math.max(0, 1 - w * w));
+      if (sn < 1e-5) continue;
+      const half = (ang * reach) / 2,
+        sg = w < 0 ? -1 : 1;
+      q.set((q.x / sn) * sg * Math.sin(half), (q.y / sn) * sg * Math.sin(half), (q.z / sn) * sg * Math.sin(half), Math.cos(half));
+    }
 }
 // Combat idle (Elden Ring's one-handed idle, ref aRRBR4JKEBA 0:00): feet wider than the shoulders and
 // staggered (off-hand foot forward, sword-side foot back, toes out), knees soft and the hips sunk, the
