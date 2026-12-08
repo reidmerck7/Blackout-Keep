@@ -28,7 +28,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-00000. Review 0.19.1 (review/hit-feedback-0191): bloody slash sounds, red tinge when struck, hitstop freeze, flinch + hit-interrupt, camera kick, blood/sparks. Tune after Reid plays it.
+00000. Merged 0.19.1 (Dec 8, review/hit-feedback-0191): bloody slash sounds, red tinge when struck, hitstop freeze, flinch + hit-interrupt, camera kick, blood/sparks. Tune after Reid plays it.
 
 0000. Merged 0.19.0 (Dec 8): officer finger bones, fingers wrap the sword grip / torch shaft (officer-hands.js).
 
