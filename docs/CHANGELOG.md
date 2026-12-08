@@ -2,6 +2,18 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.18.4 · Dec 8, 2026
+Reid: at rest the drawn shield sat inside his body; he wants it down at his side.
+- Rest pose: the left arm hangs with the forearm forward through the straps, and the forearm turns in them
+  so the shield hangs upright beside his hip and thigh, face out (tilted 20 degrees forward at the top).
+  It clears the left leg by about 8 cm walking, sprinting and strafing. The turn fades out as he braces,
+  so the brace is unchanged.
+- Draw and stow: two half-turn flips found while checking (also on main). The arm IK could flip the
+  forearm's twist as the hand came over the shoulder, and the glide between back and arm could flip the
+  shield mid-way. Now the forearm is carried from frame to frame through the draw and unwinds after, and
+  the glide eases from a fixed start in the new mount's frame. Peak rim acceleration in the draw is
+  about 700 m/s^2, down from about 2,400 (it is a quick swing, so some remains).
+
 ## 0.18.3 · Dec 8, 2026
 Reid: diagonal strafes looked slightly off, legs not wide enough; model it on Elden Ring.
 - Strafe base: whenever locked-on travel has a sideways part (|sin angle| up to 0.6 ramps in, so diagonals get all of

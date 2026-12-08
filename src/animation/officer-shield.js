@@ -14,7 +14,9 @@ const SHIELD_POSE = {
   front: [0.03, 0.08], back: [-0.03, -0.08], backTurn: -0.75, frontTurn: -0.12,
   // Hand targets in the upper chest's frame (it carries the lean and twist).
   brace: [0.03, 0.1, 0.36], bracePole: [1, -0.8, 0.0],
-  carry: [0.04, -0.21, 0.25], carryPole: [0.6, -1, -0.5],
+  // At rest (Reid): down at his left side, the arm hanging with the forearm forward through the straps, the
+  // shield upright alongside his hip and thigh with its face out to the side.
+  carry: [0.3, -0.19, 0.25], carryPole: [0.2, -1, -0.4],
   sword: [-0.24, -0.36, 0.17], swordPole: [-0.7, -0.5, -0.8], point: [0.12, 0.22, 1],
   reach: [0.13, 0.2, -0.17], reachPole: [1, 0.8, 0.1], // over the left shoulder, to the back
   flung: [0.5, 0.12, 0.05], flungPole: [0.6, -0.8, -0.4], // guard break
@@ -77,24 +79,56 @@ function shieldMountWorld(f, on) {
 function officerShieldGlide(f, dt) {
   const G = f.shieldGlide;
   if (!G) return;
-  G.t += dt;
-  const M = SHIELD_MOUNT[f.shieldOn];
-  f.shield.position.fromArray(M.p);
-  if (M.q) f.shield.quaternion.fromArray(M.q);
-  else f.shield.rotation.set(...M.r);
-  if (G.t >= SHIELD_GLIDE) {
-    f.shieldGlide = null;
-    return;
+  const M = SHIELD_MOUNT[f.shieldOn],
+    mq = M.q ? new T.Quaternion().fromArray(M.q) : new T.Quaternion().setFromEuler(new T.Euler(...M.r)),
+    mp = new T.Vector3().fromArray(M.p);
+  // The glide starts from where the old mount held it, expressed in the new parent's frame, and eases
+  // to the new mount there: one fixed turn, so it can't flip the way two moving ends can.
+  if (!G.q) {
+    f.rig.updateMatrixWorld(true);
+    const a = shieldMountWorld(f, G.from),
+      parent = f.shield.parent;
+    G.p = parent.worldToLocal(a.p.clone());
+    G.q = parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(a.q);
   }
+  G.t += dt;
+  const w = ease(Math.min(1, G.t / SHIELD_GLIDE));
+  f.shield.position.copy(G.p).lerp(mp, w);
+  f.shield.quaternion.copy(G.q).slerp(mq, w);
+  if (G.t >= SHIELD_GLIDE) f.shieldGlide = null;
+}
+// The arm IK turns the forearm by the shortest swing from its rest direction, so when the hand goes over
+// the shoulder (forearm pointing up, against the hanging rest) the twist can flip half a turn in a frame
+// and the strapped shield with it. While drawing or stowing, the forearm is carried from its last frame
+// instead (only swung to the new direction); afterwards that extra twist unwinds to the IK's own over
+// ~0.25 s, the nearest whole turn away, so nothing flips.
+function shieldForearmTwist(f, dt) {
+  const fa = f.arms[0].lower,
+    hand = f.arms[0].hand;
   f.rig.updateMatrixWorld(true);
-  const w = ease(G.t / SHIELD_GLIDE),
-    a = shieldMountWorld(f, G.from),
-    b = shieldMountWorld(f, f.shieldOn),
-    p = a.p.lerp(b.p, w),
-    q = a.q.slerp(b.q, w),
-    parent = f.shield.parent;
-  f.shield.position.copy(parent.worldToLocal(p));
-  f.shield.quaternion.copy(parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q));
+  const dir = hand.getWorldPosition(new T.Vector3()).sub(fa.getWorldPosition(new T.Vector3())).normalize(),
+    qIK = fa.getWorldQuaternion(new T.Quaternion()),
+    S = (f.faTwist = f.faTwist || { ang: 0 });
+  if (shieldAct && S.dir) {
+    const qPT = new T.Quaternion().setFromUnitVectors(S.dir, dir).multiply(S.q),
+      d = qIK.clone().invert().multiply(qPT), // twist of qPT relative to qIK, about the bone's own axis
+      axisLocal = dir.clone().applyQuaternion(qIK.clone().invert()),
+      raw = 2 * Math.atan2(new T.Vector3(d.x, d.y, d.z).dot(axisLocal), d.w);
+    S.ang = raw + 2 * Math.PI * Math.round((S.ang - raw) / (2 * Math.PI));
+  } else {
+    const home = 2 * Math.PI * Math.round(S.ang / (2 * Math.PI));
+    S.ang = home + (S.ang - home) * Math.exp(-dt * 12);
+  }
+  if (Math.abs(S.ang) > 1e-4) {
+    const handWas = hand.getWorldQuaternion(new T.Quaternion()),
+      wq = new T.Quaternion().setFromAxisAngle(dir, S.ang).multiply(qIK);
+    fa.quaternion.copy(fa.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(wq));
+    f.rig.updateMatrixWorld(true);
+    hand.quaternion.copy(wq.clone().invert().multiply(handWas));
+    f.rig.updateMatrixWorld(true);
+  }
+  S.dir = dir;
+  S.q = fa.getWorldQuaternion(new T.Quaternion());
 }
 const _v = (a) => new T.Vector3().fromArray(a);
 function blendQ(bone, euler, w) {
@@ -189,6 +223,29 @@ function officerShield(f, A, dt) {
   hand = lean(hand, P.reach, reach);
   pole = lean(pole, P.reachPole, reach);
   handToward(f, 0, hand, pole, Math.max(carried, reach));
+  shieldForearmTwist(f, dt);
+  // At rest the forearm is turned in its straps so the shield hangs upright (its rim's top straight up);
+  // fades out as it rises into the brace, the guard break or the draw.
+  const rest = carried * (1 - brace) * (1 - broke) * (1 - reach);
+  if (rest > 1e-3 && f.shield.parent === f.arms[0].lower) {
+    f.rig.updateMatrixWorld(true);
+    const fa = f.arms[0].lower,
+      axis = f.arms[0].hand.getWorldPosition(new T.Vector3()).sub(fa.getWorldPosition(new T.Vector3())).normalize(),
+      up = new T.Vector3(0, 1, 0).applyQuaternion(f.shield.getWorldQuaternion(new T.Quaternion())),
+      flat = (v) => v.addScaledVector(axis, -v.dot(axis)).normalize(),
+      have = flat(up.clone()),
+      want = flat(new T.Vector3(0, 1, 0)),
+      ang = Math.atan2(have.clone().cross(want).dot(axis), have.dot(want)),
+      // Fades out toward a half turn, so the shortest turn can't flip sides between frames while the arm
+      // sweeps round from the draw.
+      k = rest * clamp((Math.PI - Math.abs(ang)) / 1.2, 0, 1);
+    const twist = new T.Quaternion().setFromAxisAngle(axis, ang * k),
+      wq = fa.getWorldQuaternion(new T.Quaternion()).premultiply(twist),
+      handWas = f.arms[0].hand.getWorldQuaternion(new T.Quaternion());
+    fa.quaternion.copy(fa.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(wq));
+    f.rig.updateMatrixWorld(true);
+    f.arms[0].hand.quaternion.copy(fa.getWorldQuaternion(new T.Quaternion()).invert().multiply(handWas.premultiply(twist)));
+  }
   // Sword arm: drawn back by the hip, point forward, while braced.
   handToward(f, 1, P.sword, P.swordPole, brace * 0.9);
   // ...and the point turned forward and a little up beside the shield (the blade runs down the
