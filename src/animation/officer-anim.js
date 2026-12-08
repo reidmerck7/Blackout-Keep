@@ -187,7 +187,7 @@ function officerBase(dt) {
   let stride = 0,
     moving = 0;
   for (const k of ["walk", "jog", "run"]) {
-    stride += W[k] * officerClips.clips[k].stride * (k === "run" ? reach : 1);
+    stride += W[k] * officerClips.clips[k].stride * (k === "run" ? 1 + (reach - 1) * UPRIGHT.reachStride : k === "walk" ? UPRIGHT.walkStride : 1);
     moving += W[k];
   }
   // The cycle advances by the travel along the way the legs point, so it runs backwards in a backpedal
@@ -248,7 +248,7 @@ function officerBase(dt) {
   f.ctrl.chest.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), clamp(-lead * 0.03, -0.12, 0.12)));
   f.ctrl.head.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), clamp(-lead * 0.025, -0.1, 0.1)));
 
-  officerUpright(f, A, W, reach);
+  officerUpright(f, A, W, reach, dt);
   // Legs follow the direction of travel when strafing; the chest keeps facing forward.
   if (Math.abs(A.legYaw) > 1e-3) {
     const yaw = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), A.legYaw);
@@ -320,10 +320,19 @@ const UPRIGHT = {
   run: { spine: 0.41, chest: -0.33, neck: -0.02, head: 0.05 },
   // explore idle: the combat stance stays, the gaze comes up from 24 to ~6 deg down
   stand: { head: -0.3 },
+  // walk: the planted knee straightens toward this bend (rad) at midstance, lifting the body at most lift (m)
+  knee: 0.2,
+  lift: 0.05,
+  liftRate: 14,
   // sprint steps 1.21 -> 1.57 m at 3.9 m/s (3.2 -> 2.5 steps/s)
   reach: 1.3,
+  // ...but the feet only cover half of that extra swing on the floor (planted-foot slip ~6 -> ~1 cm)
+  reachStride: 0.5,
+  // the walk clip covers ~10% less ground per cycle than its stride says: at 1.56 the planted foot slid
+  // ~8 cm and snapped forward at toe-off (Reid: "jittery"). Used everywhere the walk plays.
+  walkStride: 0.9,
 };
-function officerUpright(f, A, W, reach) {
+function officerUpright(f, A, W, reach, dt) {
   const e = A.explore;
   if (e < 1e-3) return;
   const g = W.walk * e,
@@ -333,6 +342,46 @@ function officerUpright(f, A, W, reach) {
   c.chest.rotation.x += UPRIGHT.walk.chest * g + UPRIGHT.run.chest * r;
   c.neck.rotation.x += UPRIGHT.walk.neck * g + UPRIGHT.run.neck * r;
   c.head.rotation.x += UPRIGHT.walk.head * g + UPRIGHT.run.head * r + UPRIGHT.stand.head * W.stand * e;
+  // Straighter legs in the walk (Reid, 0.26.0): the mocap walker sinks onto a ~34 deg knee at midstance,
+  // where a proud walk vaults over a nearly straight leg. The body rises by however much the planted leg(s)
+  // can straighten toward UPRIGHT.knee (so most at midstance, nothing at contact or toe-off, where the clip's
+  // legs are already straight), capped at UPRIGHT.lift; the planted legs are re-solved to keep their feet
+  // where the clip put them, so the foot lock sees the same footprints. The swinging leg just rides up.
+  A.lift = 0;
+  if (g <= 1e-3) A.liftS = 0;
+  else {
+    f.rig.updateMatrixWorld(true);
+    const pre = f.legs.map((l) => l.ankle.getWorldPosition(new T.Vector3())),
+      sws = pre.map((p) => 1 - clamp((p.y - floorHeight(p.z) - 0.1 - 0.03) / 0.06, 0, 1));
+    let lift = UPRIGHT.lift;
+    f.legs.forEach((l, i) => {
+      if (sws[i] < 1e-3) return;
+      const a = l.shin.position.length(),
+        b = l.ankle.position.length(),
+        reach = Math.sqrt(a * a + b * b + 2 * a * b * Math.cos(UPRIGHT.knee)),
+        hip = l.thigh.getWorldPosition(new T.Vector3()),
+        dy = hip.y - pre[i].y,
+        dh = Math.hypot(hip.x - pre[i].x, hip.z - pre[i].z),
+        room = dh < reach ? Math.max(0, Math.sqrt(reach * reach - dh * dh) - dy) : 0;
+      lift = Math.min(lift, T.MathUtils.lerp(UPRIGHT.lift, room, sws[i]));
+    });
+    // Eased in time so a heel strike doesn't jerk the hips up (a short lag only leaves the knee a touch bent).
+    A.liftS = T.MathUtils.lerp(A.liftS || 0, lift * g, 1 - Math.exp(-dt * UPRIGHT.liftRate));
+    A.lift = Math.min(A.liftS, lift * g); // never more than the planted leg allows: the foot stays down
+    f.body.position.y += A.lift;
+    f.rig.updateMatrixWorld(true);
+    f.legs.forEach((l, i) => {
+      if (sws[i] < 1e-3) return;
+      const footQ = l.ankle.getWorldQuaternion(new T.Quaternion()),
+        knee = l.shin.getWorldPosition(new T.Vector3()),
+        hip = l.thigh.getWorldPosition(new T.Vector3()),
+        pole = knee.sub(hip).applyQuaternion(l.thigh.parent.getWorldQuaternion(new T.Quaternion()).invert()).normalize().add(new T.Vector3(0, 0, 0.2));
+      limb(l.thigh, l.shin, l.ankle.position, pre[i].clone().setY(pre[i].y + A.lift * (1 - sws[i])), pole);
+      f.rig.updateMatrixWorld(true);
+      l.ankle.quaternion.copy(l.shin.getWorldQuaternion(new T.Quaternion()).invert().multiply(footQ));
+    });
+    f.rig.updateMatrixWorld(true);
+  }
   // Longer stride: scale each thigh's swing about the hip (its clip rotation from rest) by reach.
   if (reach > 1.001)
     for (const l of f.legs) {
