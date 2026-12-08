@@ -14,6 +14,10 @@ throw, toll ring would muddle the slam-slam-sweep toll).
   short of you) with the clapper overhead, and it comes down as he lands; the ring of the landing also catches you
   within ~1.7 m. Chains into the sweep.
 - Shield costs: upswing 32, whirl 34, leap 44. Bot (4 rounds): wins all four, 35-41 s.
+- Harder, after Reid's preview ("a little too easy now"): the falling bell comes in both phases (weight 2 mid range,
+  3 far; x1.5 once he quickens); it can wait in its crouch like the held slam (30% / 40% in phase two, `holdAt`), so a
+  reflex roll lands in it; breathers after a move 30% -> 20% (phase two 15% -> 8%); chained follow-ups 30% -> 42%
+  (phase two 55% -> 60%). Bot (4 rounds, 0.3 s reactions): still wins every round, taking 1-2 hits in three of four.
 - `tools/review/iven_sheet.py` takes upswing / whirl / leap and prints distance and clapper-to-officer distance.
 ## 0.18.0 · Dec 8, 2026 (review branch review/death-authored-0180, on main 0.17.0)
 The officer's death is one authored sequence, the same every time (Reid: no matter the hit direction or

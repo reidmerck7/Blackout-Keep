@@ -211,8 +211,9 @@ function ivenMoveTime(m, M) {
   if (t < m.wind) {
     const scale = m.windScale || 1,
       h = m.hold || 0,
-      top = 0.85 * base * scale;
-    t = t < top ? t / scale : t < top + h ? 0.85 * base + 0.03 * Math.sin((t - top) * 9) : (t - h) / scale;
+      at = m.holdAt || 0.85,
+      top = at * base * scale;
+    t = t < top ? t / scale : t < top + h ? at * base + 0.03 * Math.sin((t - top) * 9) : (t - h) / scale;
   } else t = t - m.wind + base;
   if (m.stuck) {
     const total = base + m.active + m.recover,

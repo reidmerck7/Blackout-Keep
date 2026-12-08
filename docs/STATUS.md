@@ -31,7 +31,7 @@ with the officer and Iven rebuilt on real skeletons.
 000. Merged 0.18.0 (Dec 8): authored officer death (stagger back, look down, fall backward, lie still).
 
 0. Merged 0.17.0 (Iven motion pass, refs in docs/design/animation-method.md section 5). 0.18.1 adds the rising bell,
-   whirling bell and falling bell (phase two); bell rush and toll ring left out on purpose (overlap).
+   whirling bell and falling bell (both phases, can be held), plus harder pacing; bell rush and toll ring left out on purpose (overlap).
 
 00. Merged 0.16.2 (Dec 7): deaths (collapse.js, bodies still once down) + cutscene walking + Iven waking in the ending.
 - Review 0.15.0 (deaths: `src/animation/collapse.js`). Open threads in parallel: strafe (0.13.x), shield (0.14.x),

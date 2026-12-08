@@ -7,7 +7,8 @@ const moves = {
   // 0.18.0
   upswing: { label: "Rising bell", wind: 0.6, active: 0.3, recover: 1.0 },
   whirl: { label: "Whirling bell", wind: 0.9, active: 1.0, recover: 1.5 },
-  leap: { label: "Falling bell", wind: 0.75, active: 0.35, recover: 1.4 },
+  // holdAt: where in the wind-up a held (delayed) attack waits, as a share of it (default 0.85, the slam's top).
+  leap: { label: "Falling bell", wind: 0.75, active: 0.35, recover: 1.4, holdAt: 0.68 },
 };
 // How Iven picks his next move (0.8): by distance and where you stand, with randomness, never the
 // same move three times running. Wind-ups vary in length (and a slam is sometimes held at the top), he
@@ -41,7 +42,7 @@ function chooseMove(forced, opts = {}) {
       return startCombo(["slam", "slam", "sweep"]);
     }
     // 0.18.0: the upswing answers crowding and flanking, the whirl is a mid-range option, the leap
-    // only comes once he quickens (second phase).
+    // was second phase only; since 0.18.1 it comes in both, more often once he quickens.
     const w = behind
       ? { shoulder: 4, sweep: 2, hook: 1, upswing: 3 }
       : d > 3.25 * IVEN_SIZE
@@ -49,7 +50,8 @@ function chooseMove(forced, opts = {}) {
         : d > 1.8 * IVEN_SIZE
           ? { sweep: 3, slam: 3, hook: 2, cast: 1, shoulder: 0.5, whirl: 1.5 }
           : { shoulder: 3, hook: 2, sweep: 2, slam: 1, upswing: 2.5 };
-    if (iven2.quick && !behind && d > 1.8 * IVEN_SIZE) w.leap = d > 3.25 * IVEN_SIZE ? 2.5 : 1.5;
+    // Reid (Dec 7): the falling bell in both phases, and more often once he quickens.
+    if (!behind && d > 1.8 * IVEN_SIZE) w.leap = (d > 3.25 * IVEN_SIZE ? 3 : 2) * (iven2.quick ? 1.5 : 1);
     type = pickWeighted(w);
   }
   moveIndex++;
@@ -59,7 +61,8 @@ function chooseMove(forced, opts = {}) {
   // Wind-up: anywhere from quick to slow; quicker in the second phase; a slam may be held at the top.
   // heft: the bigger body (0.12) winds the sweep a little longer, so its wider arc stays readable.
   let scale = (opts.scale || (iven2.quick ? 0.7 + 0.25 * ivenRand() : 0.8 + 0.45 * ivenRand())) * (moves[type].heft || 1);
-  const hold = type === "slam" && !opts.scale && ivenRand() < (iven2.quick ? 0.35 : 0.25) ? 0.35 + 0.3 * ivenRand() : 0;
+  // The falling bell can also wait in its crouch (0.18.1), so a roll on reflex lands in it.
+  const hold = (type === "slam" || type === "leap") && !opts.scale && ivenRand() < (iven2.quick ? 0.4 : 0.3) ? 0.35 + 0.3 * ivenRand() : 0;
   move = {
     ...base,
     wind: base.wind * scale + hold,
@@ -75,7 +78,7 @@ function chooseMove(forced, opts = {}) {
     stuck: false,
   };
   // Sometimes the momentum carries straight into a second move.
-  const chainChance = iven2.quick ? 0.55 : 0.3;
+  const chainChance = iven2.quick ? 0.6 : 0.42; // was 0.55 / 0.3 (Reid: too easy after 0.17.0)
   if (!opts.noChain && !move.queue && ivenRand() < chainChance) {
     const follow = { sweep: "slam", hook: "sweep", shoulder: "sweep", slam: null, cast: null, upswing: "slam", whirl: null, leap: "sweep" }[type];
     if (follow) move.queue = [follow];
@@ -277,7 +280,7 @@ function keeperAI(dt) {
     // Sometimes he gives ground after a move and circles before the next (0.17.0). Not out of a
     // stuck slam (that opening is the player's), and less often once he quickens.
     iven2.pace = null;
-    if (!m.stuck && ivenRand() < (iven2.quick ? 0.15 : 0.3)) {
+    if (!m.stuck && ivenRand() < (iven2.quick ? 0.08 : 0.2)) {
       const dir = ivenRand() < 0.5 ? -1 : 1;
       iven2.side = dir;
       iven2.pace = { back: 0.7, t: 0.7 + 0.8 + 0.6 * ivenRand(), dir };
