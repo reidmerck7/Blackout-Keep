@@ -4,6 +4,10 @@ const moves = {
   slam: { label: "Raised bell", wind: 1.14, active: 0.32, recover: 1.32 },
   shoulder: { label: "Iron yoke", wind: 0.58, active: 0.32, recover: 0.71 },
   hook: { label: "Hook", wind: 0.7, active: 0.52, recover: 0.94 },
+  // 0.18.0
+  upswing: { label: "Rising bell", wind: 0.6, active: 0.3, recover: 1.0 },
+  whirl: { label: "Whirling bell", wind: 0.9, active: 1.0, recover: 1.5 },
+  leap: { label: "Falling bell", wind: 0.75, active: 0.35, recover: 1.4 },
 };
 // How Iven picks his next move (0.8): by distance and where you stand, with randomness, never the
 // same move three times running. Wind-ups vary in length (and a slam is sometimes held at the top), he
@@ -36,13 +40,16 @@ function chooseMove(forced, opts = {}) {
       iven2.tolled = true;
       return startCombo(["slam", "slam", "sweep"]);
     }
+    // 0.18.0: the upswing answers crowding and flanking, the whirl is a mid-range option, the leap
+    // only comes once he quickens (second phase).
     const w = behind
-      ? { shoulder: 4, sweep: 2, hook: 1 }
+      ? { shoulder: 4, sweep: 2, hook: 1, upswing: 3 }
       : d > 3.25 * IVEN_SIZE
         ? { cast: 4, sweep: 0.6 }
         : d > 1.8 * IVEN_SIZE
-          ? { sweep: 3, slam: 3, hook: 2, cast: 1, shoulder: 0.5 }
-          : { shoulder: 3, hook: 2, sweep: 2, slam: 1 };
+          ? { sweep: 3, slam: 3, hook: 2, cast: 1, shoulder: 0.5, whirl: 1.5 }
+          : { shoulder: 3, hook: 2, sweep: 2, slam: 1, upswing: 2.5 };
+    if (iven2.quick && !behind && d > 1.8 * IVEN_SIZE) w.leap = d > 3.25 * IVEN_SIZE ? 2.5 : 1.5;
     type = pickWeighted(w);
   }
   moveIndex++;
@@ -70,7 +77,7 @@ function chooseMove(forced, opts = {}) {
   // Sometimes the momentum carries straight into a second move.
   const chainChance = iven2.quick ? 0.55 : 0.3;
   if (!opts.noChain && !move.queue && ivenRand() < chainChance) {
-    const follow = { sweep: "slam", hook: "sweep", shoulder: "sweep", slam: null, cast: null }[type];
+    const follow = { sweep: "slam", hook: "sweep", shoulder: "sweep", slam: null, cast: null, upswing: "slam", whirl: null, leap: "sweep" }[type];
     if (follow) move.queue = [follow];
   }
   event(type);
@@ -199,10 +206,15 @@ function keeperAI(dt) {
     m.target.copy(player);
   }
   iven.rig.rotation.y = turn(iven.rig.rotation.y, m.aim, dt * 7);
+  // The whirl: one full turn to his right over the active window, slow-fast-slow (0.18.0).
+  if (m.type === "whirl" && m.t >= m.wind && m.t < m.wind + m.active) {
+    const u = (m.t - m.wind) / m.active;
+    iven.rig.rotation.y = m.aim - (u - Math.sin(u * Math.PI * 2) / (Math.PI * 2)) * Math.PI * 2;
+  }
   if (m.t >= m.wind && m.t < m.wind + m.active) {
     let p = (m.t - m.wind) / m.active,
       tip = bellSpot(m),
-      damage = { sweep: 28, cast: 31, slam: 43, shoulder: 22, hook: 25 }[
+      damage = { sweep: 28, cast: 31, slam: 43, shoulder: 22, hook: 25, upswing: 26, whirl: 30, leap: 40 }[
         m.type
       ];
     let key = m.type === "sweep" || m.type === "cast" ? (p < 0.5 ? 1 : 2) : 1;
@@ -211,6 +223,9 @@ function keeperAI(dt) {
         ad = Math.cos(direction(keeper, player) - m.aim);
       if (m.type === "slam") {
         hit = p > 0.32 && flatDist(tip, player) < 1.16 * CLAPPER.k;
+      } else if (m.type === "leap") {
+        // The landing: the clapper itself, or the ring of the floor right round where he comes down.
+        hit = p > 0.6 && (flatDist(tip, player) < 1.16 * CLAPPER.k || d < 1.45 * IVEN_SIZE);
       } else if (m.type === "shoulder") {
         hit = p > 0.25 && d < 1.8 * IVEN_SIZE && ad > 0.1;
       } else if (m.type === "cast") {
@@ -225,6 +240,10 @@ function keeperAI(dt) {
         m.hits.add(key);
         injure(damage, m.type);
       }
+    }
+    if (m.type === "leap" && p > 0.6 && !m.grate) {
+      m.grate = true; // (only marks the landing)
+      chime(70);
     }
     if (m.type === "slam" && p > 0.32 && !m.grate) {
       m.grate = true;

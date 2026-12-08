@@ -2,6 +2,20 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.18.0 · Dec 7, 2026 (review branch review/iven-attacks-0180, on main 0.17.0)
+Reid: open to new attacks for Iven; add the ones that fit. Three of the five proposed (bell rush overlaps the chain
+throw, toll ring would muddle the slam-slam-sweep toll).
+- Rising bell (`upswing`, 0.6 / 0.3 / 1.0 s, 26 dmg): when you crowd or flank him he steps back dragging the clapper
+  along the floor, then heaves it up through you as he steps in again. Weighted 3 when you're behind him, 2.5 up close.
+  Can chain into the slam.
+- Whirling bell (`whirl`, 0.9 / 1.0 / 1.5 s, 30 dmg): coiled to his left, one full turn (slow-fast-slow) with the
+  clapper at arm's length, then a dizzy stagger: the opening. Mid range only (weight 1.5).
+- Falling bell (`leap`, 0.75 / 0.35 / 1.4 s, 40 dmg, second phase only): a crouch, a hop forward (~1.8 m, still stops
+  short of you) with the clapper overhead, and it comes down as he lands; the ring of the landing also catches you
+  within ~1.7 m. Chains into the sweep.
+- Shield costs: upswing 32, whirl 34, leap 44. Bot (4 rounds): wins all four, 35-41 s.
+- `tools/review/iven_sheet.py` takes upswing / whirl / leap and prints distance and clapper-to-officer distance.
+
 ## 0.17.0 · Dec 7, 2026 (review branch review/iven-motion-0170, on main 0.16.2)
 Reid: same measured-reference method as the officer, for Iven. References: Elden Ring two-handed colossal weapon
 light chain and heavy (c167q22MxeY), heavy-weapon movement (UBxqHGD4NGY), Gundyr (DS3). Attack timings, hit

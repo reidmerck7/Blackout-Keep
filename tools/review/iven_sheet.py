@@ -1,6 +1,6 @@
 """Contact sheets of Iven on his rigged model. Serve the repo on :8000 first.
 usage: python3 tools/review/iven_sheet.py OUTPREFIX SCENARIO [camera yaw]
-  SCENARIO: seat | ready | walk | sweep | cast | slam | slamstuck | shoulder | hook
+  SCENARIO: seat | ready | walk | sweep | cast | slam | slamstuck | shoulder | hook | upswing | whirl | leap
 Writes OUTPREFIX.png (frames across the move) and prints the clapper's flight height and
 whether each frame's officer was hit."""
 import asyncio, os, sys
@@ -16,6 +16,8 @@ SETUP = """
   mode = 'play';
   if (sc !== 'seat') { phase = 'duel'; locked = true; keeper.set(-1.0, 0, -4.6); player.set(-0.6, 0, -1.6); }
   if (sc === 'walk') player.set(1.2, 0, 1.5);
+  if (sc === 'leap') player.set(-0.6, 0, 1.2);
+  if (sc === 'upswing') player.set(-0.9, 0, -2.8);
   hp = 1e9;
   window.__cam = null;
   window.view = function () { if (__cam) { setLens(30); camera.position.set(...__cam.p); camera.lookAt(...__cam.t); } };
@@ -33,9 +35,9 @@ async def main():
         pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html")); await pg.wait_for_function("() => typeof knight !== 'undefined' && !!knight.officerModel && typeof iven !== 'undefined' && !!iven.ivenModel", timeout=60000); await pg.wait_for_timeout(1500)
         await pg.evaluate(SETUP, SC)
-        if SC in ("sweep", "cast", "slam", "slamstuck", "shoulder", "hook"):
+        if SC in ("sweep", "cast", "slam", "slamstuck", "shoulder", "hook", "upswing", "whirl", "leap"):
             await pg.evaluate(f"__force('{SC}')")
-        total = {"seat": 1.5, "ready": 1.5, "walk": 2.0, "sweep": 2.7, "cast": 3.2, "slam": 2.9, "slamstuck": 5.2, "shoulder": 1.8, "hook": 2.3}[SC]
+        total = {"seat": 1.5, "ready": 1.5, "walk": 2.0, "sweep": 2.7, "cast": 3.2, "slam": 2.9, "slamstuck": 5.2, "shoulder": 1.8, "hook": 2.3, "upswing": 2.0, "whirl": 3.5, "leap": 2.6}[SC]
         n = 16 if total < 3 else 20
         dt = total / n
         shots = []
@@ -44,12 +46,12 @@ async def main():
             d = await pg.evaluate(f"""(() => {{ const k = keeper, y = iven.rig.rotation.y + {ANG};
               __cam = {{p:[k.x + Math.sin(y)*5.4, 1.7, k.z + Math.cos(y)*5.4], t:[k.x + Math.sin(iven.rig.rotation.y)*0.6, 1.0, k.z + Math.cos(iven.rig.rotation.y)*0.6]}};
               view(0); renderer.render(scene, camera);
-              return {{ t: move ? move.t : -1, type: move ? move.type : '-', tipY: clapperState.tip.y, hits: move ? [...move.hits].join(',') : '', hp }}; }})()""")
+              return {{ t: move ? move.t : -1, type: move ? move.type : "-", d: flatDist(keeper, player), tipD: flatDist(clapperState.tip, player), tipY: clapperState.tip.y, hits: move ? [...move.hits].join(',') : '', hp }}; }})()""")
             await pg.locator("canvas").first.screenshot(path="/tmp/_iv.png")
             im = Image.open("/tmp/_iv.png").copy().crop((60, 0, 500, 600)).resize((220, 300))
             ImageDraw.Draw(im).text((4, 4), f"{d['type']} {d['t']:.2f}", fill=(255, 255, 0))
             shots.append(im)
-            print(f"{d['type']:8s} t={d['t']:.2f} tipY={d['tipY']:.2f} hits={d['hits']}")
+            print(f"{d['type']:8s} t={d['t']:.2f} d={d.get('d',0):.2f} tipD={d.get('tipD',0):.2f} tipY={d['tipY']:.2f} hits={d['hits']}")
         per = 8
         rows = (len(shots) + per - 1) // per
         sheet = Image.new("RGB", (220 * per, 300 * rows))

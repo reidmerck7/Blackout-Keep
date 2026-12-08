@@ -51,7 +51,7 @@ the chapel (a head over the officer), is the tutorial boss. Current sprint (wint
 
 - `src/core/` session state, `simulation.js` (update loop: movement, roll, attacks, stamina, lock-on).
 - `src/combat/` `sword.js` (swing, resolveHit), `officer-moves.js` (authored attacks with hit / chain / dodge /
-  move-cancel markers), `bellkeeper.js` (Iven's AI: move choice by distance, variable wind-ups, chains, flurry
+  move-cancel markers), `bellkeeper.js` (Iven's AI: eight moves since 0.18.0, circling/giving ground since 0.17.0, move choice by distance, variable wind-ups, chains, flurry
   punish, grate catch, phase two), `iven-moves.js` (Iven's authored moves), `iven-clapper.js` (clapper + verlet chain).
 - `src/animation/` `officer-anim.js` (mocap locomotion blending, phase matching, lean/turn, stairs, carry),
   `officer-attack.js` (attack pose solver: hand path IK, blade/edge orientation, planted feet, root motion),
