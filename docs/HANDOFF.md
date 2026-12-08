@@ -67,6 +67,8 @@ the chapel (a head over the officer), is the tutorial boss. Current sprint (wint
   (Blender-built shell + kit materials + lightmap/grime shader), `chapel-atmosphere.js` (moon shafts, dust,
   drips, fog, rope sway), `chapel-hero-props.js` (Rodin/Blender prop loader), `chapel-fight-light.js` (duel
   lighting; the torch is for exploration, arenas light themselves).
+- `src/audio/score.js` music director (rest = chapel theme on title/pause, explore "Undercroft", boss "The
+  Bellkeeper" + phase-two stem). Scores are code: `production/score.py` (theme) and `production/score_tracks.py`.
 - `src/animation/collapse.js` deaths and knockouts: a point ragdoll on the shared skeleton with staged muscle
   tone, joint limits, floor contact and dropped props; scripts `death` (officer) and `knockout` (Iven).
   Scenes use `collapseStart / collapseRest / collapseRelease`. Check with `tools/review/collapse_sheet.py`.

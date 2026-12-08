@@ -10,6 +10,7 @@ Castle Brick 02 Red: https://polyhaven.com/a/castle_brick_02_red
 Monastery Stone Floor: https://polyhaven.com/a/monastery_stone_floor
 
 Vigil revision: Original chapel theme and combat arrangement rendered using FluidSynth and TimGM6mb. Both music stems, timed cutscenes and motion passes were created for this edition.
+Undercroft and The Bellkeeper: original exploration and boss scores composed for this project, rendered using FluidSynth and the MuseScore General soundfont (MIT License, S. Christian Collins and MuseScore).
 
 Officer walking reference: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Subject 07, trial 01, walking; BVH conversion by cgspeed, distributed via https://github.com/una-dinosauria/cmu-mocap/blob/master/data/007/07_01.bvh . Only a derived, scaled stride is shipped. Blender was used to sample the source performance.
 

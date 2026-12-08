@@ -1,6 +1,8 @@
 {
   "keeper-rough.jpg": "assets/characters/keeper-rough.jpg",
-  "iron.ogg": "assets/audio/iron.ogg",
+  "bellkeeper.ogg": "assets/audio/bellkeeper.ogg",
+  "bellkeeper-rise.ogg": "assets/audio/bellkeeper-rise.ogg",
+  "undercroft.ogg": "assets/audio/undercroft.ogg",
   "vigil.ogg": "assets/audio/vigil.ogg",
   "floor-normal.jpg": "assets/chapel/kit/floor-normal.jpg",
   "floor-rough.jpg": "assets/chapel/floor-rough.jpg",

@@ -51,6 +51,16 @@ function begin() {
   announce("WASD to walk · Shift to sprint · E at the bell rope", 6);
 }
 el("begin").onclick = begin;
+// Browsers only allow sound after a gesture: the first click or key on the title starts its music.
+function wakeScore() {
+  if (mode !== "cover") return;
+  audioCtx =
+    audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  audioCtx.resume().catch(() => {});
+  openScore();
+}
+addEventListener("pointerdown", wakeScore);
+addEventListener("keydown", wakeScore);
 el("musicVolume").oninput = (e) => (music.gain = Number(e.target.value));
 el("filmSkip").onclick = () => {
   if (film.time > 0.45) finishFilm();

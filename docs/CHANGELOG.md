@@ -2,6 +2,22 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.25.0 · Dec 8, 2026 (review/music-0250, on 0.24.2)
+Music split into rest, explore and boss (plan: project files music/music-plan.md). Two new original pieces,
+composed in code (`production/score_tracks.py`, MIDI rendered with FluidSynth and the MIT MuseScore General
+soundfont), same key (D minor) and motif as the chapel theme.
+- Explore, "Undercroft" (96 s loop, ~8 dB under the theme): string/choir drones that breathe in and out, a far
+  bell, the theme's rising third on viola once a loop, long near-silent gaps. Plays walking the keep and after the fight.
+- Boss, "The Bellkeeper" (100 bpm, 57.6 s loop): 3-3-2 string ostinato, timpani and taiko, brass, horn on the
+  theme, choir on the signal. A second stem (high strings, toms, full choir, the bell) fades in over ~3 s when
+  Iven quickens (reads `iven2.quick`).
+- Rest: the current theme (`vigil`) now plays on the title (after the first click or key: browsers block sound
+  before a gesture) and in the pause menu. Campfire/rest waits for a rest system. `iron.ogg` stays in the repo
+  for that, but is no longer loaded.
+- `src/audio/score.js` is a small music director: the boss starts from its top on its downbeat hit when the
+  duel begins; Iven beaten = ~4 s fade then ~8 s of room sound before exploration returns; the officer's fall
+  drops it in ~1.5 s; pause crossfades to the theme and back; cutscenes duck as before.
+
 ## 0.24.2 · Dec 8, 2026 (review/iven-skyfall-0240, merged to main)
 Falling sky a little more often (Reid): chance 50/67% -> 65/80% (phase one/two), cooldown 10/7 s -> 8/5.5 s.
 
