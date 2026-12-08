@@ -121,6 +121,7 @@ function pose(dt) {
     }
     fireLight.position.y = Math.max(fireLight.position.y, floorHeight(fireLight.position.z) + 0.85);
   }
+  officerHands(knight, dt); // fingers close on the sword grip and the torch shaft (officer-hands.js)
   collapseLate(knight); // a dropped torch lies where it fell
   fireLight.intensity =
     37 + Math.sin(clock * 12) * 1.8 + Math.sin(clock * 19) * 1.2;

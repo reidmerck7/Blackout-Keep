@@ -37,6 +37,14 @@ const OFFICER_JOINTS = [
   ["footR", "footR", "shinR"],
   ["toeR", "toeR", "footR"],
 ];
+// Finger bones (0.19.0, production/characters/officer/hands/hand_rig.py): three per finger and three for the
+// thumb (thumb1 is its metacarpal), all under the hand. Posed by officer-hands.js. (Iven shares OFFICER_JOINTS
+// but has no finger bones.)
+const OFFICER_FINGERS = ["L", "R"].flatMap((side) =>
+  ["index", "middle", "ring", "pinky", "thumb"].flatMap((d) =>
+    [1, 2, 3].map((k) => [d + k + side, d + k + side, k === 1 ? "hand" + side : d + (k - 1) + side]),
+  ),
+);
 // The officer's cloth: four two-bone chains in the skirt below the belt and two in the capelet
 // down the back. They swing as springs (springChains, below).
 const OFFICER_CLOTH = ["FL", "FR", "BL", "BR"]
@@ -82,8 +90,10 @@ function bindRiggedModel(f, gltf, joints, label) {
       wrist.sub(shoulder).normalize(),
       new T.Vector3(0, -1, 0),
     );
-    for (const part of ["upperArm", "forearm", "hand", "fingers", "thumb"]) {
-      const r = rest[part + side];
+    const parts = ["upperArm", "forearm", "hand", "fingers", "thumb"].map((p) => p + side);
+    for (const [name] of joints) if (/^(index|middle|ring|pinky|thumb)\d/.test(name) && name.endsWith(side)) parts.push(name);
+    for (const part of parts) {
+      const r = rest[part];
       r.p.sub(shoulder).applyQuaternion(down).add(shoulder);
       r.q.premultiply(down);
     }
@@ -125,7 +135,7 @@ function bindRiggedModel(f, gltf, joints, label) {
 }
 
 function equipOfficer(f, gltf) {
-  const { skin, ctrl } = bindRiggedModel(f, gltf, OFFICER_JOINTS.concat(OFFICER_CLOTH), "officer");
+  const { skin, ctrl } = bindRiggedModel(f, gltf, OFFICER_JOINTS.concat(OFFICER_FINGERS, OFFICER_CLOTH), "officer");
   // Full PBR from the model: colour (with baked ambient occlusion), metal / roughness and normal
   // maps. The scalars multiply the maps, so they stay at 1.
   const m = skin.material;
@@ -151,10 +161,7 @@ function equipOfficer(f, gltf) {
     { thigh: ctrl.thighR, shin: ctrl.shinR, ankle: ctrl.footR, s: -1 },
     { thigh: ctrl.thighL, shin: ctrl.shinL, ankle: ctrl.footL, s: 1 },
   ];
-  f.grips = [
-    { fingers: ctrl.fingersL, thumb: ctrl.thumbL, s: 1 },
-    { fingers: ctrl.fingersR, thumb: ctrl.thumbR, s: -1 },
-  ];
+  f.hands = officerHandRig(ctrl); // finger chains and their bend axes (officer-hands.js)
   f.spine = { hips: ctrl.hips, spine: ctrl.spine, chest: ctrl.chest, upperChest: ctrl.upperChest, neck: ctrl.neck };
   f.clavicles = [ctrl.clavicleR, ctrl.clavicleL];
   f.cloth = [

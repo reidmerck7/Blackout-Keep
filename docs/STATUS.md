@@ -28,6 +28,8 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
+0000. Review 0.19.0 (review/hands-0190): officer finger bones, fingers wrap the sword grip / torch shaft (officer-hands.js).
+
 000. Merged 0.18.0 (Dec 8): authored officer death (stagger back, look down, fall backward, lie still).
 
 0. Merged 0.17.0 (Iven motion pass, refs in docs/design/animation-method.md section 5). 0.18.1 adds the rising bell,
