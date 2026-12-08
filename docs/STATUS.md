@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.18.5 on review/attacks-0185 (attack rework: lunges, sprint attacks, grip through the fist, cut3 finish, steadier arm), on main 0.18.4
-**Main branch:** 0.18.4, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.18.5 on main (attack rework: lunges, sprint attacks, grip through the fist, cut3 finish, steadier arm; merged Dec 8)
+**Main branch:** 0.18.5, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -33,7 +33,7 @@ with the officer and Iven rebuilt on real skeletons.
 0. Merged 0.17.0 (Iven motion pass, refs in docs/design/animation-method.md section 5). 0.18.1 adds the rising bell,
    whirling bell and falling bell (both phases, can be held), plus harder pacing; bell rush and toll ring left out on purpose (overlap).
 
-0. Attacks 0.18.5 (review/attacks-0185): Reid's preview (held 0.18.2: arm not steady enough). Follow-ups: shield-out attack pose, tune sprint attacks after play, heavy free-hand release pop.
+0. Merged 0.18.5 (Dec 8): attack rework. Attack follow-ups: shield-out attack pose, tune sprint attacks after play, heavy free-hand release pop.
 
 00. Merged 0.16.2 (Dec 7): deaths (collapse.js, bodies still once down) + cutscene walking + Iven waking in the ending.
 - Review 0.15.0 (deaths: `src/animation/collapse.js`). Open threads in parallel: strafe (0.13.x), shield (0.14.x),
