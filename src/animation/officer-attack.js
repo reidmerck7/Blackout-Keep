@@ -373,13 +373,68 @@ function officerAttackPose(f, dt) {
     handTo(f, 0, pommel, new T.Vector3(free.s * 0.7, -0.75, -0.25));
     f.rig.updateMatrixWorld(true);
     free.hand.quaternion.copy(free.lower.getWorldQuaternion(new T.Quaternion()).invert().multiply(handWorld));
-    clearElbow(f, 0);
+    if (officerAnim.freeElbowFor !== a) officerAnim.freeElbow = { ang: 0 };
+    officerAnim.freeElbowFor = a;
+    clearElbow(f, 0, 0.21, officerAnim.freeElbow, dt || 1 / 60);
+    // Letting go: in the recovery the free hand leaves the grip and the arm eases down to the pose it will
+    // have standing (captured in officerSettle), so it arrives there as the move ends. It used to hold the
+    // pommel to the last frame, stop, then be pulled away by the switch back to standing (Reid: a pop).
+    const R = officerAnim.freeRest,
+      rel = R ? ease(segment(t, M.duration - 0.42, M.duration - 0.06)) : 0;
+    // The fingers open first (~0.1 s, officer-hands.js), then the arm leaves, so they don't drag through the grip.
+    f.freeLetGo = t > M.duration - 0.52;
+    if (rel > 1e-3) {
+      [free.upper, free.lower, free.hand].forEach((b, i) => b.quaternion.slerp(R[i], rel));
+      f.rig.updateMatrixWorld(true);
+    }
+  } else if (M.torch && shieldOut && f.shield && f.shieldOn === "arm") {
+    officerAttackShield(f, a, M, t, dt);
   } else if (M.torch) {
     const [up, splay, elbow] = moveAt(M.torch, t);
     free.upper.rotation.set(up, 0, free.s * splay);
     free.lower.rotation.set(elbow, 0, 0);
     free.hand.rotation.set(0.3, 0, 0);
   }
+}
+// The shield arm during a one-handed cut (0.18.6). A sword-and-shield fighter doesn't fling the shield arm
+// back like the torch: the shield stays up in front of the left side, carried round by the chest's turn,
+// and is opened out to the left (and a little back) when the sword arm comes across the body, so the arm
+// and blade pass in front of it, then closes again. The torch keys' upper-arm pitch already says when
+// the off arm goes back (sword crossing) or forward (sword out to the right), so it drives the same timing.
+const SHIELD_CUT = {
+  // Hand targets in the upper chest's frame (x his left, z forward), elbow poles, and where the face points.
+  guard: [0.16, -0.04, 0.3], guardPole: [1, -0.9, -0.3], guardFace: [0.3, 0, 1], // half way from carry to brace
+  open: [0.44, -0.12, 0.16], openPole: [1, -0.6, -0.6], openFace: [0.85, 0, 0.5], // out to his left, face out
+  close: [0.08, -0.1, 0.34], closePole: [1, -0.8, -0.1], closeFace: [0.05, 0.05, 1], // across the chest, below the eyes
+};
+function officerAttackShield(f, a, M, t, dt) {
+  const S = SHIELD_CUT,
+    up = moveAt(M.torch, t)[0],
+    // Torch upper-arm pitch: about -0.55 forward ... +0.5 back; rest -0.4.
+    open = ease(clamp((up + 0.25) / 0.7, 0, 1)),
+    close = ease(clamp((-up - 0.42) / 0.13, 0, 1)) * (1 - open),
+    mix = (p, q, k) => p.map((x, i) => x + (q[i] - x) * k);
+  const want = [
+    mix(mix(S.guard, S.open, open), S.close, close),
+    mix(mix(S.guardPole, S.openPole, open), S.closePole, close),
+    mix(mix(S.guardFace, S.openFace, open), S.closeFace, close),
+  ];
+  // Followed with a lag (a shield is heavy, and the torch keys swing faster than it should), carried across
+  // chained cuts; from rest it starts from the guard.
+  const A = officerAnim;
+  if (!A.shieldCut || (A.shieldCutFor !== a && clock - (A.shieldCutAt || -9) > 0.1)) A.shieldCut = [S.guard, S.guardPole, S.guardFace].map((v) => v.slice());
+  A.shieldCutFor = a;
+  A.shieldCutAt = clock;
+  const k = 1 - Math.exp(-(dt || 1 / 60) * 11);
+  A.shieldCut = A.shieldCut.map((v, i) => mix(v, want[i], k));
+  const [hand, pole, face] = A.shieldCut;
+  // (The switch into the move from the carry is inertialized like every other joint.)
+  handToward(f, 0, hand, pole, 1);
+  shieldForearmTwist(f, dt || 1 / 60);
+  // The forearm turns in the straps so the face points where it should: the arm IK alone left the twist to
+  // its shortest swing, which spun the forearm up to 40 degrees in a frame as the hand moved.
+  f.rig.updateMatrixWorld(true);
+  shieldAlign(f, new T.Vector3(0, 0, 1), new T.Vector3(...face).normalize().applyQuaternion(f.ctrl.upperChest.getWorldQuaternion(new T.Quaternion())), 1);
 }
 // How far the move carries the officer between two times.
 function officerMoveTravel(a, t0, t1) {

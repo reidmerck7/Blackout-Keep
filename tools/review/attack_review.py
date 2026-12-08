@@ -17,6 +17,9 @@ CASES = {
     "strafe_attack": (["KeyD"], 0.8, [(0.0, False)], 1.2, False),
     # Iven 2.4 m away: the step-in shrinks to the room left (see swing()).
     "close_combo": ([], 0, [(0.0, False), (0.3, False), (0.9, False)], 2.7, False, 2.4),
+    # Shield out (drawn after planting the torch): the cuts with the shield arm (0.18.6).
+    "shield_combo": ([], 0, [(0.0, False), (0.3, False), (0.9, False)], 2.7, True),
+    "shield_sprint": (["KeyW", "ShiftLeft"], 1.0, [(0.0, False), (0.45, False)], 1.9, True),
 }
 PICK = sys.argv[2:] or list(CASES)
 SETUP = """() => { window.requestAnimationFrame = () => 0; try { begin(); } catch (e) {}
@@ -50,6 +53,9 @@ async def main():
             held, hold, presses, total, plant = CASES[name][:5]
             gap = CASES[name][5] if len(CASES[name]) > 5 else 0
             await pg.evaluate(f"__reset({str(plant).lower()}, {gap})")
+            if name.startswith("shield"):
+                await pg.evaluate("toggleShield()")
+                for _ in range(90): await pg.evaluate("__step(1/60, true)")
             await pg.evaluate(f"{json.dumps(held)}.forEach(k => keys.add(k))")
             for _ in range(int(hold * 60)): await pg.evaluate("__step(1/60, true)")
             await pg.evaluate("keys.delete('ShiftLeft')") if False else None

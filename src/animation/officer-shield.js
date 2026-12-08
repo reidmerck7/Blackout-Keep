@@ -151,6 +151,32 @@ function handToward(f, side, local, pole, w) {
   f.rig.updateMatrixWorld(true);
   a.hand.quaternion.copy(a.lower.getWorldQuaternion(new T.Quaternion()).invert().multiply(handWas));
 }
+// Turn the forearm in its straps so the shield's rim top points straight up, by weight `rest`.
+function shieldRestTwist(f, rest) {
+  shieldAlign(f, new T.Vector3(0, 1, 0), new T.Vector3(0, 1, 0), rest);
+}
+// Turn the forearm about its own length (the strapped shield with it, the hand kept as it was) so the
+// shield's own axis `local` points as near `want` (world) as that turn allows, by weight k.
+function shieldAlign(f, local, want, k) {
+  if (!(k > 1e-3 && f.shield.parent === f.arms[0].lower)) return;
+  f.rig.updateMatrixWorld(true);
+  const fa = f.arms[0].lower,
+    axis = f.arms[0].hand.getWorldPosition(new T.Vector3()).sub(fa.getWorldPosition(new T.Vector3())).normalize(),
+    up = local.clone().applyQuaternion(f.shield.getWorldQuaternion(new T.Quaternion())),
+    flat = (v) => v.addScaledVector(axis, -v.dot(axis)).normalize(),
+    have = flat(up.clone()),
+    to = flat(want.clone()),
+    ang = Math.atan2(have.clone().cross(to).dot(axis), have.dot(to)),
+    // Fades out toward a half turn, so the shortest turn can't flip sides between frames while the arm
+    // sweeps round from the draw.
+    w = k * clamp((Math.PI - Math.abs(ang)) / 1.2, 0, 1);
+  const twist = new T.Quaternion().setFromAxisAngle(axis, ang * w),
+    wq = fa.getWorldQuaternion(new T.Quaternion()).premultiply(twist),
+    handWas = f.arms[0].hand.getWorldQuaternion(new T.Quaternion());
+  fa.quaternion.copy(fa.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(wq));
+  f.rig.updateMatrixWorld(true);
+  f.arms[0].hand.quaternion.copy(fa.getWorldQuaternion(new T.Quaternion()).invert().multiply(handWas.premultiply(twist)));
+}
 function officerShield(f, A, dt) {
   officerShieldMount(f);
   const P = SHIELD_POSE,
@@ -226,26 +252,7 @@ function officerShield(f, A, dt) {
   shieldForearmTwist(f, dt);
   // At rest the forearm is turned in its straps so the shield hangs upright (its rim's top straight up);
   // fades out as it rises into the brace, the guard break or the draw.
-  const rest = carried * (1 - brace) * (1 - broke) * (1 - reach);
-  if (rest > 1e-3 && f.shield.parent === f.arms[0].lower) {
-    f.rig.updateMatrixWorld(true);
-    const fa = f.arms[0].lower,
-      axis = f.arms[0].hand.getWorldPosition(new T.Vector3()).sub(fa.getWorldPosition(new T.Vector3())).normalize(),
-      up = new T.Vector3(0, 1, 0).applyQuaternion(f.shield.getWorldQuaternion(new T.Quaternion())),
-      flat = (v) => v.addScaledVector(axis, -v.dot(axis)).normalize(),
-      have = flat(up.clone()),
-      want = flat(new T.Vector3(0, 1, 0)),
-      ang = Math.atan2(have.clone().cross(want).dot(axis), have.dot(want)),
-      // Fades out toward a half turn, so the shortest turn can't flip sides between frames while the arm
-      // sweeps round from the draw.
-      k = rest * clamp((Math.PI - Math.abs(ang)) / 1.2, 0, 1);
-    const twist = new T.Quaternion().setFromAxisAngle(axis, ang * k),
-      wq = fa.getWorldQuaternion(new T.Quaternion()).premultiply(twist),
-      handWas = f.arms[0].hand.getWorldQuaternion(new T.Quaternion());
-    fa.quaternion.copy(fa.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(wq));
-    f.rig.updateMatrixWorld(true);
-    f.arms[0].hand.quaternion.copy(fa.getWorldQuaternion(new T.Quaternion()).invert().multiply(handWas.premultiply(twist)));
-  }
+  shieldRestTwist(f, carried * (1 - brace) * (1 - broke) * (1 - reach));
   // Sword arm: drawn back by the hip, point forward, while braced.
   handToward(f, 1, P.sword, P.swordPole, brace * 0.9);
   // ...and the point turned forward and a little up beside the shield (the blade runs down the
