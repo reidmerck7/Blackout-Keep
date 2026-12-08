@@ -13,7 +13,7 @@ const SHIELD = {
   arc: Math.cos((70 * Math.PI) / 180), // blocks blows within 70 degrees of straight ahead
   chip: 0.25, // share of the damage that still gets through
   // Stamina a blocked blow costs, by Iven's move type (heaviest first).
-  cost: { slam: 42, sweep: 36, shoulder: 30, hook: 28, cast: 24, default: 30 },
+  cost: { slam: 42, sweep: 36, shoulder: 30, hook: 28, cast: 24, upswing: 32, whirl: 34, leap: 44, default: 30 },
   regen: 1 / 3, // stamina refill while the shield is raised
   jolt: 0.35, // impact reaction length
   breakTime: 1.0, // guard break stagger
