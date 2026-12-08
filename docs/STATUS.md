@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.25.0 on main (music split: explore + boss tracks, theme on title/pause; merged Dec 8) (Iven's "Falling sky" leap, lock-on air camera, fading columns; merged Dec 8)
-**Main branch:** 0.25.0, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.27.0 on main (upright explore walk/sprint and smooth movement while turning the camera; merged Dec 8) (0.25.0 music split)
+**Main branch:** 0.27.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -41,8 +41,8 @@ Iven's long-range "Falling sky" leap (0.24.2; tuning in SKY, iven-skyfall.js).
    to fall through the oculus).
 3. **Music** (Reid, Dec 8): explore and boss tracks done in 0.25.0 (merged). Still to do: the
    campfire/rest state plays the chapel theme once a rest system exists (Reid: keep in plan, not now).
-4. Explore posture + camera turn (0.27.0, review/camera-turn-0270, on main 0.25.0): upright walk/sprint
-   (0.26.x, Reid: "looks great") and smooth movement while turning the camera. Awaiting Reid's preview.
+4. Explore posture + camera turn (0.27.0, merged to main Dec 8): upright walk/sprint
+   (0.26.x, Reid: "looks great") and smooth movement while turning the camera.
    Tune in `UPRIGHT` (officer-anim.js), `VIEW_YAW_RATE` (movement.js), `STEER_RATE` (simulation.js); check
    with `tools/review/explore_posture.py` and `tools/review/camera_turn.py`.
 5. Officer motion: stepping in attacks, turn-in-place and start/stop clips; starting sideways from standing

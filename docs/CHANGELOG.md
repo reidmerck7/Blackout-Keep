@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.27.0 · Dec 8, 2026 (review branch review/camera-turn-0270, on main 0.25.0 + 0.26.1)
+## 0.27.0 · Dec 8, 2026 (review/camera-turn-0270, merged to main)
 Smooth movement while turning the camera (Reid on 0.26.1: "choppy when I move the camera around").
 0.26.0/0.26.1 (explore posture, review/explore-posture-0260) are rebased onto main here, unchanged.
 - Cause: W/A/S/D took the raw mouse heading, and the mouse moves it in uneven jumps (its reports don't line up
