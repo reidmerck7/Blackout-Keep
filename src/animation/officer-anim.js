@@ -150,6 +150,10 @@ function officerBase(dt) {
     residual = Math.min(wrapAbs(angle - hipYaw), wrapAbs(angle - Math.PI - hipYaw));
   const laneWant = locked ? clamp((residual - 0.2) / 0.3, 0, 1) * clamp(v / 1.0, 0, 1) : 0;
   A.lane = T.MathUtils.lerp(A.lane || 0, laneWant, 1 - Math.exp(-dt * 10));
+  // Elden Ring's strafe keeps a wide base whenever the travel has a sideways part (diagonals included):
+  // the feet run on two separate tracks, not the forward run's single line (Reid: diagonals too narrow).
+  const wideWant = locked && moved ? clamp(Math.abs(Math.sin(angle)) / 0.6, 0, 1) * clamp(v / 1.0, 0, 1) : 0;
+  A.wide = T.MathUtils.lerp(A.wide || 0, wideWant, 1 - Math.exp(-dt * 8));
   const wantYaw = locked && moved ? hipYaw : 0;
   A.legYaw = T.MathUtils.lerp(A.legYaw, wantYaw * clamp(v / 0.8, 0, 1), 1 - Math.exp(-dt * 12));
 
@@ -346,9 +350,12 @@ function officerIdleStance(f, A, w, dt) {
 // to its own side of the hips (measured along the hips' own right axis, which never flips the way the
 // line of travel does in a reversal), so the legs never cross. A small abduction of the thigh keeps the
 // knee bend and the foot's roll from the clip. Blended in by A.lane.
-const LANE = 0.09;
+const LANE = 0.09,
+  WIDE_LANE = 0.19; // half the ankle-to-ankle width on a strafe (0.38 m vs the run's ~0.24 m)
 function officerLanes(f, A) {
-  const w = A.lane || 0;
+  const wide = A.wide || 0,
+    w = Math.max(A.lane || 0, wide),
+    half = LANE + (WIDE_LANE - LANE) * wide;
   if (w < 0.01) return;
   f.rig.updateMatrixWorld(true);
   const p = f.ctrl.hips.getWorldPosition(new T.Vector3()),
@@ -357,7 +364,7 @@ function officerLanes(f, A) {
     const hip = l.thigh.getWorldPosition(new T.Vector3()),
       side = Math.sign(hip.clone().sub(p).dot(n)) || l.s,
       a = l.ankle.getWorldPosition(new T.Vector3()),
-      push = (LANE - a.clone().sub(p).dot(n) * side) * w;
+      push = (half - a.clone().sub(p).dot(n) * side) * w;
     if (push <= 0) return;
     const to = a.clone().sub(hip),
       want = to.clone().addScaledVector(n, push * side),

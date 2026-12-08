@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.17.0 on main (Iven's weight, heavier walk, circling; merged Dec 7)
+**Current build:** 0.18.3 on review/diag-0183 (wider strafe base on diagonals); main is 0.18.0
 **Main branch:** 0.17.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
