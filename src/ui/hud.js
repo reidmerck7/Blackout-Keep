@@ -14,7 +14,7 @@ function updateHud() {
   let s = "";
   if (phase === "walk" && flatDist(player, rope) < 2.25)
     s = "E   ·   Take the bell rope";
-  else if (phase === "choice" && flatDist(player, rope) < 2.3)
+  else if (phase === "choice" && flatDist(player, rope) < 2.3 && !ivenKnockoutPending())
     s = heldRope
       ? ropeWait > 0
         ? "Listen…"

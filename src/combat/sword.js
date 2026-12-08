@@ -124,11 +124,11 @@ function resolveHit() {
   if (guard <= 0) knockOutIven();
   return true;
 }
-// His guard is broken: he is knocked senseless. The blow lands in slow motion, then he goes down
-// (collapse.js) and the camera holds on him (follow.js) until the player moves.
+// His guard is broken: he is knocked senseless. The blow lands in slow motion, then he staggers back
+// and goes over backward like the officer's death (iven-knockout.js, then collapse.js "deathBack"), and
+// the camera holds on him (follow.js) until the player moves.
 function knockOutIven() {
-  collapseStart(iven, "knockout", { from: player.clone() });
-  ivenAnim.react = null;
+  ivenKnockoutStart();
   hitStop = 0.32;
   hitSlow = true; // the knockout lands in slow motion, not a freeze
   sfxSlash(true, true);

@@ -211,6 +211,7 @@ function officerSit(f, v) {
 // Times in seconds from the start of the push.
 // 0.16.2 (Reid: "could be smoother"): a longer push from the floor, shorter pauses, and each stage
 // starts before the last one has fully stopped, so the weight keeps travelling.
+const IVEN_WAKE_ROLL = 1.2; // knocked out on his back (0.28.0): rolling onto his front before the push
 const IVEN_GETUP = { fours: 1.8, hold1: 0.25, knee: 1.45, hold2: 0.3, stand: 1.7, overlap: 0.35 };
 IVEN_GETUP.total = IVEN_GETUP.fours + IVEN_GETUP.hold1 + IVEN_GETUP.knee + IVEN_GETUP.hold2 + IVEN_GETUP.stand;
 // The spot he gets up on: where his hips lie, facing the way his head points (he comes up over it).

@@ -14,6 +14,7 @@ function reset(near = false) {
   rollQueued = null;
   collapseStop(knight);
   collapseStop(iven);
+  ivenKnockoutStop();
   knockoutView = null;
   hurt = bossHurt = combo = moveIndex = 0;
   if (typeof skyfallReset !== "undefined") skyfallReset();

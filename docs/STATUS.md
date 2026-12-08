@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.27.0 on main (upright explore walk/sprint and smooth movement while turning the camera; merged Dec 8) (0.25.0 music split)
+**Current build:** 0.28.0 on review/iven-knockout-0280 (Iven's knockout = the officer's fall; awaiting Reid). 0.27.0 on main (upright explore walk/sprint and smooth movement while turning the camera; merged Dec 8) (0.25.0 music split)
 **Main branch:** 0.27.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -33,6 +33,10 @@ Done and merged (details in CHANGELOG): Rodin officer and Iven, sword, shield, s
 follow-ups, deaths, cutscenes, finger bones, hit feedback, lighting, environment quick win, stone kit, chapel
 hero props (0.22.1), the arena rework (0.23.0: the bell rotunda from Astra's layout, project files arena/) and
 Iven's long-range "Falling sky" leap (0.24.2; tuning in SKY, iven-skyfall.js).
+
+0. **Iven's knockout** (0.28.0, review/iven-knockout-0280, awaiting Reid): staggers back and falls backward like
+   the officer, then "deathBack"; in the ending he rolls onto his front before getting up. Tune in `IVEN_KO`
+   (iven-knockout.js), `KO_VIEW` (follow.js), `IVEN_WAKE_ROLL` (film-walk.js).
 
 1. **Destructible props** (Reid, Dec 8): props break on contact with the officer, Iven, or attacks. The baked
    pews are gone since 0.23.0; the breakables are the furniture glb pieces placed in chapel-hero-props.js.

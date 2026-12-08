@@ -34,6 +34,7 @@
   "src/audio/score.js",
   "src/cinematics/chapel-scenes.js",
   "src/cinematics/film-walk.js",
+  "src/animation/iven-knockout.js",
   "src/core/session.js",
   "src/audio/foley.js",
   "src/audio/impact.js",

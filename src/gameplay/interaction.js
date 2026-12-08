@@ -14,7 +14,7 @@ function interact() {
   if (mode !== "play" || roll || attack) return;
   if (phase === "walk" && flatDist(player, rope) < 2.25) {
     startFilm("rope");
-  } else if (phase === "choice" && flatDist(player, rope) < 2.3) {
+  } else if (phase === "choice" && flatDist(player, rope) < 2.3 && !ivenKnockoutPending()) {
     if (!heldRope) {
       heldRope = true;
       ropeWait = 0.95;

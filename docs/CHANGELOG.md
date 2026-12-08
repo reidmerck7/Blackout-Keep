@@ -2,6 +2,21 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.28.0 · Dec 8, 2026 (review/iven-knockout-0280)
+Iven's knockout is the officer's death fall (Reid: "basically the same as the officer's death animation").
+- The same every time, whatever the blow (`src/animation/iven-knockout.js`): the last cut still lands in slow
+  motion; he staggers two heavy steps back (0.75 m, stopped by walls), looks down at himself with his right hand
+  on his stomach while the clapper sinks to hang from his left hand, its head on the stone; his knees soften;
+  at 2.4 s he tips over backward from the heels (1.6 s, `IVEN_KO`), and as his back meets the stone collapse.js
+  "deathBack" takes over: slack, the clapper drops, he lies still on his back (asleep ~0.8 s after landing,
+  nothing under the floor). The old kneel-and-pitch-forward script ("knockout") is no longer used.
+- The camera holds on his chest while he staggers, then drops low as he goes down (`KO_VIEW`, follow.js).
+- The bell rope waits until he is down. Removed the old stand-in's slump (rig-pose.js), which leaned the Rodin
+  Iven forward 0.42 rad after the knockout.
+- The ending: on his back, he first rolls onto his front (1.2 s, `IVEN_WAKE_ROLL`; collapseRelease `roll`),
+  then the get-up runs as before. The ending is ~1.9 s longer. Checked with a numeric probe (hips/head height,
+  lowest joint, chest facing) and `tools/review/film_sheet.py bench` (runs through, no errors).
+
 ## 0.27.0 · Dec 8, 2026 (review/camera-turn-0270, merged to main)
 Smooth movement while turning the camera (Reid on 0.26.1: "choppy when I move the camera around").
 0.26.0/0.26.1 (explore posture, review/explore-posture-0260) are rebased onto main here, unchanged.

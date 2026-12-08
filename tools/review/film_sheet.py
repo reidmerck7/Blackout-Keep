@@ -24,7 +24,7 @@ SETUP = """
   if (sc === 'bench') { phase = 'duel'; locked = true; keeper.set(-0.2, 0, -3.4); iven.rig.rotation.y = 2.6; player.set(1.05, 0, -3.9);
     knight.rig.rotation.y = Math.PI; for (let i = 0; i < 20; i++) { clock += 1/60; pose(1/60); }
     guard = 0; if (typeof knockOutIven === 'function' && !window.NO_KO) knockOutIven(); else phase = 'choice';
-    hitStop = 0; for (let i = 0; i < 360; i++) { clock += 1/60; pose(1/60); } knockoutView = null;
+    hitStop = 0; for (let i = 0; i < 480; i++) { clock += 1/60; pose(1/60); } knockoutView = null;
     player.set(1.05, 0, -3.9); phase = 'ending'; startFilm('bench'); }
   window.__side = null;
   const v0 = window.view;

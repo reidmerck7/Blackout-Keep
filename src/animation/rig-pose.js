@@ -71,7 +71,8 @@ function pose(dt) {
     iven.head.rotation.z = 0;
     iven.body.rotation.z = bossHurt > 0 ? 0.1 : 0;
   }
-  if (phase === "choice") {
+  if (phase === "choice" && !iven.ivenModel) {
+    // The old stand-in's slump; the Rodin Iven staggers and falls (iven-knockout.js).
     iven.body.rotation.x = 0.42;
     iven.head.rotation.x = 0.3;
   }

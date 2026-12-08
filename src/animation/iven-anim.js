@@ -399,7 +399,9 @@ function ivenPose(dt) {
   const combat = (mode !== "film" || film.kind === "fall") && (phase === "duel" || phase === "choice");
   let key;
   ivenAnim.hold = false;
-  if (combat && move && IVEN_MOVES[move.type]) {
+  if (combat && ivenKnockoutPending() && ivenKnockoutPose(f, dt)) {
+    key = "ko"; // knocked out: staggering and going over backward (iven-knockout.js)
+  } else if (combat && move && IVEN_MOVES[move.type]) {
     ivenMovePose(f, move, dt);
     key = "move-" + move.type;
   } else if (combat && phase === "duel") {

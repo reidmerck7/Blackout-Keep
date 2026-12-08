@@ -165,6 +165,7 @@ const COLLAPSE_SCRIPTS = {
     settle: 0.9,
     sleep: 2.0,
   },
+  // Unused since 0.28.0 (Iven now goes over backward like the officer: iven-knockout.js, then "deathBack").
   // Iven: the last blow staggers him, his head lolls, the clapper slips from his fingers, he drops
   // to his knees, sways there for a beat, and pitches forward onto the floor.
   knockout: {
@@ -332,10 +333,21 @@ function collapseStop(f) {
     S.props = [];
   }
 }
-function collapseRelease(f, seconds = 0.6) {
+// opts.roll (0.28.0): seconds spent first rolling over from the back onto the front, about the line
+// from the hips toward the head (opts.yaw, as collapseRest gives it); the limbs start to gather meanwhile.
+function collapseRelease(f, seconds = 0.6, opts = {}) {
   const S = collapseState.get(f);
   if (!S || !S.active) return;
   S.release = { t: 0, dur: Math.max(0.05, seconds), pose: collapseSnapshot(f) };
+  if (opts.roll > 0) {
+    const yaw = opts.yaw || 0;
+    S.release.roll = {
+      dur: Math.min(opts.roll, seconds * 0.8),
+      axis: _cv(Math.sin(yaw), 0, Math.cos(yaw)),
+      pivot: S.p[CP.hips].clone(),
+      sign: opts.side || 1,
+    };
+  }
 }
 function collapseSnapshot(f) {
   const q = {};
@@ -1041,21 +1053,36 @@ function collapseLate(f) {
 function collapseBlendOut(f, S, dt) {
   const B = S.release;
   B.t += dt;
-  const w = ease(clamp(B.t / B.dur, 0, 1));
+  let w = ease(clamp(B.t / B.dur, 0, 1)),
+    wLimb = w,
+    bodyWorldQ = B.pose.bodyWorldQ,
+    bodyWorld = B.pose.bodyWorld;
+  const Rl = B.roll;
+  if (Rl) {
+    // Over onto his front first (rolling about his length, lifted a little), then into the pose.
+    const k = clamp(B.t / Rl.dur, 0, 1),
+      k2 = clamp((B.t - Rl.dur) / (B.dur - Rl.dur), 0, 1),
+      rq = _q().setFromAxisAngle(Rl.axis, Rl.sign * Math.PI * ease(k));
+    bodyWorldQ = rq.clone().multiply(B.pose.bodyWorldQ);
+    bodyWorld = B.pose.bodyWorld.clone().sub(Rl.pivot).applyQuaternion(rq).add(Rl.pivot);
+    bodyWorld.y += 0.2 * Math.sin(Math.PI * k);
+    w = ease(k2);
+    wLimb = 0.35 * ease(k) + 0.65 * ease(k2);
+  }
   f.rig.updateMatrixWorld(true);
   for (const [c] of COLLAPSE_SOLVE) {
     if (c === "body") continue;
-    f.ctrl[c].quaternion.copy(B.pose.q[c].clone().slerp(f.ctrl[c].quaternion, w));
+    f.ctrl[c].quaternion.copy(B.pose.q[c].clone().slerp(f.ctrl[c].quaternion, wLimb));
   }
   // The body: the floor placement in the world, re-expressed under the rig as it is now.
   const rigQ = f.rig.getWorldQuaternion(_q());
-  const fromQ = rigQ.clone().invert().multiply(B.pose.bodyWorldQ),
-    fromP = f.rig.worldToLocal(B.pose.bodyWorld.clone());
+  const fromQ = rigQ.clone().invert().multiply(bodyWorldQ),
+    fromP = f.rig.worldToLocal(bodyWorld.clone());
   f.ctrl.body.quaternion.copy(fromQ.slerp(f.ctrl.body.quaternion, w));
   f.ctrl.body.position.copy(fromP.lerp(f.ctrl.body.position, w));
   f.rig.updateMatrixWorld(true);
   f.clothDrape = 1 - w;
-  if (w >= 1) {
+  if (B.t >= B.dur) {
     S.active = false;
     S.release = null;
     S.props.forEach((p) => p.restore && p.restore());
