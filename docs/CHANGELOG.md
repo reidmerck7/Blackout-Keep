@@ -2,6 +2,18 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.19.0 · Dec 8, 2026 (review branch review/hands-0190, on main 0.18.5)
+Finger bones for the officer (Reid: "add hand and finger bones to the officer skeleton").
+- Rig: each hand had one bone for all four fingers (a mitten hinge) and one for the thumb, so the sword fist was a flat
+  paddle folded through the grip. Now three bones per finger and three for the thumb (15 per hand), measured from the
+  mesh (the glove's fingers are separate geometry below the knuckles). Only the hand vertices were re-weighted; body,
+  textures and every other weight are unchanged. Tool: production/characters/officer/hands/hand_rig.py (patches the glb).
+- Hands (src/animation/officer-hands.js): holding something, every finger closes until it meets the handle's real
+  surface (sword grip 21 mm radius, torch shaft 41 mm), so the fist wraps the grip instead of passing through it. The
+  free hand closes on the sword grip in two-handed moves, the left hand on the carried torch, a fist on the shield's
+  handle; otherwise relaxed, limp in a death. Poses blend in over ~0.1 s. Replaces officerGrip.
+- Review: tools/review/hand_sheet.py (close-ups of each hold).
+
 ## 0.18.5 · Dec 8, 2026 (review branch review/attacks-0185, on main 0.18.4)
 The attack rework (0.15.0-0.18.2 below) on main 0.18.4, plus a steadier sword arm (Reid: "the arm could still be stabilized"):
 - Elbow: its swivel (the solver that turns the elbow about the shoulder-hand line to keep the wrist in range) reset to zero at every chained cut, snapping the elbow, and flipped from one side to the other inside cut3. It now carries across chained cuts and moves more slowly (no flip).

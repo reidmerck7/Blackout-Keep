@@ -109,7 +109,6 @@ function officerBase(dt) {
   f.body.position.set(0, 0, 0);
   f.weapon.rotation.set(-0.62 + SWORD_GRIP.pitch, 0, 0);
   if (f.swordMount) f.swordMount.position.set(SWORD_GRIP.x, SWORD_GRIP.y, SWORD_GRIP.z);
-  officerGrip(f);
   officerShieldMount(f);
   const p = f.rig.position;
   if (A.last === null) A.last = p.clone();
@@ -620,12 +619,3 @@ function kind_allows_plant(key) {
   return key === "loco";
 }
 
-// Close each hand around what it holds: the sword always, the torch while carried.
-function officerGrip(f) {
-  if (!f.grips) return;
-  f.grips.forEach((g, i) => {
-    const holding = i === 1 || !planted || shieldOut;
-    g.fingers.rotation.set(0, 0, holding ? -g.s * 1.35 : -g.s * 0.35);
-    g.thumb.rotation.set(holding ? -0.3 : 0, 0, holding ? -g.s * 0.7 : -g.s * 0.2);
-  });
-}
