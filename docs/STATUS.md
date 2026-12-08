@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.19.3 on main; 0.20.0 (environment quick win) on review/env-quickwin-0200
-**Main branch:** 0.19.3, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.20.0 on main (environment quick win, merged Dec 8)
+**Main branch:** 0.20.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -29,7 +29,7 @@ with the officer and Iven rebuilt on real skeletons.
 ## Next
 
 000000. Environment to souls quality (Reid approved Dec 8, plan: project files environment/environment-plan.md):
-   (1) quick win 0.20.0 in review: new 2K stone, surface pass, decals, depth haze; (2) modular cut-stone kit on a
+   (1) quick win 0.20.0 MERGED: new 2K stone, surface pass, decals, depth haze; (2) modular cut-stone kit on a
    2 m grid, rebuild the chapel from it; (3) hero props: Astra is drawing turnarounds (brief: project files
    environment/astra-props-brief.md). Reid finds Rodin by hand tedious: build furniture/stone props in Blender
    from Astra's sheets, Rodin (API, Reid's key, never stored) only for the statue once the network allows it;
