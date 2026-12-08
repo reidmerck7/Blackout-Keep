@@ -11,7 +11,7 @@ Finger bones for the officer (Reid: "add hand and finger bones to the officer sk
 - Hands (src/animation/officer-hands.js): holding something, every finger closes until it meets the handle's real
   surface (sword grip 21 mm radius, torch shaft 41 mm), so the fist wraps the grip instead of passing through it. The
   free hand closes on the sword grip in two-handed moves, the left hand on the carried torch, a fist on the shield's
-  handle; otherwise relaxed, limp in a death. Poses blend in over ~0.1 s. Replaces officerGrip.
+  handle until the shield falls off in a death (0.18.6); otherwise relaxed, limp in a death. Poses blend in over ~0.1 s. Replaces officerGrip.
 - Review: tools/review/hand_sheet.py (close-ups of each hold).
 ## 0.18.6 · Dec 8, 2026 (review branch review/shield-death-0186)
 Reid: the shield clipped into the body during the death.

@@ -145,12 +145,13 @@ function officerHandHandle(f, h) {
 function officerHands(f, dt) {
   if (!f.hands) return;
   f.rig.updateMatrixWorld(true);
-  const limp = typeof collapseActive === "function" && collapseActive(f);
+  const limp = typeof collapseActive === "function" && collapseActive(f),
+    cs = limp && typeof collapseState !== "undefined" ? collapseState.get(f) : null; // the shield falls off in a death (0.18.6)
   const k = 1 - Math.exp(-dt * (limp ? 6 : 22));
   for (const h of f.hands) {
     let targets;
     const handle = officerHandHandle(f, h);
-    if (h.i === 0 && typeof shieldOut !== "undefined" && shieldOut && f.shieldOn === "arm" && !handle) {
+    if (h.i === 0 && typeof shieldOut !== "undefined" && shieldOut && f.shield && !handle && !(cs && cs.active && cs.props.some((p) => p.name === "shield" && p.free))) {
       h.mode = "shield";
       targets = HAND_POSES.fist;
     } else if (handle) {
