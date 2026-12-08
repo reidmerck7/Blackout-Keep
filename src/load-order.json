@@ -58,5 +58,6 @@
   "src/camera/follow.js",
   "src/input/desktop.js",
   "src/review/telemetry.js",
+  "src/render/perf.js",
   "src/core/main.js"
 ]

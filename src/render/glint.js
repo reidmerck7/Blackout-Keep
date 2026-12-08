@@ -21,6 +21,7 @@ function glintBloomPass() {
 }
 function renderFrame() {
   renderer.render(scene, camera);
+  if (typeof shaftsRender === "function") shaftsRender();
   if (!glint.on || !glintBloomPass()) return;
   const size = renderer.getDrawingBufferSize(new T.Vector2());
   if (!glint.frame || glint.frame.image.width !== size.x || glint.frame.image.height !== size.y) {
@@ -53,6 +54,7 @@ function glintProbe(at = new T.Vector3(0, 1.7, 0)) {
   const rt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true });
   const cube = new T.CubeCamera(0.1, 60, rt);
   cube.position.copy(at);
+  cube.children.forEach((c) => c.layers.enable(7)); // the shafts (drawn on their own layer since 0.28.0) stay in the probe
   const hidden = [];
   const hide = (o) => {
     if (o && o.visible) {

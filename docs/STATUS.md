@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.28.0 on review/iven-knockout-0280 (Iven's knockout = the officer's fall; awaiting Reid). 0.27.0 on main (upright explore walk/sprint and smooth movement while turning the camera; merged Dec 8) (0.25.0 music split)
+**Current build:** 0.28.0 on review/perf-0280 (performance pass, waiting for Reid); 0.27.0 on main (upright explore walk/sprint and smooth movement while turning the camera; merged Dec 8) (0.25.0 music split)
 **Main branch:** 0.27.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -26,6 +26,7 @@ with the officer and Iven rebuilt on real skeletons.
 | Rodin officer (paid tool): game-ready model with PBR | Claude | Done, on main (0.11.3) |
 | Rodin Iven (model, rig, 2.25 m, new clapper, scenes, AI retune, wrist catch) | Claude | Done, on main (0.12.1) |
 | GitHub access for Claude | Reid | Done; Claude pushes review branches |
+| Performance pass for High on Reid's M2 (plan: project files perf/perf-plan.md) | Claude | 0.28.0 on review/perf-0280, waiting for Reid |
 
 ## Next
 
