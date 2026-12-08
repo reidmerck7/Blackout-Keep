@@ -38,8 +38,10 @@ function pose(dt) {
   }
   // Rotations below were authored for a sword in the +x hand; `side` mirrors them.
   const side = knight.arms[1].s;
-  if (hurt > 0) knight.body.rotation.z = Math.sin(hurt * 22) * 0.095;
-  else if (!officer) knight.body.rotation.z = 0;
+  // Struck: the officer flinches away from the blow (hit-feedback.js; replaced the 0.18 wobble).
+  if (officer) officerFlinchPose(knight);
+  else knight.body.rotation.z = 0;
+  updateSparks(dt);
   if (!planted && !officer) {
     knight.arms[0].upper.rotation.x = -0.48;
     knight.arms[0].lower.rotation.x = -0.94;

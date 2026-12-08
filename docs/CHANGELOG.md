@@ -2,6 +2,25 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.19.1 · Dec 8, 2026 (review branch review/hit-feedback-0191, on main 0.19.0)
+Reid disliked the hit sounds and the officer's shake when struck; rework after DS3, Sekiro and Elden Ring (plan approved Dec 8).
+First pushed as 0.19.0 on review/hit-feedback-0190; Reid's notes on it folded in (guard clank "sounds literally like a cowbell",
+wants a bloody slash; no sound when he is hit, a brief red tinge instead).
+- Sounds (`src/audio/impact.js`): synthesized in Web Audio (filtered noise + tones, no recorded audio) through a 1.4 s chapel
+  reverb and a limiter. Every cut on Iven is a bloody slash (edge tear, cloth/flesh rip, wet chop, spatter), deeper on openings
+  and heavies; no metal. Shield block (wood thunk + rim ring), guard break, and a swing whoosh. The officer being struck is silent.
+  Replaces the bell chime on a landed cut and the sawtooth buzz when hurt.
+- Red tinge (`#hurtTint`): when struck the screen edges flash red and fade in about half a second (stronger for large blows).
+- Blood spray (dark red particles) where the blade cuts Iven, more on openings; sparks only on shield blocks and guard breaks.
+- Hitstop: a true freeze of both fighters (was 10% slow motion): guarded cut 0.06 s, opening 0.095, +0.025 for heavies; officer
+  struck 0.075 / 0.11; block 0.04-0.07; guard break 0.1. The knockout keeps its slow motion (`hitSlow`).
+- Flinch (`src/combat/hit-feedback.js`) replaces the whole-body wobble: torso knocked back and twisted away from the blow, near
+  shoulder buckles, head whips late; pushed back along the blow. Two sizes like Elden Ring's damage levels: medium (sweep, hook,
+  cast: 0.5 s, 0.28 m) and large (slam, leap, shoulder, whirl, upswing: 0.82 s, 0.62 m). Getting hit cancels the attack in
+  progress and its queued follow-up; movement, attacks and the dodge are locked until the recovery (`flinchLocked`).
+- Camera kick along the blow, settling in ~150 ms: when struck, on openings, heavy guarded cuts, heavy blocks and guard breaks.
+- Review stills: `tools/review/hit_check.py`.
+
 ## 0.19.0 · Dec 8, 2026 (review branch review/hands-0190, on main 0.18.6)
 Finger bones for the officer (Reid: "add hand and finger bones to the officer skeleton").
 - Rig: each hand had one bone for all four fingers (a mitten hinge) and one for the thumb, so the sword fist was a flat

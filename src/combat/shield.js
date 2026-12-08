@@ -89,6 +89,12 @@ function updateGuard(dt) {
   const up = canGuard() && (down || guardTap > 0) && stamina > 0;
   guarding = up ? Math.min(1, guarding + dt / SHIELD.raise) : Math.max(0, guarding - dt / SHIELD.lower);
 }
+// Where a blow meets the raised shield: its face, or in front of his chest if the model isn't there.
+function shieldContact() {
+  if (typeof shieldModel !== "undefined" && shieldModel.parent) return shieldModel.getWorldPosition(vec());
+  const t = direction(player, keeper);
+  return player.clone().add(vec(Math.sin(t) * 0.45, 1.3, Math.cos(t) * 0.45));
+}
 // Called by injure(). Returns null if the block missed, else the damage that still lands.
 function blockHit(amount, type) {
   if (guarding < 0.6) return null;
@@ -103,7 +109,10 @@ function blockHit(amount, type) {
     guardBroken = SHIELD.breakTime;
     guarding = 0;
     shieldJolt = 0;
-    sound(95, 0.35, "sawtooth", 0.13, 30);
+    sfxGuardBreak();
+    freezeHit(0.1);
+    cameraKick(toIven, 0.09);
+    sparks(shieldContact(), vec(-Math.sin(toIven), 0, -Math.cos(toIven)).negate(), 1);
     event("guard break");
     return null;
   }
@@ -112,7 +121,10 @@ function blockHit(amount, type) {
   // Pushed back along the blow; heavier hits drive the back foot further.
   const push = 0.1 + 0.1 * shieldJoltSize;
   shieldPush.set(-Math.sin(toIven) * push, 0, -Math.cos(toIven) * push);
-  sound(118, 0.2, "square", 0.12, 45);
+  sfxBlock(shieldJoltSize);
+  freezeHit(0.04 + 0.03 * shieldJoltSize);
+  if (shieldJoltSize > 0.7) cameraKick(toIven, 0.04);
+  sparks(shieldContact(), vec(Math.sin(toIven), 0, Math.cos(toIven)), shieldJoltSize);
   event("blocked " + type);
   return amount * SHIELD.chip;
 }

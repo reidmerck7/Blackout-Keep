@@ -33,7 +33,7 @@ function swing(heavy, chained = false) {
     roll ||
     attack ||
     torchAct ||
-    hurt > 0.18 ||
+    flinchLocked() ||
     phase === "choice" ||
     phase === "after"
   )
@@ -77,7 +77,7 @@ function swing(heavy, chained = false) {
     time: 0, duration: M.duration, heavy, hit: false, combo, move: name,
     origin: player.clone(), yaw: knight.rig.rotation.y, step,
   };
-  sound(170, heavy ? 0.24 : 0.14, "triangle", 0.1, 38);
+  sfxSwing(heavy);
 }
 const attackMove = () => (attack ? OFFICER_MOVES[attack.move] : null);
 // Seconds of hit-stop left: the game runs at a tenth of its speed for a beat when a blow lands.
@@ -109,9 +109,16 @@ function resolveHit() {
   // A blade travelling toward the officer's left meets Iven's left side first (they face each other).
   ivenReact(exposed ? "stagger" : "guard", across);
   if (!exposed && attack) attack.deflect = { at: attack.time, across: across || 1 };
-  hitStop = exposed ? 0.085 : 0.055;
+  // Hit feedback (hit-feedback.js): a short freeze, heavier for openings and heavy cuts; a bloody
+  // slash every time (0.19.1), deeper with more blood and a small camera kick on an opening.
+  const heavy = !!(attack && attack.heavy);
+  freezeHit((exposed ? 0.095 : 0.06) + (heavy ? 0.025 : 0));
+  const c = cutContact();
+  sfxSlash(exposed, heavy);
+  bloodSpray(c.at, c.toward, exposed ? 1 : heavy ? 0.6 : 0.4);
+  if (exposed) cameraKick(direction(player, keeper) + Math.PI, heavy ? 0.06 : 0.04);
+  else if (heavy) cameraKick(direction(player, keeper) + Math.PI, 0.03);
   ivenStruck();
-  chime(exposed ? 175 : 310);
   event(exposed ? "opening hit" : "guard hit");
   if (guard <= 0) knockOutIven();
   return true;
@@ -122,6 +129,8 @@ function knockOutIven() {
   collapseStart(iven, "knockout", { from: player.clone() });
   ivenAnim.react = null;
   hitStop = 0.32;
+  hitSlow = true; // the knockout lands in slow motion, not a freeze
+  sfxSlash(true, true);
   knockoutView = { t: 0 };
   phase = "choice";
   move = null;
@@ -140,8 +149,9 @@ function injure(amount, type) {
     return;
   }
   hp = Math.max(0, hp - amount);
-  hurt = 0.48;
-  sound(132, 0.22, "sawtooth", 0.11, 38);
+  // The flinch, sound, hitstop and camera kick (hit-feedback.js); it cancels his attack.
+  travelVelocity.set(0, 0, 0);
+  officerFlinch(type);
   if (hp === 0) {
     totalDeaths++;
     event("death");

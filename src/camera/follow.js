@@ -2,6 +2,10 @@ let cameraRailY = null,
   sideReview = false,
   reviewHeading = 0;
 function view(dt) {
+  // Take last frame's hit kick (hit-feedback.js) back off before the follow works from the eye.
+  const lastKick = camKick.applied.clone();
+  camKick.applied.set(0, 0, 0);
+  updateHurtTint(dt);
   if (mode === "film") {
     filmCamera();
     return;
@@ -68,6 +72,7 @@ function view(dt) {
       );
     }
   }
+  camera.position.sub(lastKick);
   camera.position.lerp(desired, cameraSnap ? 1 : 1 - Math.exp(-dt * 11));
   cameraSnap = false;
   let aim = focus.clone().addScaledVector(behind, -2.75).add(side);
@@ -77,6 +82,7 @@ function view(dt) {
   }
   knockoutCamera(dt, aim);
   camera.lookAt(aim);
+  camera.position.add(cameraKickOffset(dt));
 }
 // Iven knocked out: the camera eases onto him from over the officer's shoulder and holds while he
 // goes down, low enough to see him reach the floor. Moving (after the first second) hands it back.

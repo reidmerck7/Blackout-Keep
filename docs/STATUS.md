@@ -28,6 +28,8 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
+00000. Review 0.19.1 (review/hit-feedback-0191): bloody slash sounds, red tinge when struck, hitstop freeze, flinch + hit-interrupt, camera kick, blood/sparks. Tune after Reid plays it.
+
 0000. Merged 0.19.0 (Dec 8): officer finger bones, fingers wrap the sword grip / torch shaft (officer-hands.js).
 
 000. Merged 0.18.0 (Dec 8): authored officer death (stagger back, look down, fall backward, lie still).
@@ -53,7 +55,7 @@ with the officer and Iven rebuilt on real skeletons.
 1. Merged 0.12.1 (Rodin Iven at 2.25 m, new clapper, seated/rising/ending on the new body, wrist-catch shot,
    AI retune). Known: the sweep is still his most dangerous move for the bot; the coat stretches a little
    between hem and boot on long steps.
-2. Getting hit interrupts an attack; stepping in attacks; turn-in-place and start/stop clips for the officer.
+2. (Hit-interrupt done in 0.19.1.) Stepping in attacks; turn-in-place and start/stop clips for the officer.
 3. Design bible doc 1: Dungeon and bosses (before any second area).
    Armor: plan in `docs/design/armor-and-equipment.md` (removable slots later).
 

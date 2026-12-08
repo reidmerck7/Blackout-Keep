@@ -11,6 +11,7 @@ body {
 canvas,
 #world,
 #vignette,
+#hurtTint,
 #cover,
 .panel {
   position: fixed;
@@ -28,6 +29,12 @@ canvas {
     transparent 47%,
     #03060b70 100%
   );
+}
+/* Struck (hit-feedback.js): a red tinge from the edges, faded in script. */
+#hurtTint {
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 50%, #8a00000d 30%, #9a0000a0 100%);
 }
 #cover {
   display: flex;
