@@ -2,6 +2,22 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.28.0 · Dec 8, 2026 (review/perf-0280)
+Performance pass so High runs on an M2 without changing the look (plan: project files perf/perf-plan.md).
+- Moonlight shafts ray-march at half resolution (`shaftsRender`, chapel-atmosphere.js): a depth pass of the
+  depth-writing scene at half size, the shaft box depth-tested against it, then added to the frame. The shafts
+  went from ~25% of a High frame to ~9%.
+- High's torch shadow now redraws like Balanced's (when the flame moves 2.5 cm, at least every other frame).
+- Props under 6 cm radius leave the shadow passes; every material, hidden ones too, compiles after the
+  reflection probe so the first spark, blood or move doesn't hitch.
+- Automatic step-down judges the median frame over two 5 s windows (not one heavy moment), with a 3 s grace
+  after play starts or the setting changes.
+- F3 or `?perf` on the link: fps, frame ms (average, worst), draws and triangles of the whole frame.
+- `tools/review/perf_probe.py`: per-setting numbers and the cost of each part. Mid-duel, 1470x956 at 2x,
+  SwiftShader (shares, not M2 ms): High 448 draws / 1.77 M tris -> 341 / 1.12 M, frame -20%; Balanced -12%;
+  Low -4%. Low and Balanced gain ~100 draws from the half-size depth pass but still come out cheaper.
+- Image check against 0.27.0 at fixed frames: Low and High differ no more than two runs of the old build.
+
 ## 0.27.0 · Dec 8, 2026 (review/camera-turn-0270, merged to main)
 Smooth movement while turning the camera (Reid on 0.26.1: "choppy when I move the camera around").
 0.26.0/0.26.1 (explore posture, review/explore-posture-0260) are rebased onto main here, unchanged.

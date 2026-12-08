@@ -61,13 +61,13 @@ arena.quality = "balanced";
     arena.quality = q;
     const low = q === "low";
     moon.castShadow = q === "high"; // faint (30% share); worth ~10% of a frame, so High only
-    fireLight.shadow.autoUpdate = q === "high";
+    fireLight.shadow.autoUpdate = false; // redrawn by arenaTorchShadow on every setting since 0.28.0
     fireLight.shadow.needsUpdate = true;
     moon.visible = !low;
     arena.braziers.forEach((b) => (b.light.visible = !low));
   };
 }
-// Torch shadow on Balanced: the cube map (six views of the room) is redrawn when the flame has moved more
+// Torch shadow on Balanced and High (High since 0.28.0): the cube map (six views of the room) is redrawn when the flame has moved more
 // than 2.5 cm since the last one, and at least every other frame. A still or slow torch (planted, standing,
 // strafing) costs half; the shadow bias (~4 cm) covers what it moves in between.
 const arenaTorchAt = new T.Vector3(1e9, 0, 0);
@@ -81,21 +81,33 @@ function arenaTorchShadow() {
   } else arenaTorchSkip++;
 }
 
-// Automatic step-down: if frames run long for a few seconds of play (High -> Balanced -> Low), drop one
-// step and say so. Only steps down, at most once per step, and never after the player picks a setting.
-const arenaAuto = { t: 0, slow: 0, last: 0, off: false };
+// Automatic step-down (0.28.0): if the typical frame (the median, so one-off spikes such as a load, a cut or a
+// shader compile don't count) runs under ~42 fps for two 5 s windows in a row, drop one step (High ->
+// Balanced -> Low) and say so. Not in the first 3 s after play starts or the setting changes. Only steps
+// down, and never after the player picks a setting.
+const arenaAuto = { ms: [], t: 0, slowWindows: 0, last: 0, grace: 3000, off: false, q: null };
 el("quality").addEventListener("change", () => (arenaAuto.off = true));
 function arenaAutoQuality() {
   const now = performance.now(),
     ms = now - arenaAuto.last;
   arenaAuto.last = now;
-  if (arenaAuto.off || typeof mode === "undefined" || mode !== "play" || document.hidden || ms > 250) return;
+  const playing = !arenaAuto.off && typeof mode !== "undefined" && mode === "play" && !document.hidden;
+  if (!playing || arena.quality !== arenaAuto.q) {
+    arenaAuto.q = arena.quality;
+    arenaAuto.ms.length = arenaAuto.t = arenaAuto.slowWindows = 0;
+    arenaAuto.grace = 3000;
+    return;
+  }
+  if (ms > 250) return; // a stall (tab switch, load), not the frame rate
+  if (arenaAuto.grace > 0) return void (arenaAuto.grace -= ms);
+  arenaAuto.ms.push(ms);
   arenaAuto.t += ms;
-  if (ms > 24) arenaAuto.slow += ms; // under ~40 fps
-  if (arenaAuto.t < 4000) return;
-  const slow = arenaAuto.slow / arenaAuto.t;
-  arenaAuto.t = arenaAuto.slow = 0;
-  if (slow < 0.5 || arena.quality === "low") return;
+  if (arenaAuto.t < 5000) return;
+  const sorted = arenaAuto.ms.sort((x, y) => x - y),
+    median = sorted[sorted.length >> 1];
+  arenaAuto.ms.length = arenaAuto.t = 0;
+  arenaAuto.slowWindows = median > 24 ? arenaAuto.slowWindows + 1 : 0;
+  if (arenaAuto.slowWindows < 2 || arena.quality === "low") return;
   const next = arena.quality === "high" ? "balanced" : "low";
   el("quality").value = next;
   torchQuality(next);

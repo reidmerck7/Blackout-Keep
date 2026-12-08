@@ -94,6 +94,7 @@ void main() {
   const shafts = new T.Mesh(geo, mat);
   shafts.renderOrder = 5;
   shafts.frustumCulled = false;
+  shafts.layers.set(7); // drawn at half resolution by shaftsRender (0.28.0), not in the main pass
   scene.add(shafts);
   ATMOS.shafts = shafts;
   // The window's pattern where the moonlight lands on the floor.
@@ -299,4 +300,73 @@ function atmosphereQuality(q) {
     ATMOS.shafts.material.defines.STEPS = steps;
     ATMOS.shafts.material.needsUpdate = true;
   }
+}
+
+// Half-resolution shafts (0.28.0). The ray march is the costliest effect in the room, and the shafts are
+// soft haze, so it runs on a quarter of the pixels and is blended up onto the frame. Same occlusion as
+// before: a depth pass of the opaque scene at that size, then the shaft box depth-tested against it, then
+// added to the screen (raw values, as the old in-scene pass wrote them). Called by renderFrame (glint.js).
+const shaftPass = { rt: null, size: new T.Vector2(), hide: [] };
+function shaftsRender() {
+  const S = ATMOS.shafts;
+  if (!S || !S.visible) return;
+  if (!shaftPass.quad) {
+    shaftPass.depthMat = new T.MeshBasicMaterial({ colorWrite: false });
+    shaftPass.cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    shaftPass.scene = new T.Scene();
+    shaftPass.quad = new T.Mesh(
+      new T.PlaneGeometry(2, 2),
+      new T.ShaderMaterial({
+        uniforms: { tShafts: { value: null } },
+        vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+        fragmentShader: "uniform sampler2D tShafts; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tShafts, vUv).rgb, 1.0); }",
+        blending: T.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false,
+      }),
+    );
+    shaftPass.quad.frustumCulled = false;
+    shaftPass.scene.add(shaftPass.quad);
+  }
+  const full = renderer.getDrawingBufferSize(shaftPass.size),
+    w = Math.max(1, Math.ceil(full.x / 2)), h = Math.max(1, Math.ceil(full.y / 2));
+  if (!shaftPass.rt || shaftPass.rt.width !== w || shaftPass.rt.height !== h) {
+    if (shaftPass.rt) shaftPass.rt.dispose();
+    shaftPass.rt = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, depthBuffer: true });
+    shaftPass.quad.material.uniforms.tShafts.value = shaftPass.rt.texture;
+  }
+  // The depth pass keeps what wrote depth before the shafts in the old single pass: meshes that write depth
+  // (opaque, and the fading character materials, which are transparent but write depth). No shadow-map
+  // redraws in these extra passes.
+  const hide = shaftPass.hide;
+  hide.length = 0;
+  scene.traverseVisible((o) => {
+    if (o === S || !(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return;
+    const m = o.material;
+    if (!o.isMesh || (Array.isArray(m) ? m.some((x) => !x.depthWrite) : !m.depthWrite) || o.renderOrder > S.renderOrder) hide.push(o);
+  });
+  hide.forEach((o) => (o.visible = false));
+  const bg = scene.background, autoClear = renderer.autoClear, shadowAuto = renderer.shadowMap.autoUpdate,
+    shadowNeeds = renderer.shadowMap.needsUpdate, clearAlpha = renderer.getClearAlpha(),
+    clearColor = (shaftPass.cc ||= new T.Color()).copy(renderer.getClearColor(shaftPass.cc2 ||= new T.Color())),
+    mask = camera.layers.mask;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = false;
+  scene.background = null;
+  scene.overrideMaterial = shaftPass.depthMat;
+  renderer.setRenderTarget(shaftPass.rt);
+  renderer.setClearColor(0x000000, 0);
+  renderer.autoClear = true;
+  renderer.render(scene, camera);
+  scene.overrideMaterial = null;
+  hide.forEach((o) => (o.visible = true));
+  camera.layers.set(7);
+  renderer.autoClear = false;
+  renderer.render(scene, camera);
+  camera.layers.mask = mask;
+  renderer.setRenderTarget(null);
+  renderer.render(shaftPass.scene, shaftPass.cam);
+  scene.background = bg;
+  renderer.autoClear = autoClear;
+  renderer.setClearColor(clearColor, clearAlpha);
+  renderer.shadowMap.autoUpdate = shadowAuto;
+  renderer.shadowMap.needsUpdate = shadowNeeds;
 }
