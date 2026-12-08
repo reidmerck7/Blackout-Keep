@@ -34,13 +34,13 @@ follow-ups, deaths, cutscenes, finger bones, hit feedback, lighting, environment
 hero props (0.22.1), the arena rework (0.23.0: the bell rotunda from Astra's layout, project files arena/) and
 Iven's long-range "Falling sky" leap (0.24.2; tuning in SKY, iven-skyfall.js).
 
-1. **Destructible props** 0.29.0 on review/destructibles-0290, waiting for Reid's review ("merge it").
-   breakables.js; register new props with `breakable(...)` in chapel-hero-props.js; tune in `BREAK`; check
-   with `tools/review/breakables.py`. Possible follow-ups: settled debris that can be kicked again, stone
-   props (needs closed chunks), more props from set dressing.
-2. **Environment to souls quality** (plan: project files environment/environment-plan.md): next kit pieces
-   (chipped columns/arches, doorways), then set dressing. Lighting stays as is (0.23.0 only steepened the moon
-   to fall through the oculus).
+1. **Destructible props** (Reid, Dec 8): props break on contact with the officer, Iven, or attacks. The baked
+   pews are gone since 0.23.0; the breakables are the furniture glb pieces placed in chapel-hero-props.js.
+2. **Environment to souls quality** (plan: project files environment/environment-plan.md): stone kit part 2
+   (0.30.0, review/stone-kit2-0300, waiting for Reid's review; plan: project files environment/kit-pieces-plan.md):
+   chipped cut stones, drum columns (one damaged), voussoir arches, kit doorways, worn stair slabs, wall-foot
+   fragments; lightmap 2048. Next: heavier set dressing (bones, cloth, chains, roots, cobwebs, wax) as its own
+   build. Lighting stays as is (0.23.0 only steepened the moon to fall through the oculus).
 3. **Music** (Reid, Dec 8): explore and boss tracks done in 0.25.0 (merged). Still to do: the
    campfire/rest state plays the chapel theme once a rest system exists (Reid: keep in plan, not now).
 4. Explore posture + camera turn (0.27.0, merged to main Dec 8): upright walk/sprint
