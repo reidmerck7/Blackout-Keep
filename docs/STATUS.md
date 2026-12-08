@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.31.0 on review/perf-0310 (performance pass, waiting for Reid); 0.27.0 on main (upright explore walk/sprint and smooth movement while turning the camera; merged Dec 8) (0.25.0 music split)
-**Main branch:** 0.27.0, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.31.0 on main (performance pass; merged Dec 8 with 0.28.0 Iven's knockout, 0.29.0 destructible props, 0.30.0 stone kit part 2)
+**Main branch:** 0.31.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -26,28 +26,27 @@ with the officer and Iven rebuilt on real skeletons.
 | Rodin officer (paid tool): game-ready model with PBR | Claude | Done, on main (0.11.3) |
 | Rodin Iven (model, rig, 2.25 m, new clapper, scenes, AI retune, wrist catch) | Claude | Done, on main (0.12.1) |
 | GitHub access for Claude | Reid | Done; Claude pushes review branches |
-| Performance pass for High on Reid's M2 (plan: project files perf/perf-plan.md) | Claude | 0.31.0 on review/perf-0310, waiting for Reid |
+| Performance pass for High on Reid's M2 (plan: project files perf/perf-plan.md) | Claude | Done, on main (0.31.0) |
 
 ## Next
 
 Done and merged (details in CHANGELOG): Rodin officer and Iven, sword, shield, strafe, attacks rework and
 follow-ups, deaths, cutscenes, finger bones, hit feedback, lighting, environment quick win, stone kit, chapel
-hero props (0.22.1), the arena rework (0.23.0: the bell rotunda from Astra's layout, project files arena/) and
-Iven's long-range "Falling sky" leap (0.24.2; tuning in SKY, iven-skyfall.js).
+hero props (0.22.1), the arena rework (0.23.0), Iven's "Falling sky" leap (0.24.2), music split (0.25.0),
+explore posture + camera turn (0.27.0), and on Dec 8: Iven's knockout (0.28.0; tune `IVEN_KO` in
+iven-knockout.js, `KO_VIEW` in follow.js, `IVEN_WAKE_ROLL` in film-walk.js), destructible props (0.29.0;
+breakables.js, register with `breakable(...)` in chapel-hero-props.js, tune `BREAK`, check
+`tools/review/breakables.py`), stone kit part 2 (0.30.0; plan: project files environment/kit-pieces-plan.md) and
+the performance pass (0.31.0; F3 / `?perf` readout, `tools/review/perf_probe.py`).
 
-1. **Destructible props** (Reid, Dec 8): props break on contact with the officer, Iven, or attacks. The baked
-   pews are gone since 0.23.0; the breakables are the furniture glb pieces placed in chapel-hero-props.js.
-2. **Environment to souls quality** (plan: project files environment/environment-plan.md): stone kit part 2
-   (0.30.0, review/stone-kit2-0300, waiting for Reid's review; plan: project files environment/kit-pieces-plan.md):
-   chipped cut stones, drum columns (one damaged), voussoir arches, kit doorways, worn stair slabs, wall-foot
-   fragments; lightmap 2048. Next: heavier set dressing (bones, cloth, chains, roots, cobwebs, wax) as its own
-   build. Lighting stays as is (0.23.0 only steepened the moon to fall through the oculus).
-3. **Music** (Reid, Dec 8): explore and boss tracks done in 0.25.0 (merged). Still to do: the
-   campfire/rest state plays the chapel theme once a rest system exists (Reid: keep in plan, not now).
-4. Explore posture + camera turn (0.27.0, merged to main Dec 8): upright walk/sprint
-   (0.26.x, Reid: "looks great") and smooth movement while turning the camera.
-   Tune in `UPRIGHT` (officer-anim.js), `VIEW_YAW_RATE` (movement.js), `STEER_RATE` (simulation.js); check
-   with `tools/review/explore_posture.py` and `tools/review/camera_turn.py`.
+1. **Set dressing** (environment plan, project files environment/environment-plan.md): bones, cloth, chains,
+   roots, cobwebs, wax as its own build. Lighting stays as is.
+2. **Destructibles follow-ups** (optional): settled debris that can be kicked again, stone props (closed
+   chunks), more breakable props from set dressing.
+3. **Performance follow-ups** (optional, if Balanced/High still dip on the M2): low-poly shadow stand-ins for
+   the two characters (their ~95k triangles are drawn into all six faces of the torch shadow), and a lighter
+   shaft depth pass. Dynamic resolution was offered and declined for now.
+4. **Music**: the campfire/rest state plays the chapel theme once a rest system exists (Reid: not now).
 5. Officer motion: stepping in attacks, turn-in-place and start/stop clips; starting sideways from standing
    slides ~0.9 m (add a first turn-step).
 6. Design bible doc 1: dungeon and bosses (before any second area).
