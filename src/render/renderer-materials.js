@@ -31,7 +31,7 @@ const hazeTune = { low: 0.05, height: 1.1, far: 0.006 };
 {
   const f = (v) => v.toFixed(4);
   T.ShaderChunk.fog_pars_vertex = "#ifdef USE_FOG\n varying float vFogDepth;\n varying float vFogY;\n#endif";
-  T.ShaderChunk.fog_vertex = "#ifdef USE_FOG\n vFogDepth = - mvPosition.z;\n vFogY = ( inverse( viewMatrix ) * mvPosition ).y;\n#endif";
+  T.ShaderChunk.fog_vertex = "#ifdef USE_FOG\n vFogDepth = - mvPosition.z;\n vFogY = ( transpose( mat3( viewMatrix ) ) * ( mvPosition.xyz - viewMatrix[3].xyz ) ).y;\n#endif";
   T.ShaderChunk.fog_pars_fragment = [
     "#ifdef USE_FOG",
     " uniform vec3 fogColor; varying float vFogDepth; varying float vFogY;",

@@ -16,23 +16,47 @@ const chapelShell = { group: null, materials: {}, lights: [] };
      stone (the old flood);
    - silt: grey-brown sediment banked against the walls and in the corners of the floor.
    Average brightness stays about where it was; the light itself is untouched. */
+// Noise comes from one small tiling texture (4 independent fbm channels), sampled twice per pixel in the
+// plane the surface faces (0.21.0 perf pass: was ~120 hash evaluations per pixel).
 const CHAPEL_SURFACE_GLSL = `
-varying vec3 vChW; varying vec3 vChN; uniform sampler2D chDirt;
-float chHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float chNoise(vec3 x) {
-  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(chHash(i), chHash(i + vec3(1,0,0)), f.x), mix(chHash(i + vec3(0,1,0)), chHash(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(chHash(i + vec3(0,0,1)), chHash(i + vec3(1,0,1)), f.x), mix(chHash(i + vec3(0,1,1)), chHash(i + vec3(1,1,1)), f.x), f.y), f.z);
-}
-float chFbm(vec3 p) { return 0.55 * chNoise(p) + 0.3 * chNoise(p * 2.13 + 7.1) + 0.15 * chNoise(p * 4.7 + 3.3); }
+varying vec3 vChW; varying vec3 vChN; uniform sampler2D chDirt; uniform sampler2D chNoiseTex;
 `;
+function chapelNoiseTexture() {
+  const N = 256, data = new Uint8Array(N * N * 4);
+  for (let c = 0; c < 4; c++) {
+    let seed = 1 + c * 7919;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const field = new Float32Array(N * N);
+    for (const [cells, amp] of [[4, 0.55], [8, 0.3], [16, 0.15]]) {
+      const g = Array.from({ length: cells * cells }, rnd);
+      for (let y = 0; y < N; y++)
+        for (let x = 0; x < N; x++) {
+          const fx = (x / N) * cells, fy = (y / N) * cells, ix = Math.floor(fx), iy = Math.floor(fy);
+          let tx = fx - ix, ty = fy - iy;
+          tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty);
+          const at = (i, j) => g[((j + cells) % cells) * cells + ((i + cells) % cells)];
+          const v = (at(ix, iy) * (1 - tx) + at(ix + 1, iy) * tx) * (1 - ty) + (at(ix, iy + 1) * (1 - tx) + at(ix + 1, iy + 1) * tx) * ty;
+          field[y * N + x] += v * amp;
+        }
+    }
+    for (let i = 0; i < N * N; i++) data[i * 4 + c] = Math.round(Math.min(1, field[i]) * 255);
+  }
+  const t = new T.DataTexture(data, N, N, T.RGBAFormat);
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.magFilter = T.LinearFilter;
+  t.minFilter = T.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
+let chapelNoiseTex = null;
 let chapelDirtTex = null;
 const chapelDirt = () => (chapelDirtTex ||= mapFile("dirt-color.jpg", true));
 const CHAPEL_SURFACE_TUNE = { variation: 0.32, damp: 0.42, gloss: 0.5, silt: 0.55, algae: 0.35 };
 function chapelSurface(shader, name) {
   const k = CHAPEL_SURFACE_TUNE,
     f = (v) => v.toFixed(3),
-    _u = (shader.uniforms.chDirt = { value: chapelDirt() }),
+    _u = ((shader.uniforms.chDirt = { value: chapelDirt() }), (shader.uniforms.chNoiseTex = { value: (chapelNoiseTex ||= chapelNoiseTexture()) })),
     stone = !["wood", "rust", "wax", "rope"].includes(name);
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", "#include <common>\nvarying vec3 vChW; varying vec3 vChN;")
@@ -47,22 +71,26 @@ function chapelSurface(shader, name) {
   diffuseColor.rgb *= texture2D( lightMap, vLightMapUv ).a;
 #endif
   float chUp = smoothstep(0.6, 0.9, vChN.y);
-  float chBig = chFbm(vChW * 0.33);
-  float chMid = chFbm(vChW * 1.1 + 11.0);
+  vec3 chAN = abs(vChN);
+  vec2 chP = chAN.y > 0.5 ? vChW.xz : (chAN.x > chAN.z ? vChW.zy : vChW.xy);
+  vec4 chN1 = texture2D(chNoiseTex, chP * 0.08);        // r big, g floor pools, b silt, a mid
+  vec4 chN2 = texture2D(chNoiseTex, chP * 0.29 + 0.37); // r algae, g fine
+  float chBig = chN1.r;
+  float chMid = chN1.a;
   // tiling breakup: brightness and a slight warm/cold shift over metres
   diffuseColor.rgb *= 1.0 + ${f(k.variation)} * (chBig - 0.5) * 1.6;
   diffuseColor.rgb *= mix(vec3(1.0), vec3(1.04, 1.0, 0.93), smoothstep(0.45, 0.75, chMid) * 0.6);
   // damp: rises from the floor line on walls, lies in patches on the floor
   float chWall = (1.0 - chUp) * smoothstep(1.5, 0.0, vChW.y + (chMid - 0.5) * 0.9);
-  float chPool = chUp * smoothstep(0.52, 0.7, chFbm(vChW * 0.55 + 31.0));
+  float chPool = chUp * smoothstep(0.52, 0.7, chN1.g);
   float chDamp = ${stone ? "max(chWall, chPool)" : "chWall * 0.6"};
   diffuseColor.rgb *= 1.0 - ${f(k.damp)} * chDamp;
   // algae: cold green-grey in the dampest, shaded stone
-  float chAlgae = ${stone ? "1.0" : "0.0"} * chWall * smoothstep(0.5, 0.75, chFbm(vChW * 2.3 + 5.0));
+  float chAlgae = ${stone ? "1.0" : "0.0"} * chWall * smoothstep(0.5, 0.75, chN2.r);
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.78, 0.92, 0.74), ${f(k.algae)} * chAlgae);
   // silt banked against the walls (|x| near the side walls) and in floor hollows
   float chSilt = ${stone ? "chUp" : "0.0"} * (smoothstep(4.6, 5.9, abs(vChW.x)) * 0.8 + 0.35 * smoothstep(0.62, 0.8, chMid))
-    * smoothstep(0.35, 0.6, chFbm(vChW * 1.7 + 19.0)) * smoothstep(0.4, 0.0, vChW.y);
+    * smoothstep(0.35, 0.6, mix(chN1.b, chN2.g, 0.5)) * smoothstep(0.4, 0.0, vChW.y);
   vec3 chSiltCol = texture2D(chDirt, vChW.xz * 0.45).rgb * vec3(0.55, 0.52, 0.46);
   diffuseColor.rgb = mix(diffuseColor.rgb, chSiltCol, ${f(k.silt)} * chSilt);`,
   ).replace(
@@ -144,7 +172,10 @@ function chapelModelReady(gltf, lightMap) {
     const name = (o.name || "").replace(/^chapel_/, "").replace(/[_.]\d+$/, "");
     const kit = CHAPEL_KIT.includes(name) ? name : "block";
     o.material = chapelShell.materials[kit] || chapelKitMaterial(kit, lightMap);
-    o.castShadow = o.receiveShadow = true;
+    o.receiveShadow = true;
+    // The room's own walls, floor and plaster never shadow anything inside it: keep them out of every shadow
+    // pass (the torch's cube shadow would draw ~200k triangles six times). Columns, arches and props still cast.
+    o.castShadow = !["brick", "floor", "plaster", "rubble"].includes(kit);
   });
   scene.add(shell);
   chapelShell.group = shell;

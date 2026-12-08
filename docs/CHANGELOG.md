@@ -2,6 +2,16 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.21.1 · Dec 8, 2026 (review/stone-kit-0210, merged to main with 0.21.0)
+Performance pass for 60 fps with the stone kit (Reid).
+- Surface shader: the damp/silt/algae noise now reads one 256 px tiling noise texture twice per pixel
+  (was ~120 hash evaluations per pixel across the whole shell).
+- Fog: world height from the view matrix's transpose (no per-vertex 4x4 inverse).
+- The room's walls, floor, plaster and plinth no longer render into shadow maps (they never shadow anything
+  inside the room); columns, arches and props still cast. Saves ~200k triangles x 6 for the torch cube shadow.
+- Decals merged into one mesh (one draw call instead of ~30).
+- Per frame (duel view): 140 draw calls, ~370k triangles including shadow passes.
+
 ## 0.21.0 · Dec 8, 2026 (review branch review/stone-kit-0210, on main 0.20.0)
 Stone kit, step 2 of the environment plan: real relief in the walls and floor (lighting unchanged).
 - New production/environments/kit/stone_kit.py: displaced_panel() builds a wall or floor face as a dense grid
