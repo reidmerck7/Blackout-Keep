@@ -37,7 +37,7 @@ with the officer and Iven rebuilt on real skeletons.
 0. Merged 0.17.0 (Iven motion pass, refs in docs/design/animation-method.md section 5). 0.18.1 adds the rising bell,
    whirling bell and falling bell (both phases, can be held), plus harder pacing; bell rush and toll ring left out on purpose (overlap).
 
-0. Merged 0.18.5 (Dec 8): attack rework. Review 0.19.3 (review/attack-followups-0193): the follow-ups (shield-out cut pose, cut2 finish away from the head,
+0. Merged 0.18.5 (Dec 8): attack rework. Merged 0.19.3 (Dec 8): the attack follow-ups (shield-out cut pose, cut2 finish away from the head,
    heavy free-hand release, sprint attack held level at chest height). sprintHeavy left as is.
 
 00. Merged 0.16.2 (Dec 7): deaths (collapse.js, bodies still once down) + cutscene walking + Iven waking in the ending.
