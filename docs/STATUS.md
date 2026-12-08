@@ -42,8 +42,8 @@ hero props (0.22.1) and the arena rework (0.23.0: the bell rotunda from Astra's 
    to fall through the oculus).
 4. **Music** (Reid, Dec 8): current track becomes pause/rest/campfire/title music; add a quieter exploration
    track and a separate boss-fight track.
-5. Explore posture (0.26.0, review/explore-posture-0260): upright walk/sprint, longer sprint stride. Awaiting
-   Reid's preview. Tune in `UPRIGHT` (officer-anim.js); check with `tools/review/explore_posture.py`.
+5. Explore posture (0.26.1, review/explore-posture-0260): upright walk/sprint, longer sprint stride, walk stride
+   fix (no foot snap) and straighter stance leg. Awaiting Reid's preview. Tune in `UPRIGHT` (officer-anim.js); check with `tools/review/explore_posture.py`.
 6. Officer motion: stepping in attacks, turn-in-place and start/stop clips; starting sideways from standing
    slides ~0.9 m (add a first turn-step).
 7. Design bible doc 1: dungeon and bosses (before any second area).

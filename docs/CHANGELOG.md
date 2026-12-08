@@ -2,6 +2,18 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.26.1 · Dec 8, 2026 (review branch review/explore-posture-0260, on 0.26.0)
+Smoother walk with straighter legs (Reid: "a bit jittery", "upper legs might need to straighten").
+- Cause of the jitter: the walk clip covers ~10% less ground per cycle than its stride (1.56 m) says, so the
+  planted foot slid 8-9 cm forward under the foot lock and snapped forward at toe-off (knee spikes ~330 m/s^2
+  against ~13 normal). `UPRIGHT.walkStride` 0.9 corrects it everywhere the walk plays (slip ~0); the sprint's
+  extra reach only half shows on the floor (`reachStride` 0.5: steps 1.39 m, 2.8 steps/s). Toe-off knee
+  spikes 336 -> ~130 m/s^2. The duel run is unchanged.
+- Straighter stance leg: the body rises by however much the planted leg can straighten toward 0.2 rad (most at
+  midstance, capped 5 cm, eased in time and never past what keeps the foot down) and the planted leg is
+  re-solved onto its footprint. Midstance knee 34 -> 21 deg, hips +2 cm on average, feet stay on the floor.
+- Known: the start/stop check's single worst foot-slip frame reads 2.1 m/s (was 0.7-1.6); steady walking slip is gone.
+
 ## 0.26.0 · Dec 8, 2026 (review branch review/explore-posture-0260, on 0.23.0)
 The officer stands tall while exploring (Reid: "stand tall and proud"), measured against Elden Ring's light-weapon
 walk/run/sprint (aRRBR4JKEBA ~0:16, 0:44, 1:11): ER keeps the walk trunk vertical with the head level, and leans
