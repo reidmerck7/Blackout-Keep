@@ -39,5 +39,10 @@
   "rust-orm.jpg": "assets/chapel/kit/rust-orm.jpg",
   "chapel-props.json": "assets/chapel/chapel-props.json",
   "dirt-color.jpg": "assets/chapel/kit/dirt-color.jpg",
-  "decals.png": "assets/chapel/decals.png"
+  "decals.png": "assets/chapel/decals.png",
+  "altar.glb": "assets/props/chapel/altar.glb",
+  "brazier.glb": "assets/props/chapel/brazier.glb",
+  "statue.glb": "assets/props/chapel/statue.glb",
+  "double_door.glb": "assets/props/chapel/double_door.glb",
+  "chapel_furniture.glb": "assets/props/chapel/chapel_furniture.glb"
 }

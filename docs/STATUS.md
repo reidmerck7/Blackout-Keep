@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.21.1 on main (stone kit + perf pass, merged Dec 8)
+**Current build:** 0.21.1 on main (stone kit + perf pass, merged Dec 8); review 0.22.1 (Rodin hero props + Blender furniture, review/rodin-props-0220)
 **Main branch:** 0.21.1, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid

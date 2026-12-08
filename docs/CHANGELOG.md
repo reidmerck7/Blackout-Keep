@@ -2,6 +2,26 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.22.1 · Dec 8, 2026 (review branch review/rodin-props-0220, on 0.22.0)
+The rest of Astra's chapel sheet, built in Blender (no Rodin credits): production/props/chapel/furniture_build.py
+makes pew, broken pew, plain bench, wall sconce, candle stand and a debris set (fallen bell, chain coil, hymn
+book, cracked urn) from bevelled boards, bars and rings on the kit's wood/rust/block textures, all in one
+assets/props/chapel/chapel_furniture.glb (~11k tris, textures once). heroProp() takes a node name and tints.
+- New pews and bench where the baked ones stand (the stone-kit thread drops the baked ones on its next rebake),
+  a broken pew on the right, snuffed candle stands either side of the altar, debris by the left wall.
+- The six wall sconces are the new iron sconce (cage and torch stub) instead of a rod and brass cup.
+
+## 0.22.0 · Dec 8, 2026 (review branch review/rodin-props-0220, on main 0.21.1 (built on 0.20.0, rebased))
+Environment step 3, first hero props: four Rodin models from Astra's four-view turnarounds, made through the
+Hyper3D API (tier Gen-2.5-Low, image-to-3D, 0.5 credit each). Numbered 0.22.0 because the stone kit took 0.21.0.
+- production/props/chapel/chapel_props_build.py: decimates each Rodin source (project files props-rodin/, not in
+  the repo) to a game budget, sets it on its base facing +z, shrinks textures, exports assets/props/chapel/*.glb.
+  Altar 9k tris, brazier 6k, statue 16k, double door 9k; 2 MB in all.
+- src/world/chapel-hero-props.js (heroProp loader): the carved altar over the baked block (its candles stay on
+  top), the bell-keeper statue against the right wall, and a sealed double door in the right wall between columns.
+- The two duel braziers by the altar are now the Rodin brazier (coals, flame and light kept).
+- Not yet: the baked altar block and the procedural pews/benches stay until the stone-kit rebake removes them.
+
 ## Docs · Dec 8, 2026 (review/token-workflow, no build change)
 Token-budget workflow (Reid approved): HANDOFF section "Token budget and Astra" (one image per build, helper
 model for render sheets, Astra relay through briefs Claude writes), tools/start.sh for thread startup,
