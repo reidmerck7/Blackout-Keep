@@ -43,6 +43,7 @@ function pose(dt) {
   else knight.body.rotation.z = 0;
   updateSparks(dt);
   skyFxUpdate(dt);
+  updateBreakables(dt);
   if (!planted && !officer) {
     knight.arms[0].upper.rotation.x = -0.48;
     knight.arms[0].lower.rotation.x = -0.94;

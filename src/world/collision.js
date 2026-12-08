@@ -1,11 +1,18 @@
 function blockMove(p, delta, avoid = true) {
   let [x, z] = arenaClamp(p.x + delta.x, p.z + delta.z, 0.48, 17.6); // the ring wall or the entrance lane
-  for (const [ox, oz, r] of obstacles) {
+  let hit = null;
+  for (const ob of obstacles) {
+    const [ox, oz, r] = ob;
     let dx = x - ox,
       dz = z - oz,
       len = Math.hypot(dx, dz),
       min = r + 0.24;
     if (len < min && len > 0.001) {
+      // A breakable gives way instead of stopping him (breakables.js).
+      if (ob.brk && (p === player || p === keeper)) {
+        hit = ob.brk;
+        continue;
+      }
       x = ox + (dx / len) * min;
       z = oz + (dz / len) * min;
     }
@@ -21,4 +28,5 @@ function blockMove(p, delta, avoid = true) {
     }
   }
   p.set(x, floorHeight(z), z);
+  if (hit) bodyBreaks(hit, p, delta);
 }

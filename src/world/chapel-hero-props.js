@@ -50,22 +50,23 @@ const facingRing = (x, z) => Math.atan2(RING.x - x, RING.z - z); // a prop's fro
 }
 
 // Blender furniture. Four pews in the ambulatory bays, facing the ring; the bench where Iven listens.
+// The pews, the broken pew, the candle stands and the debris break (breakables.js, 0.29.0); the bench
+// stays whole because the cutscenes seat Iven on it.
+const furniture = (x, z, turn, node, circles, kind) =>
+  breakable(heroProp("chapel_furniture", scene, x, 0, z, turn, node), "chapel_furniture.glb", node, circles, kind);
 for (const [X, Y] of [[8.8, 8.8], [-8.8, 8.8], [-8.8, -8.8], [8.8, -8.8]]) {
   const [x, z] = ringAt(X, Y), turn = facingRing(x, z);
-  heroProp("chapel_furniture", scene, x, 0, z, turn, "pew");
-  for (const d of [-0.55, 0.55]) obstacles.push([x + Math.cos(turn) * d, z - Math.sin(turn) * d, 0.5]);
+  furniture(x, z, turn, "pew", [-0.55, 0.55].map((d) => [x + Math.cos(turn) * d, z - Math.sin(turn) * d, 0.5]));
 }
 heroProp("chapel_furniture", scene, -3, 0, -8.65, 0, "bench");
 {
   const [x, z] = ringAt(-11.24, -5.24), turn = facingRing(x, z) + 0.35;
-  heroProp("chapel_furniture", scene, x, 0, z, turn, "pew_broken");
-  obstacles.push([x, z, 0.6]);
+  furniture(x, z, turn, "pew_broken", [[x, z, 0.6]]);
 }
 // Snuffed candle stands either side of the apse, and debris at the edge of the floor (fallen bell, chain,
 // hymn book, urn in one piece).
 for (const s of [-1, 1]) {
   const [x, z] = ringAt(s * 5.8, 8.3);
-  heroProp("chapel_furniture", scene, x, 0, z, s * 0.4, "candle_stand");
+  furniture(x, z, s * 0.4, "candle_stand", [[x, z, 0.22]], "iron");
 }
-heroProp("chapel_furniture", scene, -7.6, 0, -0.1, 0.3, "debris");
-obstacles.push([-8.3, 0.1, 0.32]);
+furniture(-7.6, -0.1, 0.3, "debris", [[-8.3, 0.1, 0.32]], "iron");

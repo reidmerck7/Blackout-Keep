@@ -239,6 +239,7 @@ function skyfallLand(m, at) {
   // The core: the disc itself, or right under him.
   if (flatDist(at, player) < SKY.core || flatDist(keeper, player) < 0.75 * IVEN_SIZE) injure(SKY.damage.core, "skyfall");
   skyState.wave = { at: at.clone(), t: 0, hit: hp <= 0 || hurt > 0 };
+  blastBreaks(at, 0, SKY.core + 0.6); // props under him break (breakables.js)
   // The grate: as with the raised bell, it catches the clapper and holds him.
   if (!broken && Math.abs(at.x - grate.x) < 1.6 && Math.abs(at.z - grate.z) < 1.5) {
     broken = true;
@@ -262,6 +263,7 @@ function skyWaveHit(dt) {
   }
   const r = r0 + (r1 - r0) * (W.t / dur),
     d = flatDist(W.at, player);
+  blastBreaks(W.at, r - half, r + half); // the wave breaks props as it passes
   if (!W.hit && d > r0 && Math.abs(d - r) < half) {
     W.hit = true;
     injure(SKY.damage.wave, "skywave");

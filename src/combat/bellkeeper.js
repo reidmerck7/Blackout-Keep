@@ -232,6 +232,7 @@ function keeperAI(dt) {
         m.type
       ];
     let key = m.type === "sweep" || m.type === "cast" ? (p < 0.5 ? 1 : 2) : 1;
+    clapperBreaks(tip); // props the clapper reaches break (breakables.js)
     if (!m.hits.has(key)) {
       let hit = false,
         ad = Math.cos(direction(keeper, player) - m.aim);
