@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.17.0 on main (Iven's weight, heavier walk, circling; merged Dec 7)
-**Main branch:** 0.17.0, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.18.2 on review/attacks-0182 (attack rework: lunges, sprint attacks, grip through the fist, cut3 finish), on main 0.18.0
+**Main branch:** 0.18.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -32,6 +32,8 @@ with the officer and Iven rebuilt on real skeletons.
 
 0. Merged 0.17.0 (Iven motion pass, refs in docs/design/animation-method.md section 5). Next for Iven: Reid picks new
    attacks from: bell rush, leaping crush, chain whirl, backstep upswing, toll ring (he's open to more than the five).
+
+0. Attacks 0.18.2 (review/attacks-0182): Reid's preview. Follow-ups: shield-out attack pose, tune sprint attacks after play, heavy free-hand release pop.
 
 00. Merged 0.16.2 (Dec 7): deaths (collapse.js, bodies still once down) + cutscene walking + Iven waking in the ending.
 - Review 0.15.0 (deaths: `src/animation/collapse.js`). Open threads in parallel: strafe (0.13.x), shield (0.14.x),
@@ -71,6 +73,7 @@ with the officer and Iven rebuilt on real skeletons.
 - Attack speed as in 0.5.0 is right; swings should commit harder (Reid, Dec 6).
 - Environments are built in Blender in layers (layout, kit, materials, props, baked light, atmosphere); textures are CC0 from Poly Haven (Reid, Dec 6).
 - Builds go to review branches; Reid merges to main.
+- Sword hand: standard grip under the guard (Reid, Dec 7, after trying it low on the grip). Wrist stays in real ranges (wrist_check.py). Attacks use Elden Ring step-in (~0.85 m per light).
 - Iven stands 2.25 m, a head over the officer (Reid, Dec 7). Clapper redesign approved (Dec 7).
 
 ## How to check motion

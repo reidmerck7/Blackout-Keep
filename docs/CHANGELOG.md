@@ -2,6 +2,11 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.18.2 · Dec 8, 2026 (review branch review/attacks-0182, on main 0.18.0)
+The attack rework (0.15.0-0.17.1 below) on main 0.18.0, plus:
+- Third swing (cut3, Reid: "the arm looks contorted"): the finish folded the forearm across the belly with the blade pointing back past the hip. Now the arm follows through forward and to the left with the blade down along the arm's line (forearm supination peak 52 to 20 degrees).
+- Grip (Reid saw the pommel stuck to the wrist and fingers through the sword on main): 0.17.1's grip, diagonal across the palm and through the fist, is the fix; 12 of 330 glove vertices dip up to 1.3 cm into the grip (the palm squeezing it); the fingers wrap outside it.
+
 ## 0.18.0 · Dec 8, 2026 (review branch review/death-authored-0180, on main 0.17.0)
 The officer's death is one authored sequence, the same every time (Reid: no matter the hit direction or
 what he was doing):
@@ -33,6 +38,84 @@ windows and damage are unchanged.
   Planted-foot slide while circling 0.08 m/s. Bot (4 rounds): still wins every round, rounds ~5 s longer.
 - Fix: a stop from walking no longer snaps the feet forward (the stance lock started from the predicted step).
 - Tool: `tools/review/iven_loco.py OUT [approach|far|pace|orbit|turn]` (sheet, slide, foot acceleration).
+## 0.17.1 · Dec 7, 2026 (review branch review/attacks-0171, on main 0.16.2)
+- Sword grip (Reid: "the wrist is sliding on the pommel"): measured frame by frame, the glove never moved on the grip, but the grip ran nearly along the hand with its axis on the palm's surface, so the pommel pointed at the elbow and the fingers didn't close around it. Now the grip crosses the palm diagonally (SWORD_GRIP.pitch -0.35) and its axis runs through the fist (SWORD_GRIP x/z), fist against the guard (y +0.01). Carry wrist cocks 9 degrees more toward the little finger; ulnar range 35 to 40 degrees so cuts keep their lines (blade off its line: median 12 degrees in the combo, was 6). Roll floor check follows the new axis. Tool: tools/review/grip_drift.py.
+
+## 0.17.0 · Dec 7, 2026 (review branch review/attacks-0170, on main 0.16.2)
+The attack rework (0.15.0-0.15.3 below, built on 0.14.x review branches) rebased onto main 0.16.2 as one build:
+Elden Ring lunges and sprint attacks, smoothness pass, step-in that shrinks for Iven and walls, wider stance,
+standard grip under the guard, real wrist ranges with elbow swivel. No changes beyond the rebase.
+
+## 0.15.3 · Dec 7, 2026 (review branch review/attacks-0152, on main 0.14.6)
+Natural grip and wrist (Reid: the grip still looked unnatural; a hand turned an impossible way on a later hit).
+- Standard one-handed grip for a hand-and-a-half sword: fist right under the guard, forefinger at the
+  crossguard, the rest of the grip and the pommel free behind it (SWORD_GRIP.y -0.015; replaces 0.15.2's low
+  grip). Two-handed: the left hand closes on the grip below the right.
+- Real wrist ranges: forearm + wrist twist capped at ~90 degrees each way (was ~123; cut1/cut2 reached -129),
+  and the wrist's bend held inside an anatomical ellipse (flexion 75, extension 65, ulnar 35, radial 22 degrees;
+  before, a 70-degree cone in any direction, which allowed ~100 degrees of radial deviation in the sprint attack).
+- Elbow swivel solves for the wrist: the elbow turns about the shoulder-hand line (the hand stays on its path)
+  to the angle that keeps the wrist in range, smoothed frame to frame. Blade within 30 degrees of its authored
+  line in 118 of 124 combo frames (main: 95), heavy median 10 degrees off.
+- Sprint attack wind-up re-keyed (the blade started pointing backward from a low hand).
+- New tools/review/wrist_check.py: per-frame forearm twist, wrist flexion/deviation and blade error vs real ranges.
+- Known: the heavy's high chamber holds the blade flatter than authored (wrist limit); the free hand leaving
+  the grip at the end of the heavy pops a little more (0.205 vs 0.148 m/step).
+
+## 0.15.2 · Dec 7, 2026 (review branch review/attacks-0152, on main 0.14.6; includes 0.15.0-0.15.1)
+Grip and stance (Reid: the sword hand should sit on the lower half of the grip, the pommel stuck out toward his
+elbow; the light combo's foot placement should be wider).
+- Sword hand on the lower half of the grip: the sword slides along its own axis inside the hand
+  (`SWORD_GRIP.y` -0.135 on `knight.swordMount`); the fist now spans about 0.06-0.15 of the 0.22 m grip, so
+  only the pommel and a finger's width of grip show past the heel of the hand, and the blade reaches 13.5 cm
+  further. Two-handed moves slide the sword back up during the coil (right hand under the guard, left hand
+  below it) and down again in the recovery. Lowest blade tip: combo 0.13 m, heavy 0.10 m above the floor;
+  rolls on flat floor +0.016 (main +0.011), stairs-up -0.013 (main +0.002).
+- Wider lunges: the light combo and the sprint attack stand 40% wider (feet ~0.39 m apart side to side at
+  the hit, was ~0.28), and the lunge's back foot turns out ~25 degrees once the weight drives forward.
+- tools/review/grip_sheet.py (close-ups of the sword hand: idle, cut1, heavy, three angles);
+  attack_review.py FRONT=1 for a front camera.
+
+## 0.15.1 · Dec 7, 2026 (review branch review/attacks-0150-main0144, on main 0.14.4; now review/attacks-0152)
+Smoothness pass (Reid: the first swing of the light combo still looked snappy; fit it to the latest strafe).
+- The snap was a one-frame pelvis jump (~12 cm) as cut1's lunging right foot passed the left: the front foot
+  was picked frame by frame. Now fixed per move (the foot ahead at the hit). Same for cut2/cut3/sprint.
+- The pelvis no longer stalls and reverses before the lunge: the rock back onto the back foot is a third of its
+  old size, and the back-foot lean and front-foot drive are summed (each smooth) instead of switched by the
+  weight's sign; the 10 cm shift limit is soft (it stopped the pelvis dead mid-lunge). cut1 hip speed now rises
+  0.2 -> 5.2 m/s and eases off; head accel peak 222 -> 115 m/s^2, combo peaks back to ~330 (main: ~320).
+- Torch arm swings spread over a longer window (cut1/2/3, sprint); cut1's step-in starts a little earlier.
+- Step-in also shrinks for walls and pillars (probed along the facing at the press), so a stopped body no
+  longer drags the planted feet: check_transitions planted-foot peaks attack from walk 2.22 -> 1.40, heavy
+  3.74 -> 2.07, light after heavy 2.21 -> 1.42 m/s (all below main). Pops 0.142 -> 0.145-0.147.
+- Out of the strafe (strafe_attack, run_attack) the entry matches the standing one (same speeds after 0.1 s).
+- attack_review.py: PROFILE=joint,... prints per-frame speed/accel; XYZ=joint dumps positions.
+
+## 0.15.0 · Dec 7, 2026 (review branch review/attacks-0150-main0144, on main 0.14.4; now review/attacks-0152)
+Attack rework to Elden Ring's straight-sword set (ref youtube.com/watch?v=1WO0ynl4EpI, frame-stepped per
+docs/design/animation-method.md). Hit windows, chain and cancel points unchanged.
+- Every light is a lunge (Reid chose Elden Ring step-in): right foot ~1 m for cut1, a passing left-foot lunge for the
+  rising cut2, a passing right-foot lunge for cut3 (the foot leads on the side the hips turn toward). Stance at the
+  hit ~0.95 m (was 0.67), hips drop ~0.25-0.3 m (0.19), torso ~38 deg (31), travel ~0.85 m per cut (0.35-0.6;
+  combo 2.46 m, was 1.43). The sword arm reaches further and holds the follow-through; the torch arm swings back
+  against the cut. The back foot drags up in the recovery and a chained cut starts from the low pose.
+- Bigger coil in the wind-up (chest turned further away, weight back) and the hips lead the chest by ~3 frames
+  (hipLead 0.05 -> 0.07).
+- Heavy: same two-handed overhead and timings, with the Elden Ring heavy's body: crouched coil, 1.1 m right-foot
+  lunge, drop 0.28 m, torso ~50 deg, slow rise.
+- New sprint attacks (attack pressed while sprinting, > 3.3 m/s): `sprint` (leaning forehand that keeps the run's
+  momentum, ~1.5 m, hit 0.22-0.34, chains into cut2) and `sprintHeavy` (torch planted; two-handed overhead on a
+  long lunge, ~1.8 m, hit 0.42-0.54). Same costs and damage as cut1 / heavy.
+- Deep lunges: the back heel lifts (up to 9 cm, toes down) when the leg runs out of length, instead of the foot
+  being dragged toward the hips.
+- Close to Iven the step-in shrinks with the room left (`attack.step`, 0.45-1: feet and travel together), so the
+  front foot doesn't lunge past a body that is stopped 1.35 m from him.
+- New `tools/review/attack_review.py`: attack cases in the open duel floor (combo, heavy, sprint, sprintHeavy,
+  run_attack, strafe_attack, close_combo) with travel, drop, pitch, stance, planted-foot and accel numbers and a
+  following side contact sheet.
+- Known: accel peaks rose with the faster lunges (~600 vs ~300 m/s^2 on head/torch hand); check_transitions'
+  planted-foot number rises where walls stop the travel at its start spot. Attacks with the shield out still use
+  the torch arm keys.
 
 ## 0.16.2 · Dec 7, 2026 (review/cutscene-walk-0161)
 Reid's notes on the deaths and the get-up:
