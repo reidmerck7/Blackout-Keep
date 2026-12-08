@@ -10,7 +10,7 @@ Run: python3 -I chapel_bake.py"""
 import bpy, math, numpy as np, json
 from mathutils import Vector
 
-RES = 1024
+RES = 2048  # 0.30.0: 1024 -> 2048, the cut stones add thousands of small islands
 LIGHT_SCALE = 4.0
 OUT = "/home/claude/blackout-keep/assets/chapel"
 G = lambda x, y, z: Vector((x, -z, y))
@@ -41,17 +41,18 @@ if kax.any():
     lm.data.foreach_get("uv", uv); uv = uv.reshape(-1, 2)
     for p in me.polygons:
         if kax[p.index]:
-            for li in p.loop_indices: uv[li] = (lu[li] + 40.0 * kpid[p.index], lv[li])
+            k = kpid[p.index]  # islands apart on a grid (0.30.0: thousands of cut-stone faces; keeps float precision)
+            for li in p.loop_indices: uv[li] = (lu[li] + 40.0 * (k % 128), lv[li] + 40.0 * (k // 128))
     lm.data.foreach_set("uv", uv.ravel())
     bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
-    bpy.ops.uv.pack_islands(rotate=True, margin=0.003)
+    bpy.ops.uv.pack_islands(rotate=True, margin=0.0015, margin_method="FRACTION", shape_method="AABB")  # 0.30.0: 3 px gaps; fills ~43% (was ~10-15%)
     bpy.ops.object.mode_set(mode="OBJECT")
 me = ch.data; lm = me.uv_layers["lightmap"]
 
 sc = bpy.context.scene
 sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.use_denoising = False
-sc.render.bake.margin = 4; sc.render.bake.target = "IMAGE_TEXTURES"
+sc.render.bake.margin = 3; sc.render.bake.target = "IMAGE_TEXTURES"
 # Lights as in src/world/chapel-lighting.js: six sconces on the ring wall and the moon through the oculus (0.23.0).
 RZ = -5.6
 SCONCES = [(math.cos(math.radians(d)) * 13.1, RZ - math.sin(math.radians(d)) * 13.1) for d in (30, 65, 115, 150, 210, 330)]

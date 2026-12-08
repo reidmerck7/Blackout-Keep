@@ -14,7 +14,7 @@
 4. **Props** — `chapel_props.py` (run after chapel_build.py, before chapel_bake.py): pews, altar and candles,
    rubble, chains, rope coil, the bell frame and wheel. Writes `assets/chapel/chapel-props.json` (candle flame
    positions, cluster light positions). The candles' light is baked as its own pass.
-5. **Light** — `chapel_bake.py` (Cycles) bakes into one 1024 lightmap (`assets/chapel/chapel-light.png`):
+5. **Light** — `chapel_bake.py` (Cycles) bakes into one 2048 lightmap (1024 before 0.30.0) (`assets/chapel/chapel-light.png`):
    RGB = bounce light from the six sconces and the moon plus night sky through the openings (sRGB-encoded,
    divided by 4); A = grime: crevice occlusion, damp rising from the floor line, runs under the window and soot
    above the sconces. In the game (`src/world/chapel-model.js`) RGB feeds `lightMap` and A darkens the albedo,
@@ -29,3 +29,10 @@ UV1 lightmap) and `chapel-light.png`.
 
 Since 0.20.0: `kit_textures.py` converts Poly Haven 2k downloads (diff/nor_gl exr/rough/disp) into the kit
 format; `chapel_decals.py` writes `assets/chapel/decals.png`. The glb was not rebuilt (same UVs and lightmap).
+
+Since 0.30.0 (stone kit part 2): `kit/stone_kit.py` has cut stones: `cut_stone` (chipped block on an edge-dense grid,
+noise chips, spalls, pillowed faces, optional worn top), `cut_drum` (column drums, optional damage bite),
+`voussoir_arch`, `coursed_jamb`, `fragments`, placed with `rigid` / `_frame_place` / `arch_place`. Each cut stone
+carries planar lightmap islands (six face groups, `_lm_tag`) like the displaced panels, and drops faces bedded
+on or under other stones (`hide`). `chapel_build.py` uses them for the columns, entrance and apse arches, the
+door and niche surrounds, the stair treads and the wall-foot fragments.

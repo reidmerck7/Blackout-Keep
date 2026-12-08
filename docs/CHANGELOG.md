@@ -2,6 +2,24 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.30.0 · Dec 8, 2026 (review/stone-kit2-0300)
+Stone kit part 2: chipped columns, arches, doorways and stairs in the bell rotunda (Reid's queue, built without
+waiting for plan approval; plan: project files environment/kit-pieces-plan.md). Layout, collision, fight floor and
+lighting unchanged; only the chapel glb and its lightmap are rebuilt.
+- `stone_kit.py`: `cut_stone` (block on an edge-dense grid; noise-driven chipped arrises and corners, spalls,
+  pillowed faces, worn tops), `cut_drum` (column drums, optional damage bite), `voussoir_arch` (varied voussoirs,
+  proud keystone), `coursed_jamb` (stacked quoined stones), `fragments` (loose chips). Each stone gets planar
+  lightmap islands (`_lm_tag`) and drops faces bedded on other stones (`hide`); inside-out bent stones are flipped.
+- Rotunda: the 8 columns are stacked drums with jointed colonnettes, cut plinths, base, capital and impost; the
+  south-west column (by the broken pew) has a bite out of its shaft, two snapped colonnettes and their pieces at
+  its foot. Entrance arch: 19 varied voussoirs on coursed jambs. Apse: a real round arch (crown 4.6 as before) on
+  coursed jambs. West door and east niche: coursed jambs, lintel, relieving arch over a stone tympanum, worn
+  threshold at the door (openings unchanged). Stair treads: chipped slabs with worn noses (tops within 2 mm of
+  the old grid). Low fragments at the wall foot and the entrance jambs (no collision, out of the fight path).
+- Bake: lightmap 1024 -> 2048, islands packed with a fractional margin (UV fill 15% -> 43%), so bounce and grime
+  are about 3x sharper than main. Shell 255k -> 320k triangles, same 8 meshes/draws; glb 11.1 -> 14.7 MB,
+  lightmap png 1.8 -> 6.2 MB. Block now has more triangles in the torch's shadow pass (it casts).
+
 ## 0.27.0 · Dec 8, 2026 (review/camera-turn-0270, merged to main)
 Smooth movement while turning the camera (Reid on 0.26.1: "choppy when I move the camera around").
 0.26.0/0.26.1 (explore posture, review/explore-posture-0260) are rebased onto main here, unchanged.
