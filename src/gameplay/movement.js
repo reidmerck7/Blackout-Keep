@@ -15,7 +15,7 @@ function dodge() {
     bufferPress("dodge");
     return;
   }
-  if (mode !== "play" || roll || hurt > 0.25 || guardBroken > 0) return;
+  if (mode !== "play" || roll || flinchLocked() || guardBroken > 0) return;
   if (stamina < DODGE_COST) {
     dodgeBuffer = 0;
     announce("Not enough stamina to dodge", 1.3);

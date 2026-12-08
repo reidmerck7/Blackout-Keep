@@ -11,9 +11,10 @@ function frame(now) {
   if (clock > noticeEnd) el("hint").style.opacity = 0;
   if (mode === "play") {
     let left = dt;
+    // Hitstop (hit-feedback.js): a true freeze of both fighters on contact; the knockout runs slowly.
     if (hitStop > 0) {
       hitStop -= dt;
-      left = dt * 0.1;
+      left = hitSlow ? dt * 0.1 : 0;
     }
     while (left > 0 && mode === "play") {
       const chunk = Math.min(1 / 60, left);
@@ -23,7 +24,7 @@ function frame(now) {
   }
   if (mode === "film") filmAdvance(dt);
   conduct();
-  pose(dt);
+  pose(mode === "play" && hitStop > 0 && !hitSlow ? 0.001 : dt);
   view(dt);
   renderFrame();
 }

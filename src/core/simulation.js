@@ -4,6 +4,7 @@ function update(dt) {
   if (torchAct) advanceTorchAct(dt);
   updateGuard(dt);
   hurt = Math.max(0, hurt - dt);
+  updateFlinch(dt);
   bossHurt = Math.max(0, bossHurt - dt);
   ropeWait = Math.max(0, ropeWait - dt);
   if (attack && attack.dodgeQueued && attack.time >= attackMove().dodgeAt) dodge();
@@ -39,7 +40,7 @@ function update(dt) {
     // remaining travel the first time a frame was blocked by more than about two thirds).
     if (distance > 0 && rollDir.lengthSq() > 0) blockMove(player, rollDir.clone().multiplyScalar(distance));
   } else {
-    const input = attack || guardBroken > 0 ? vec(0, 0, 0) : movement();
+    const input = attack || guardBroken > 0 || flinchLocked() ? vec(0, 0, 0) : movement();
     sprinting =
       !attack &&
       guarding === 0 &&
