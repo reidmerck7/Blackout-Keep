@@ -2,6 +2,18 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.26.0 · Dec 8, 2026 (review branch review/explore-posture-0260, on 0.23.0)
+The officer stands tall while exploring (Reid: "stand tall and proud"), measured against Elden Ring's light-weapon
+walk/run/sprint (aRRBR4JKEBA ~0:16, 0:44, 1:11): ER keeps the walk trunk vertical with the head level, and leans
+the run/sprint as one straight line from the hips with the head up.
+- `officerUpright` (officer-anim.js, `UPRIGHT` table): spine/chest/neck/head offsets per gait, faded by
+  `A.explore` (off when locked on or filming), so the duel strafe is unchanged (verified: same numbers).
+- Walk: upper back +7 -> +2 deg, lower back -4 -> -2, gaze 20 -> 3 deg down, shoulders 2 cm back.
+- Sprint: trunk 11 deg with a curled chest/neck (17 + 17) -> ~20 deg as one line, head in line, gaze 3 deg down;
+  stride 1.21 -> 1.57 m per step (thigh swing x1.3, cycle slowed to match: 3.2 -> 2.5 steps/s).
+- Explore idle: the approved combat stance stays; gaze 24 -> 6 deg down.
+- New check `tools/review/explore_posture.py [OUT|-] [jitter idle walk sprint duel_run]`: lean per spine
+  segment, gaze, heights, cadence, foot gap, and a jitter pass (walk/sprint/stop/turn/lock-on; no worse than main).
 ## 0.25.0 · Dec 8, 2026 (review/music-0250, merged to main)
 Music split into rest, explore and boss (plan: project files music/music-plan.md). Two new original pieces,
 composed in code (`production/score_tracks.py`, MIDI rendered with FluidSynth and the MIT MuseScore General

@@ -41,9 +41,11 @@ Iven's long-range "Falling sky" leap (0.24.2; tuning in SKY, iven-skyfall.js).
    to fall through the oculus).
 3. **Music** (Reid, Dec 8): explore and boss tracks done in 0.25.0 (merged). Still to do: the
    campfire/rest state plays the chapel theme once a rest system exists (Reid: keep in plan, not now).
-4. Officer motion: stepping in attacks, turn-in-place and start/stop clips; starting sideways from standing
+4. Explore posture (0.26.x): upright walk/sprint, longer sprint stride. Tune in `UPRIGHT`
+   (officer-anim.js); check with `tools/review/explore_posture.py`.
+5. Officer motion: stepping in attacks, turn-in-place and start/stop clips; starting sideways from standing
    slides ~0.9 m (add a first turn-step).
-5. Design bible doc 1: dungeon and bosses (before any second area).
+6. Design bible doc 1: dungeon and bosses (before any second area).
 
 Known: Iven's legs can shuffle a little after he lands before going still; his coat stretches between hem and
 boot on long steps; the sweep is his most dangerous move for the bot.
@@ -75,6 +77,7 @@ Serve the repo (`python3 -m http.server 8000`), then:
 - `python3 tools/review/check_roll.py` — floor clearance for body, hands, sword and torch on flat floor,
   both stair directions and the wall, plus travel and the largest per-frame joint jump.
 - `python3 tools/review/roll_sheet.py OUT [forward|stairs|blocked|left|stand]` — side and rear contact sheets.
+- `python3 tools/review/explore_posture.py - [jitter idle walk sprint duel_run]` — explore posture and cadence numbers.
 - `python3 tools/review/check_transitions.py` — pops, planted-foot slide and floor clearance across state changes.
 - `python3 tools/review/attack_sheet.py OUT [combo|heavy|cut1|duel]` — attack contact sheets plus per-frame numbers.
 - `python3 tools/review/attack_gif.py OUT.gif [combo|heavy|cut1|duel] [camera yaw]` — the attack in motion.
