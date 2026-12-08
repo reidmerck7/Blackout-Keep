@@ -37,5 +37,7 @@
   "rust-color.jpg": "assets/chapel/kit/rust-color.jpg",
   "rust-normal.jpg": "assets/chapel/kit/rust-normal.jpg",
   "rust-orm.jpg": "assets/chapel/kit/rust-orm.jpg",
-  "chapel-props.json": "assets/chapel/chapel-props.json"
+  "chapel-props.json": "assets/chapel/chapel-props.json",
+  "dirt-color.jpg": "assets/chapel/kit/dirt-color.jpg",
+  "decals.png": "assets/chapel/decals.png"
 }

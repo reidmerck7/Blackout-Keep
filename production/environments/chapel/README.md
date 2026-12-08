@@ -8,8 +8,8 @@
    blocks); transverse arches of seventeen voussoirs with a keystone; diagonal vault ribs and bosses; the window
    wall with a chamfered surround, stone mullions and transoms, and the rose.
 3. **Materials** — eight CC0 texture sets from Poly Haven (polyhaven.com, CC0), downscaled to 1k in
-   `assets/chapel/kit/` (`<name>-color/normal/orm.jpg`): medieval_red_brick (brick), medieval_blocks_03 (block),
-   medieval_blocks_05 (floor), rustic_stone_wall (rubble), medieval_wall_01 (plaster), medieval_wood (wood),
+   `assets/chapel/kit/` (`<name>-color/normal/orm.jpg`): castle_wall_slates (brick, 2k since 0.20.0), medieval_blocks_02 (block, 2k),
+   medieval_blocks_05 (floor, 2k), rustic_stone_wall (rubble), medieval_wall_01 (plaster), medieval_wood (wood),
    dark_wooden_planks (planks), rusty_metal_02 (rust). UVs are projected in world space per face.
 4. **Props** — `chapel_props.py` (run after chapel_build.py, before chapel_bake.py): pews, altar and candles,
    rubble, chains, rope coil, the bell frame and wheel. Writes `assets/chapel/chapel-props.json` (candle flame
@@ -26,3 +26,6 @@
 Run with Blender's Python (`pip install bpy`): `chapel_build.py`, then `chapel_props.py`, then `chapel_bake.py`
 (about five minutes on two cores). Output: `assets/chapel/chapel.glb` (one mesh per material, UV0 tiling,
 UV1 lightmap) and `chapel-light.png`.
+
+Since 0.20.0: `kit_textures.py` converts Poly Haven 2k downloads (diff/nor_gl exr/rough/disp) into the kit
+format; `chapel_decals.py` writes `assets/chapel/decals.png`. The glb was not rebuilt (same UVs and lightmap).

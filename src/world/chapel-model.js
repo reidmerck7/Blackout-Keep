@@ -6,8 +6,71 @@
 const CHAPEL_KIT = ["brick", "block", "floor", "rubble", "plaster", "wood", "rust", "wax", "rope"];
 const CHAPEL_LIGHT_SCALE = 4.0;
 // The photographed textures are daylight-bright; these keep the chapel a dim, cold stone room.
-const CHAPEL_TINT = { brick: 0x8a7d78, block: 0x9a958e, floor: 0x8c8782, rubble: 0x8e8a86, plaster: 0x7d776f, wood: 0x8a7e72, rust: 0x6e6c6a };
+const CHAPEL_TINT = { brick: 0x8a8884, block: 0x9a958e, floor: 0x8c8782, rubble: 0x8e8a86, plaster: 0x7d776f, wood: 0x8a7e72, rust: 0x6e6c6a };
 const chapelShell = { group: null, materials: {}, lights: [] };
+
+/* Surface pass (0.20.0). On top of the photo texture and the baked grime:
+   - large-scale variation (world-space noise, 1-4 m) so the tiling stops reading as a repeated pattern,
+     with patches of cold green-grey algae low on the stone;
+   - damp: darker and glossier toward the floor line and in patches on the floor, so torchlight catches wet
+     stone (the old flood);
+   - silt: grey-brown sediment banked against the walls and in the corners of the floor.
+   Average brightness stays about where it was; the light itself is untouched. */
+const CHAPEL_SURFACE_GLSL = `
+varying vec3 vChW; varying vec3 vChN; uniform sampler2D chDirt;
+float chHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float chNoise(vec3 x) {
+  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(chHash(i), chHash(i + vec3(1,0,0)), f.x), mix(chHash(i + vec3(0,1,0)), chHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(chHash(i + vec3(0,0,1)), chHash(i + vec3(1,0,1)), f.x), mix(chHash(i + vec3(0,1,1)), chHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+float chFbm(vec3 p) { return 0.55 * chNoise(p) + 0.3 * chNoise(p * 2.13 + 7.1) + 0.15 * chNoise(p * 4.7 + 3.3); }
+`;
+let chapelDirtTex = null;
+const chapelDirt = () => (chapelDirtTex ||= mapFile("dirt-color.jpg", true));
+const CHAPEL_SURFACE_TUNE = { variation: 0.32, damp: 0.42, gloss: 0.5, silt: 0.55, algae: 0.35 };
+function chapelSurface(shader, name) {
+  const k = CHAPEL_SURFACE_TUNE,
+    f = (v) => v.toFixed(3),
+    _u = (shader.uniforms.chDirt = { value: chapelDirt() }),
+    stone = !["wood", "rust", "wax", "rope"].includes(name);
+  shader.vertexShader = shader.vertexShader
+    .replace("#include <common>", "#include <common>\nvarying vec3 vChW; varying vec3 vChN;")
+    .replace(
+      "#include <project_vertex>",
+      "#include <project_vertex>\n vChW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n vChN = normalize(mat3(modelMatrix) * objectNormal);",
+    );
+  shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\n" + CHAPEL_SURFACE_GLSL).replace(
+    "#include <map_fragment>",
+    `#include <map_fragment>
+#ifdef USE_LIGHTMAP
+  diffuseColor.rgb *= texture2D( lightMap, vLightMapUv ).a;
+#endif
+  float chUp = smoothstep(0.6, 0.9, vChN.y);
+  float chBig = chFbm(vChW * 0.33);
+  float chMid = chFbm(vChW * 1.1 + 11.0);
+  // tiling breakup: brightness and a slight warm/cold shift over metres
+  diffuseColor.rgb *= 1.0 + ${f(k.variation)} * (chBig - 0.5) * 1.6;
+  diffuseColor.rgb *= mix(vec3(1.0), vec3(1.04, 1.0, 0.93), smoothstep(0.45, 0.75, chMid) * 0.6);
+  // damp: rises from the floor line on walls, lies in patches on the floor
+  float chWall = (1.0 - chUp) * smoothstep(1.5, 0.0, vChW.y + (chMid - 0.5) * 0.9);
+  float chPool = chUp * smoothstep(0.52, 0.7, chFbm(vChW * 0.55 + 31.0));
+  float chDamp = ${stone ? "max(chWall, chPool)" : "chWall * 0.6"};
+  diffuseColor.rgb *= 1.0 - ${f(k.damp)} * chDamp;
+  // algae: cold green-grey in the dampest, shaded stone
+  float chAlgae = ${stone ? "1.0" : "0.0"} * chWall * smoothstep(0.5, 0.75, chFbm(vChW * 2.3 + 5.0));
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.78, 0.92, 0.74), ${f(k.algae)} * chAlgae);
+  // silt banked against the walls (|x| near the side walls) and in floor hollows
+  float chSilt = ${stone ? "chUp" : "0.0"} * (smoothstep(4.6, 5.9, abs(vChW.x)) * 0.8 + 0.35 * smoothstep(0.62, 0.8, chMid))
+    * smoothstep(0.35, 0.6, chFbm(vChW * 1.7 + 19.0)) * smoothstep(0.4, 0.0, vChW.y);
+  vec3 chSiltCol = texture2D(chDirt, vChW.xz * 0.45).rgb * vec3(0.55, 0.52, 0.46);
+  diffuseColor.rgb = mix(diffuseColor.rgb, chSiltCol, ${f(k.silt)} * chSilt);`,
+  ).replace(
+    "#include <roughnessmap_fragment>",
+    `#include <roughnessmap_fragment>
+  roughnessFactor *= 1.0 - ${f(k.gloss)} * chDamp * (1.0 - chSilt);`,
+  );
+}
 
 function chapelKitMaterial(name, lightMap) {
   if (name === "wax" || name === "rope") return chapelPlainMaterial(name, lightMap);
@@ -31,13 +94,8 @@ function chapelKitMaterial(name, lightMap) {
     envMapIntensity: 0.35,
   });
   // Grime and damp: darken the stone itself, so it shows under the torches too (the lightmap's alpha).
-  m.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <map_fragment>",
-      "#include <map_fragment>\n#ifdef USE_LIGHTMAP\n  diffuseColor.rgb *= texture2D( lightMap, vLightMapUv ).a;\n#endif",
-    );
-  };
-  m.customProgramCacheKey = () => "chapel-grime";
+  m.onBeforeCompile = (shader) => chapelSurface(shader, name);
+  m.customProgramCacheKey = () => "chapel-surface-" + name;
   chapelShell.materials[name] = m;
   return m;
 }
@@ -52,13 +110,8 @@ function chapelPlainMaterial(name, lightMap) {
     envMapIntensity: 0.3,
   });
   if (name === "wax") m.emissive.set(0x2a1606); // candle wax glows a little near the flame
-  m.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <map_fragment>",
-      "#include <map_fragment>\n#ifdef USE_LIGHTMAP\n  diffuseColor.rgb *= texture2D( lightMap, vLightMapUv ).a;\n#endif",
-    );
-  };
-  m.customProgramCacheKey = () => "chapel-grime";
+  m.onBeforeCompile = (shader) => chapelSurface(shader, name);
+  m.customProgramCacheKey = () => "chapel-surface-" + name;
   chapelShell.materials[name] = m;
   return m;
 }
@@ -146,5 +199,6 @@ function chapelModelReady(gltf, lightMap) {
     m.needsUpdate = true;
   };
   kit(wood, "wood", 1.6, 0x9c8f82, false);
-  kit(iron, "rust", 1.2, 0x6e6c6a, true);
+  kit(iron, "rust", 1.2, 0x55504c, true);
+  iron.metalness = 0.55; // old wrought iron, scaled and dull, not polished copper (0.20.0)
 })();

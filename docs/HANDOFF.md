@@ -77,6 +77,13 @@ the chapel (a head over the officer), is the tutorial boss. Current sprint (wint
 Conventions: model faces +Z, x is the character's left, y up. Officer: `arms[0]` torch (left, s=+1),
 `arms[1]` sword (right, s=-1), `legs[0]` right. Iven: `arms[0]` right, `arms[1]` left (lead hand on the clapper).
 
+## Environment direction (Dec 8)
+
+Reid: characters and combat are at souls quality, the environment looked like a Roblox set. Plan approved: quick
+win (textures, surface pass, decals, haze; 0.20.0) → reusable modular stone kit for the whole dungeon → hero
+props (Astra sheets; Blender-built where possible, Rodin only for sculpted pieces) → set dressing. Lighting is
+not to be changed. Cloud sessions may not reach Poly Haven or Hyper3D; Reid can upload downloads to the thread.
+
 ## Pipelines (all in `production/`)
 
 - **Characters** (`characters/officer/rodin`, `characters/iven/rodin`): concept turnaround (Astra) → Rodin

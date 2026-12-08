@@ -2,6 +2,20 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.20.0 · Dec 8, 2026 (review branch review/env-quickwin-0200, on main 0.19.3)
+Environment quick win, step 1 of the plan to bring the chapel up to souls quality (lighting unchanged).
+- New 2K CC0 Poly Haven textures: castle_wall_slates for the walls (was clean red brick), medieval_blocks_02 for
+  columns/arches/trim, medieval_blocks_05 at 2K for the floor, dirt for silt. Converted by
+  production/environments/chapel/kit_textures.py (EXR normals to JPG, ORM with cavity AO from the height map).
+- Surface pass on the chapel materials (chapelSurface in chapel-model.js): world-space variation that breaks the
+  tiling, damp that darkens and glosses the stone toward the floor line and in floor patches, cold algae on the
+  dampest wall stone, silt banked against the walls. Tunables in CHAPEL_SURFACE_TUNE.
+- Decals (src/world/chapel-decals.js, atlas from chapel_decals.py): wall cracks, damp blooms, floor damp, old
+  blood near the altar and bench, soot drifts along the wall foot. About 30 quads, one material.
+- Depth haze: the fog now thickens toward the floor and with distance (hazeTune in renderer-materials.js);
+  nothing within 2.5 m of the camera changes.
+- Iron fittings dulled (metalness 1 -> 0.55, darker tint) so they read as old wrought iron, not copper.
+
 ## 0.19.3 · Dec 8, 2026 (review branch review/attack-followups-0193, on main 0.19.1)
 0.19.2 below on main 0.19.1, plus Reid's one note on it: the second swing came up too close to his head.
 - cut2 (rising backhand) now finishes further out to his right and lower, with the blade laid outward instead of

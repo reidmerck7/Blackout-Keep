@@ -23,6 +23,34 @@ renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.3;
 scene.background = new T.Color(0x283640);
 scene.fog = new T.FogExp2(0x26313b, 0.026);
+// Depth haze (0.20.0): the same exponential fog, plus a low layer that thickens toward the floor and with
+// distance, so far walls and the nave floor fall back into the damp air. Light levels are untouched: within
+// 2.5 m of the camera it adds nothing. Tunables (baked into the shaders at load): low = density at floor
+// level, height = how fast it thins upward (m), far = an even extra haze with distance.
+const hazeTune = { low: 0.05, height: 1.1, far: 0.006 };
+{
+  const f = (v) => v.toFixed(4);
+  T.ShaderChunk.fog_pars_vertex = "#ifdef USE_FOG\n varying float vFogDepth;\n varying float vFogY;\n#endif";
+  T.ShaderChunk.fog_vertex = "#ifdef USE_FOG\n vFogDepth = - mvPosition.z;\n vFogY = ( inverse( viewMatrix ) * mvPosition ).y;\n#endif";
+  T.ShaderChunk.fog_pars_fragment = [
+    "#ifdef USE_FOG",
+    " uniform vec3 fogColor; varying float vFogDepth; varying float vFogY;",
+    " #ifdef FOG_EXP2\n  uniform float fogDensity;\n #else\n  uniform float fogNear; uniform float fogFar;\n #endif",
+    "#endif",
+  ].join("\n");
+  T.ShaderChunk.fog_fragment = [
+    "#ifdef USE_FOG",
+    " #ifdef FOG_EXP2",
+    "  float fogOD = fogDensity * fogDensity * vFogDepth * vFogDepth;",
+    `  fogOD += ( ${f(hazeTune.low)} * exp( - max( vFogY, 0.0 ) / ${f(hazeTune.height)} ) + ${f(hazeTune.far)} ) * max( vFogDepth - 2.5, 0.0 );`,
+    "  float fogFactor = 1.0 - exp( - fogOD );",
+    " #else",
+    "  float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );",
+    " #endif",
+    " gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );",
+    "#endif",
+  ].join("\n");
+}
 const loadManager = new T.LoadingManager(),
   loader = new T.TextureLoader(loadManager);
 let assetsReady = false;
