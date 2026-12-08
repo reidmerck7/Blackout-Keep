@@ -2,6 +2,14 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.18.3 · Dec 8, 2026
+Reid: diagonal strafes looked slightly off, legs not wide enough; model it on Elden Ring.
+- Strafe base: whenever locked-on travel has a sideways part (|sin angle| up to 0.6 ramps in, so diagonals get all of
+  it) each ankle is kept 0.19 m out to its own side of the hips (`WIDE_LANE`, via `officerLanes`, weight `A.wide`).
+  Ankle-to-ankle width: W+D 0.24 -> 0.38 m, D 0.24 -> 0.38, S+D 0.21 -> 0.37; forward run unchanged at 0.24.
+  ER's strafe frames (aRRBR4JKEBA 7:12 and 7:44) show the feet on two separate tracks, never the run's single line.
+- Planted-foot slide unchanged or better: W+D steady 0.17 -> 0.13 m, W -> W+D 0.64 -> 0.52, W+D -> D 0.33 -> 0.23.
+
 ## 0.18.1 · Dec 7, 2026 (review branch review/iven-attacks-0181, on main 0.18.0; was 0.18.0)
 Reid: open to new attacks for Iven; add the ones that fit. Three of the five proposed (bell rush overlaps the chain
 throw, toll ring would muddle the slam-slam-sweep toll).
