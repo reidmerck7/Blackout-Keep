@@ -2,6 +2,14 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.24.1 · Dec 8, 2026 (review branch review/iven-skyfall-0240, on 0.24.0)
+Camera fixes from Reid's review of the falling sky.
+- Locked on while Iven is in the air, the camera pulls back 1.5 m, drops 1.1 m and looks up at him (aim at
+  chest + 0.7 x his height), so both fighters stay in frame (officer head ~-0.4, Iven ~0.2-0.7 in screen Y).
+- The ring columns no longer pull the camera arm in; a column between the camera and the officer or Iven
+  dithers out to a faint ghost (shader on the chapel shell, COLUMN_FADE in chapel-architecture.js, fade in
+  follow.js). Props (benches, braziers) still shorten the arm. Shadows are unchanged.
+
 ## 0.24.0 · Dec 8, 2026 (review branch review/iven-skyfall-0240, on 0.23.0)
 Iven's new long-range gap closer, "Falling sky" (plan approved by Reid: project files iven-skyfall/skyfall-plan.md;
 refs Radahn's meteor, Margit/Morgott's delayed leap, Malenia's Waterfowl, Crucible Knight dive, Godfrey's stomps).

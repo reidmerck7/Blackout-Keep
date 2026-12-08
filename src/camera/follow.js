@@ -6,6 +6,7 @@ function view(dt) {
   const lastKick = camKick.applied.clone();
   camKick.applied.set(0, 0, 0);
   updateHurtTint(dt);
+  if (mode === "film" || mode === "cover" || phase === "ending") for (const c of COLUMN_FADE) c.z = 0;
   if (mode === "film") {
     filmCamera();
     return;
@@ -43,8 +44,10 @@ function view(dt) {
     cameraSnap = false;
     return;
   }
+  // Iven in the air (the falling sky, 0.24.0): locked on, the camera drops and pulls back to look up at him.
+  camAir = T.MathUtils.lerp(camAir, locked && phase === "duel" ? clamp(ivenAir / 3, 0, 1) : 0, 1 - Math.exp(-dt * 6));
   let a = cameraYaw,
-    dist = locked ? 4.15 : 3.2,
+    dist = (locked ? 4.15 : 3.2) + 1.5 * camAir,
     focus = vec(player.x, cameraRailY + 1.37, player.z),
     behind = vec(Math.sin(a), 0, Math.cos(a));
   let side = vec(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(
@@ -53,9 +56,11 @@ function view(dt) {
   let desired = focus.clone().addScaledVector(behind, dist).add(side);
   [desired.x, desired.z] = arenaClamp(desired.x, desired.z, 0.22, 18.8);
   // High enough to see over the officer's shoulders and helmet (raised 0.65 m in 0.6.1).
-  desired.y = Math.max(stairPitch(desired.z) + 1.3, focus.y + 1.25 + pitch);
-  // Shorten the camera arm at columns so the view stays on the player.
+  desired.y = Math.max(stairPitch(desired.z) + 1.3, focus.y + 1.25 + pitch - 1.1 * camAir);
+  // Shorten the camera arm at props so the view stays on the player. Columns don't pull it in any more
+  // (0.24.1): they fade out instead (fadeColumns below).
   for (const [x, z, r] of obstacles) {
+    if (COLUMN_FADE.some((c) => c.x === x && c.y === z)) continue;
     const dx = desired.x - focus.x,
       dz = desired.z - focus.z,
       len = dx * dx + dz * dz;
@@ -78,11 +83,33 @@ function view(dt) {
   let aim = focus.clone().addScaledVector(behind, -2.75).add(side);
   aim.y -= pitch * 0.72 + 0.42;
   if (locked) {
-    aim.lerp(keeper.clone().add(vec(0, 1.22 + 0.45 * ivenAir, 0)), 0.7);
+    aim.lerp(keeper.clone().add(vec(0, 1.22 + 0.7 * ivenAir, 0)), 0.7);
   }
   knockoutCamera(dt, aim);
   camera.lookAt(aim);
   camera.position.add(cameraKickOffset(dt));
+  fadeColumns(dt);
+}
+let camAir = 0;
+// Fade any column standing between the camera and the officer, or Iven while they fight.
+function fadeColumns(dt) {
+  const eye = camera.position,
+    targets = [player];
+  if (phase === "duel" || phase === "choice") targets.push(keeper);
+  for (const c of COLUMN_FADE) {
+    let hide = 0;
+    for (const p of targets) {
+      const dx = p.x - eye.x,
+        dz = p.z - eye.z,
+        len = dx * dx + dz * dz;
+      if (len < 0.01) continue;
+      const t = clamp(((c.x - eye.x) * dx + (c.y - eye.z) * dz) / len, 0, 1),
+        gap = Math.hypot(eye.x + t * dx - c.x, eye.z + t * dz - c.y);
+      // Only columns in front of the target (not behind Iven), with a margin for the body's width.
+      if (t < 0.98 && gap < RING.colR + 0.45) hide = 1;
+    }
+    c.z = T.MathUtils.lerp(c.z, hide, 1 - Math.exp(-dt * (hide ? 10 : 4)));
+  }
 }
 // Iven knocked out: the camera eases onto him from over the officer's shoulder and holds while he
 // goes down, low enough to see him reach the floor. Moving (after the first second) hands it back.

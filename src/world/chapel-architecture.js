@@ -51,6 +51,9 @@ for (const [x, z] of RING_COLUMNS) {
   box(root, pale, x, 8.5, z, 1.9, 0.3, 1.9);
 }
 const obstacles = RING_COLUMNS.map(([x, z]) => [x, z, RING.colR + 0.05]);
+// Columns between the camera and the fighters fade out (0.24.1): x, z and how faded (0..1, set in follow.js,
+// read by the chapel shell's shader in chapel-model.js).
+const COLUMN_FADE = RING_COLUMNS.map(([x, z]) => new T.Vector3(x, z, 0));
 function bell(p, x, y, z, r, m) {
   profile(
     p,

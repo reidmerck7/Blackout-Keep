@@ -56,7 +56,7 @@ const CHAPEL_SURFACE_TUNE = { variation: 0.32, damp: 0.42, gloss: 0.5, silt: 0.5
 function chapelSurface(shader, name) {
   const k = CHAPEL_SURFACE_TUNE,
     f = (v) => v.toFixed(3),
-    _u = ((shader.uniforms.chDirt = { value: chapelDirt() }), (shader.uniforms.chNoiseTex = { value: (chapelNoiseTex ||= chapelNoiseTexture()) })),
+    _u = ((shader.uniforms.chFade = { value: COLUMN_FADE }), (shader.uniforms.chDirt = { value: chapelDirt() }), (shader.uniforms.chNoiseTex = { value: (chapelNoiseTex ||= chapelNoiseTexture()) })),
     stone = !["wood", "rust", "wax", "rope"].includes(name);
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", "#include <common>\nvarying vec3 vChW; varying vec3 vChN;")
@@ -64,9 +64,16 @@ function chapelSurface(shader, name) {
       "#include <project_vertex>",
       "#include <project_vertex>\n vChW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n vChN = normalize(mat3(modelMatrix) * objectNormal);",
     );
-  shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\n" + CHAPEL_SURFACE_GLSL).replace(
+  shader.fragmentShader = shader.fragmentShader
+    .replace("#include <common>", `#include <common>\nuniform vec3 chFade[${COLUMN_FADE.length}];\n` + CHAPEL_SURFACE_GLSL)
+    .replace(
     "#include <map_fragment>",
-    `#include <map_fragment>
+    `// A column between the camera and the fighters dithers out, leaving a faint ghost (0.24.1).
+  float chIgn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  for (int i = 0; i < ${COLUMN_FADE.length}; i++) {
+    if (chFade[i].z > 0.01 && vChW.y > 0.03 && length(vChW.xz - chFade[i].xy) < 1.4 && chIgn < chFade[i].z * 0.8) discard;
+  }
+#include <map_fragment>
 #ifdef USE_LIGHTMAP
   diffuseColor.rgb *= texture2D( lightMap, vLightMapUv ).a;
 #endif
