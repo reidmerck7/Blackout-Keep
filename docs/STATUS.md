@@ -2,9 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Review:** 0.25.0 music split (review/music-0250): explore + boss tracks, theme on title/pause
-**Current build:** 0.24.2 on main (Iven's "Falling sky" leap, lock-on air camera, fading columns; merged Dec 8)
-**Main branch:** 0.24.2, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.25.0 on main (music split: explore + boss tracks, theme on title/pause; merged Dec 8) (Iven's "Falling sky" leap, lock-on air camera, fading columns; merged Dec 8)
+**Main branch:** 0.25.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -40,7 +39,7 @@ Iven's long-range "Falling sky" leap (0.24.2; tuning in SKY, iven-skyfall.js).
 2. **Environment to souls quality** (plan: project files environment/environment-plan.md): next kit pieces
    (chipped columns/arches, doorways), then set dressing. Lighting stays as is (0.23.0 only steepened the moon
    to fall through the oculus).
-3. **Music** (Reid, Dec 8): explore and boss tracks built in 0.25.0 (review/music-0250). Still to do: the
+3. **Music** (Reid, Dec 8): explore and boss tracks done in 0.25.0 (merged). Still to do: the
    campfire/rest state plays the chapel theme once a rest system exists (Reid: keep in plan, not now).
 4. Officer motion: stepping in attacks, turn-in-place and start/stop clips; starting sideways from standing
    slides ~0.9 m (add a first turn-step).

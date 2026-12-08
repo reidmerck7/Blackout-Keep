@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.25.0 · Dec 8, 2026 (review/music-0250, on 0.24.2)
+## 0.25.0 · Dec 8, 2026 (review/music-0250, merged to main)
 Music split into rest, explore and boss (plan: project files music/music-plan.md). Two new original pieces,
 composed in code (`production/score_tracks.py`, MIDI rendered with FluidSynth and the MIT MuseScore General
 soundfont), same key (D minor) and motif as the chapel theme.
