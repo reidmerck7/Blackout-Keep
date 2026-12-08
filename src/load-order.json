@@ -48,6 +48,7 @@
   "src/world/collision.js",
   "src/combat/iven-clapper.js",
   "src/combat/iven-moves.js",
+  "src/combat/iven-skyfall.js",
   "src/combat/bellkeeper.js",
   "src/animation/rig-pose.js",
   "src/ui/hud.js",

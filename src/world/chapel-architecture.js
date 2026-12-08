@@ -82,9 +82,8 @@ function bell(p, x, y, z, r, m) {
     );
   orb(p, iron, x, y - 0.04 * r, z, 0.12 * r, 0.15 * r, 0.12 * r);
 }
-bell(root, 0, 5.85, -6.9, 1.03, brass);
-box(root, wood, 0, 7.75, -6.9, 7, 0.34, 0.38);
-rod(root, iron, [0, 7.32, -6.9], [0, 7.74, -6.9], 0.055);
+// (0.24.0: the old nave's lower bell and its beam, left over at 5.85-7.75 m beside the centre, are gone:
+// they stood in the falling sky's flight path, and the rotunda's bell is the one over the centre.)
 // The bell hangs over the ring centre (body 9.6-12.0 m) from a timber headstock across the dome.
 bell(root, RING.x, 9.6, RING.z, 1.55, brass);
 box(root, wood, RING.x, 12.3, RING.z, 12.4, 0.45, 0.5);

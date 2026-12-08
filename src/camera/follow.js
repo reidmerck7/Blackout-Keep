@@ -78,7 +78,7 @@ function view(dt) {
   let aim = focus.clone().addScaledVector(behind, -2.75).add(side);
   aim.y -= pitch * 0.72 + 0.42;
   if (locked) {
-    aim.lerp(keeper.clone().add(vec(0, 1.22, 0)), 0.7);
+    aim.lerp(keeper.clone().add(vec(0, 1.22 + 0.45 * ivenAir, 0)), 0.7);
   }
   knockoutCamera(dt, aim);
   camera.lookAt(aim);

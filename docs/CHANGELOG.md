@@ -2,6 +2,25 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.24.0 · Dec 8, 2026 (review branch review/iven-skyfall-0240, on 0.23.0)
+Iven's new long-range gap closer, "Falling sky" (plan approved by Reid: project files iven-skyfall/skyfall-plan.md;
+refs Radahn's meteor, Margit/Morgott's delayed leap, Malenia's Waterfowl, Crucible Knight dive, Godfrey's stomps).
+- When the officer stays 7 m+ away for 0.6 s (inside the ring) Iven may leap: 50% (67% quickened), at most every
+  10 s (7 s). Crouch + low toll (0.8 s), launch to 4.8 m over 0.5 s covering 75% of the gap, hang 0.45-0.9 s
+  (0.35-0.7 quickened) drifting after the officer at 2.5 m/s (3.2), aim locks for the last 0.2 s, 0.2 s drop.
+- A dark disc grows under the aim during the hang; it gets a pale ring at the lock. Landing: core 46 within 1.6 m
+  of the disc (the clapper buries itself in it), shockwave band 1.6 -> 4.5 m over 0.35 s for 22 (rollable).
+  1.8 s recovery with the clapper pinned in the floor. Lands on the grate: breaks it and sticks him, like the slam.
+  Untouchable while more than 0.8 m up; the officer can pass under him. Quickened, he may chain a sweep.
+- VFX/sound: dust at the crouch, a floor-hugging dust ring and crack decal at launch and landing (fade ~6 s),
+  camera kick; launch rush, hang hum, deep boom + two chimes. No lights (lighting decision).
+- New src/combat/iven-skyfall.js; authored keys in iven-moves.js (new `tuck` track, `follow` frame, `pinLift`);
+  iven-anim.js reads ivenAir and the hang hold (airHold). iven_sheet.py gained a `skyfall` scenario.
+- Removed the old nave's lower bell and beam (5.85-7.75 m beside the centre), a leftover from before the rotunda
+  that sat in the flight path; the rotunda's bell over the centre stays.
+- Checks: scripted runs: standing gets the core (46), sprinting from the hang gets the ring (22), a roll at the
+  landing or after the lock avoids both. Bot 4/4 wins (it fights close, so it never triggers the leap).
+
 ## 0.23.0 · Dec 8, 2026 (review branch review/arena-0230, on 0.22.1)
 The chapel becomes a round boss arena, "the bell rotunda", from Astra's layout (brief, plan, section and numbers in
 project files arena/). Ring centre at game (0, -5.6); Astra's plan metres map to game space with ringAt(X, Y).

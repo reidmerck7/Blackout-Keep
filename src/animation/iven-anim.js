@@ -215,8 +215,11 @@ function ivenMoveTime(m, M) {
       top = at * base * scale;
     t = t < top ? t / scale : t < top + h ? at * base + 0.03 * Math.sin((t - top) * 9) : (t - h) / scale;
   } else t = t - m.wind + base;
+  // The falling sky's hang (0.24.0): the authored pose waits at airHold.at for airHold.len seconds.
+  const H = m.airHold;
+  if (H && t > H.at) t = t < H.at + H.len ? H.at : t - H.len;
   if (m.stuck) {
-    const total = base + m.active + m.recover,
+    const total = base + m.active - (H ? H.len : 0) + m.recover,
       hold = M.impact + 0.25,
       rest = end - hold;
     return t < hold ? t : t > total - rest ? hold + (t - (total - rest)) : hold;
@@ -237,6 +240,11 @@ function ivenMovePose(f, m, dt) {
   }
   const a = m.frame;
   a.yaw = f.rig.rotation.y;
+  // A move that carries him far on its own (the falling sky) keeps its frame, and his feet, with him.
+  if (M.follow) a.origin.set(p.x, a.origin.y, p.z);
+  // Height above the floor (the falling sky's flight, bellkeeper.js), and the feet drawn up under him.
+  const air = m.type === "skyfall" ? ivenAir : 0,
+    tuck = M.tuck ? moveAt(M.tuck, t)[0] : 0;
   const D = { feet: M.feet, duration: M.feet[M.feet.length - 1][0] };
   // Feet are authored in his own frame; the feet he starts from are in the world (scaled down here).
   const aLocal = { ...a, feetStart: a.feetStart.map((w) => w.clone().sub(a.origin).divideScalar(IVEN_SIZE).add(a.origin)) };
@@ -256,20 +264,20 @@ function ivenMovePose(f, m, dt) {
   f.ctrl.head.rotation.set(-cp * 0.3, -cy * 0.4, 0, "YXZ");
   // Weight over the front or back foot (0.17.0): the pelvis rides forward into a blow, back into a coil.
   const shift = M.shift ? moveAt(M.shift, t)[0] : 0;
-  f.body.position.set(0, -drop + 0.06 * heave + (floorHeight(p.z) - p.y) / IVEN_SIZE, shift);
+  f.body.position.set(0, -drop + air / IVEN_SIZE + 0.06 * heave + (floorHeight(p.z) - p.y) / IVEN_SIZE, shift);
   f.rig.updateMatrixWorld(true);
   ["R", "L"].forEach((side, i) => {
     const l = f.legs[i],
       foot = moveFoot(aLocal, D, side, Math.min(t, D.duration)),
       w = moveToWorld(a, foot.x * IVEN_SIZE, foot.z * IVEN_SIZE);
-    w.y = floorHeight(w.z) + IVEN_ANKLE + foot.lift * IVEN_SIZE;
+    w.y = floorHeight(w.z) + IVEN_ANKLE + (foot.lift + tuck) * IVEN_SIZE + air;
     limb(l.thigh, l.shin, l.ankle.position, w, new T.Vector3(l.s * 0.15, 0.05, 1));
     f.rig.updateMatrixWorld(true);
     const flat = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), a.yaw + l.s * 0.22);
     l.ankle.quaternion.copy(l.shin.getWorldQuaternion(new T.Quaternion()).invert().multiply(flat));
   });
   f.rig.updateMatrixWorld(true);
-  const grip = ivenChestToWorld(f, moveAt(M.grip, t), cy, drop),
+  const grip = ivenChestToWorld(f, moveAt(M.grip, t), cy, drop - air / IVEN_SIZE),
     aim = ivenChestToWorld(f, moveAt(M.aim, t), cy, 0, true);
   if (M.release !== undefined && t >= M.release && t < M.catch) {
     // The clapper is out on the chain: hands empty, reaching and then hauling.
@@ -283,10 +291,11 @@ function ivenMovePose(f, m, dt) {
     const g = m.flightEnd.grip.clone().lerp(grip, u),
       d = m.flightEnd.aim.clone().lerp(aim, u).normalize();
     ivenHoldClapper(f, g, d);
-  } else if (m.type === "slam" && t >= M.impact) {
+  } else if ((m.type === "slam" || m.type === "skyfall") && t >= M.impact) {
     // From the impact on, the clapper lies where it struck until he lifts it; stuck, it stays.
     if (!m.pin) m.pin = { grip: grip.clone(), aim: aim.clone() };
-    const lift = m.stuck ? 0 : segment(t, M.impact + 0.45, M.impact + 0.9);
+    const [l0, l1] = M.pinLift || [0.45, 0.9],
+      lift = m.stuck ? 0 : segment(t, M.impact + l0, M.impact + l1);
     const g = m.pin.grip.clone().lerp(grip, lift),
       d = m.pin.aim.clone().lerp(aim, lift).normalize();
     if (m.stuck && m.t > m.wind + m.active + m.recover - 1.2) {

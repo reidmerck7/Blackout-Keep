@@ -1,6 +1,6 @@
 """Contact sheets of Iven on his rigged model. Serve the repo on :8000 first.
 usage: python3 tools/review/iven_sheet.py OUTPREFIX SCENARIO [camera yaw]
-  SCENARIO: seat | ready | walk | sweep | cast | slam | slamstuck | shoulder | hook | upswing | whirl | leap
+  SCENARIO: seat | ready | walk | sweep | cast | slam | slamstuck | shoulder | hook | upswing | whirl | leap | skyfall
 Writes OUTPREFIX.png (frames across the move) and prints the clapper's flight height and
 whether each frame's officer was hit."""
 import asyncio, os, sys
@@ -18,6 +18,7 @@ SETUP = """
   if (sc === 'walk') player.set(1.2, 0, 1.5);
   if (sc === 'leap') player.set(-0.6, 0, 1.2);
   if (sc === 'upswing') player.set(-0.9, 0, -2.8);
+  if (sc === 'skyfall') { keeper.set(RING.x, 0, RING.z + 5); player.set(RING.x + 0.5, 0, RING.z - 4); }
   hp = 1e9;
   window.__cam = null;
   window.view = function () { if (__cam) { setLens(30); camera.position.set(...__cam.p); camera.lookAt(...__cam.t); } };
@@ -25,6 +26,7 @@ SETUP = """
   for (let i = 0; i < 40; i++) __step(1/60);
   window.__force = (type) => { const k = type === 'slamstuck' ? 'slam' : type;
     move = { ...moves[k], type: k, t: 0, aim: direction(keeper, player), target: player.clone(), hits: new Set(), grate: false };
+    if (k === 'skyfall') { move = null; chooseMove('skyfall', { noChain: true, scale: 1 }); move.active = 1.25; move.airHold.len = 0.2; move.sky.hang = 0.55; }
     if (type === 'slamstuck') { grate.set(keeper.x, 0, keeper.z + 1.9); } };
 }
 """
@@ -35,16 +37,16 @@ async def main():
         pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html")); await pg.wait_for_function("() => typeof knight !== 'undefined' && !!knight.officerModel && typeof iven !== 'undefined' && !!iven.ivenModel", timeout=60000); await pg.wait_for_timeout(1500)
         await pg.evaluate(SETUP, SC)
-        if SC in ("sweep", "cast", "slam", "slamstuck", "shoulder", "hook", "upswing", "whirl", "leap"):
+        if SC in ("sweep", "cast", "slam", "slamstuck", "shoulder", "hook", "upswing", "whirl", "leap", "skyfall"):
             await pg.evaluate(f"__force('{SC}')")
-        total = {"seat": 1.5, "ready": 1.5, "walk": 2.0, "sweep": 2.7, "cast": 3.2, "slam": 2.9, "slamstuck": 5.2, "shoulder": 1.8, "hook": 2.3, "upswing": 2.0, "whirl": 3.5, "leap": 2.6}[SC]
+        total = {"seat": 1.5, "ready": 1.5, "walk": 2.0, "sweep": 2.7, "cast": 3.2, "slam": 2.9, "slamstuck": 5.2, "shoulder": 1.8, "hook": 2.3, "upswing": 2.0, "whirl": 3.5, "leap": 2.6, "skyfall": 3.9}[SC]
         n = 16 if total < 3 else 20
         dt = total / n
         shots = []
         for i in range(n):
             await pg.evaluate(f"__step({dt})")
             d = await pg.evaluate(f"""(() => {{ const k = keeper, y = iven.rig.rotation.y + {ANG};
-              __cam = {{p:[k.x + Math.sin(y)*5.4, 1.7, k.z + Math.cos(y)*5.4], t:[k.x + Math.sin(iven.rig.rotation.y)*0.6, 1.0, k.z + Math.cos(iven.rig.rotation.y)*0.6]}};
+              const A = ivenAir || 0; __cam = {{p:[k.x + Math.sin(y)*5.4, 1.7 + 0.8 * A, k.z + Math.cos(y)*5.4], t:[k.x + Math.sin(iven.rig.rotation.y)*0.6, 1.0 + A, k.z + Math.cos(iven.rig.rotation.y)*0.6]}};
               view(0); renderer.render(scene, camera);
               return {{ t: move ? move.t : -1, type: move ? move.type : "-", d: flatDist(keeper, player), tipD: flatDist(clapperState.tip, player), tipY: clapperState.tip.y, hits: move ? [...move.hits].join(',') : '', hp }}; }})()""")
             await pg.locator("canvas").first.screenshot(path="/tmp/_iv.png")

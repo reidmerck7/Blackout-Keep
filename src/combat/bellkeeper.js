@@ -9,6 +9,8 @@ const moves = {
   whirl: { label: "Whirling bell", wind: 0.9, active: 1.0, recover: 1.5 },
   // holdAt: where in the wind-up a held (delayed) attack waits, as a share of it (default 0.85, the slam's top).
   leap: { label: "Falling bell", wind: 0.75, active: 0.35, recover: 1.4, holdAt: 0.68 },
+  // 0.24.0: the long-range leap (iven-skyfall.js); its active time is the flight and varies with the hang.
+  skyfall: { label: "Falling sky", wind: 0.8, active: 1.05, recover: 1.8 },
 };
 // How Iven picks his next move (0.8): by distance and where you stand, with randomness, never the
 // same move three times running. Wind-ups vary in length (and a slam is sometimes held at the top), he
@@ -60,6 +62,7 @@ function chooseMove(forced, opts = {}) {
   const base = moves[type];
   // Wind-up: anywhere from quick to slow; quicker in the second phase; a slam may be held at the top.
   // heft: the bigger body (0.12) winds the sweep a little longer, so its wider arc stays readable.
+  if (type === "skyfall" && !opts.scale) opts = { ...opts, scale: iven2.quick ? 0.85 + 0.1 * ivenRand() : 0.95 + 0.15 * ivenRand() };
   let scale = (opts.scale || (iven2.quick ? 0.7 + 0.25 * ivenRand() : 0.8 + 0.45 * ivenRand())) * (moves[type].heft || 1);
   // The falling bell can also wait in its crouch (0.18.1), so a roll on reflex lands in it.
   const hold = (type === "slam" || type === "leap") && !opts.scale && ivenRand() < (iven2.quick ? 0.4 : 0.3) ? 0.35 + 0.3 * ivenRand() : 0;
@@ -77,10 +80,12 @@ function chooseMove(forced, opts = {}) {
     grate: false,
     stuck: false,
   };
+  if (type === "skyfall") skyfallSetup(move);
   // Sometimes the momentum carries straight into a second move.
   const chainChance = iven2.quick ? 0.6 : 0.42; // was 0.55 / 0.3 (Reid: too easy after 0.17.0)
   if (!opts.noChain && !move.queue && ivenRand() < chainChance) {
-    const follow = { sweep: "slam", hook: "sweep", shoulder: "sweep", slam: null, cast: null, upswing: "slam", whirl: null, leap: "sweep" }[type];
+    const follow = { sweep: "slam", hook: "sweep", shoulder: "sweep", slam: null, cast: null, upswing: "slam", whirl: null, leap: "sweep",
+      skyfall: iven2.quick ? "sweep" : null }[type];
     if (follow) move.queue = [follow];
   }
   event(type);
@@ -152,6 +157,8 @@ function bellSpot(m) {
 }
 function keeperAI(dt) {
   if (phase !== "duel") return;
+  if (!move || move.type !== "skyfall") ivenAir = 0;
+  skyWaveHit(dt);
   let d = flatDist(keeper, player);
   if (!move) {
     cooldown -= dt;
@@ -188,7 +195,10 @@ function keeperAI(dt) {
         if (P) P.dir = -P.dir;
       }
     }
-    if (cooldown <= 0 && d < 5.6 * IVEN_SIZE && !(P && P.t > 0)) chooseMove();
+    // Kept at a distance, he may leap the gap (0.24.0, iven-skyfall.js).
+    const sky = skyfallWanted(dt, d);
+    if (sky && !(P && P.t > 0)) chooseMove("skyfall");
+    else if (cooldown <= 0 && d < 5.6 * IVEN_SIZE && !(P && P.t > 0)) chooseMove();
     return;
   }
   let m = move;
@@ -204,6 +214,7 @@ function keeperAI(dt) {
       blockMove(keeper, vec(Math.sin(y) * travel, 0, Math.cos(y) * travel), false);
     }
   }
+  if (m.type === "skyfall") skyfallUpdate(m, dt);
   if (m.t < m.wind * 0.76) {
     m.aim = turn(m.aim, direction(keeper, player), dt * 4);
     m.target.copy(player);
@@ -214,7 +225,7 @@ function keeperAI(dt) {
     const u = (m.t - m.wind) / m.active;
     iven.rig.rotation.y = m.aim - (u - Math.sin(u * Math.PI * 2) / (Math.PI * 2)) * Math.PI * 2;
   }
-  if (m.t >= m.wind && m.t < m.wind + m.active) {
+  if (m.type !== "skyfall" && m.t >= m.wind && m.t < m.wind + m.active) {
     let p = (m.t - m.wind) / m.active,
       tip = bellSpot(m),
       damage = { sweep: 28, cast: 31, slam: 43, shoulder: 22, hook: 25, upswing: 26, whirl: 30, leap: 40 }[

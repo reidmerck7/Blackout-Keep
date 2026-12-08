@@ -10,7 +10,7 @@ function blockMove(p, delta, avoid = true) {
       z = oz + (dz / len) * min;
     }
   }
-  if (avoid && phase === "duel") {
+  if (avoid && phase === "duel" && !(ivenAir > 1)) {
     const dx = x - keeper.x,
       dz = z - keeper.z,
       l = Math.hypot(dx, dz);

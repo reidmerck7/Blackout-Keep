@@ -13,7 +13,7 @@ const HURT = {
   medium: { time: 0.5, push: 0.28, lean: 0.26, free: 0.16, stop: 0.075, kick: 0.07 },
   large: { time: 0.82, push: 0.62, lean: 0.42, free: 0.24, stop: 0.11, kick: 0.12 },
 };
-const LARGE_BLOWS = { slam: 1, leap: 1, shoulder: 1, whirl: 1, upswing: 1 };
+const LARGE_BLOWS = { slam: 1, leap: 1, skyfall: 1, shoulder: 1, whirl: 1, upswing: 1 };
 const hurtState = { size: "medium", from: 0, push: vec() };
 function freezeHit(seconds) {
   hitSlow = false;

@@ -42,6 +42,7 @@ function pose(dt) {
   if (officer) officerFlinchPose(knight);
   else knight.body.rotation.z = 0;
   updateSparks(dt);
+  skyFxUpdate(dt);
   if (!planted && !officer) {
     knight.arms[0].upper.rotation.x = -0.48;
     knight.arms[0].lower.rotation.x = -0.94;
