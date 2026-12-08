@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.31.0 on main (performance pass; merged Dec 8 with 0.28.0 Iven's knockout, 0.29.0 destructible props, 0.30.0 stone kit part 2)
+**Current build:** 0.32.0 on review/officer-motion-0320 (officer motion polish, waiting for Reid); main is 0.31.0
 **Main branch:** 0.31.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -47,8 +47,9 @@ the performance pass (0.31.0; F3 / `?perf` readout, `tools/review/perf_probe.py`
    the two characters (their ~95k triangles are drawn into all six faces of the torch shadow), and a lighter
    shaft depth pass. Dynamic resolution was offered and declined for now.
 4. **Music**: the campfire/rest state plays the chapel theme once a rest system exists (Reid: not now).
-5. Officer motion: stepping in attacks, turn-in-place and start/stop clips; starting sideways from standing
-   slides ~0.9 m (add a first turn-step).
+5. Officer motion: 0.32.0 on review/officer-motion-0320 (turn in place by steps, starts without skating; check
+   `tools/review/officer_motion.py`), waiting for Reid's preview. Left: ER "Sprint to pivot" reference
+   (aRRBR4JKEBA 1:31) and a braking step on stops if Reid still sees a slide.
 6. Design bible doc 1: dungeon and bosses (before any second area).
 
 Known: Iven's legs can shuffle a little after he lands before going still; his coat stretches between hem and

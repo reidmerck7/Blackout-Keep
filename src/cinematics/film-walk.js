@@ -116,7 +116,19 @@ function filmMove(rig, at, W, t) {
 function filmStepFeet(f, A, dt) {
   f.rig.updateMatrixWorld(true);
   const yaw = f.rig.rotation.y,
-    want = f.legs.map((l) => l.ankle.getWorldPosition(vec()));
+    lag = A.stepLag || 0,
+    pivot = f.rig.position,
+    // In play the hips lag behind the rig (officerStandLag): the feet's places are the unlagged ones.
+    want = f.legs.map((l) => {
+      const a = l.ankle.getWorldPosition(vec()),
+        x = a.x - pivot.x,
+        z = a.z - pivot.z,
+        c = Math.cos(-lag),
+        s = Math.sin(-lag);
+      return vec(pivot.x + x * c + z * s, a.y, pivot.z - x * s + z * c);
+    });
+  // A cut or a respawn moved him: start over where he stands instead of stepping across the room.
+  if (A.filmLock && A.filmLock.some((k, i) => flatDist(k.w, want[i]) > 0.8)) A.filmLock = null;
   // Coming to a stop, start from where the walk's foot lock holds the feet.
   if (!A.filmLock)
     A.filmLock = want.map((w, i) => {
@@ -153,7 +165,7 @@ function filmStepFeet(f, A, dt) {
     target.y = Math.max(target.y, want[i].y, floorHeight(target.z) + 0.1);
     k.cur = target.clone();
     const footQ = l.ankle.getWorldQuaternion(new T.Quaternion()),
-      turnQ = new T.Quaternion().setFromAxisAngle(vec(0, 1, 0), Math.atan2(Math.sin(footYaw - yaw), Math.cos(footYaw - yaw)));
+      turnQ = new T.Quaternion().setFromAxisAngle(vec(0, 1, 0), Math.atan2(Math.sin(footYaw - yaw - lag), Math.cos(footYaw - yaw - lag)));
     limb(l.thigh, l.shin, l.ankle.position, target, vec(l.s * 0.1, 0.05, 1));
     f.rig.updateMatrixWorld(true);
     l.ankle.quaternion.copy(l.shin.getWorldQuaternion(new T.Quaternion()).invert().multiply(turnQ.multiply(footQ)));

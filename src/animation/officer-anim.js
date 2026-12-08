@@ -120,6 +120,7 @@ function officerBase(dt) {
   const filming = filmLocoActive();
   if ((mode !== "play" && !filming) || roll > 0 || delta.length() > 1) return;
   if (attack && attack.move) {
+    A.stepLag = 0;
     officerAttackPose(f, dt);
     return;
   }
@@ -260,6 +261,7 @@ function officerBase(dt) {
   }
   officerLanes(f, A);
   officerIdleStance(f, A, W.stand, dt);
+  officerStandLag(f, A, W, dt);
   officerCarry(f);
   officerStairs(f, dt);
   officerTorchAct(f);
@@ -604,13 +606,17 @@ function officerSettle(dt) {
   if (key === "loco" && filmLocoActive() && (A.filmSit > 0 || A.filmNoFeet)) {
     // Seated (officerSit placed the legs).
     A.lock = A.filmLock = null;
-  } else if (key === "loco" && filmLocoActive() && A.weights.stand > 0.6 && (A.lastV || 0) < 0.08) {
-    // Standing in a cutscene: turns are stepped.
+  } else if (key === "loco" && (filmLocoActive() || mode === "play") && A.weights.stand > 0.6 && (A.lastV || 0) < 0.08) {
+    // Standing (in play or a cutscene): turns are stepped (0.32.0: in play too, with the hips lagging).
     filmStepFeet(f, A, dt);
     A.lock = null;
   } else if (key === "loco") {
     // Setting off in a cutscene: the foot lock takes over the feet where the steps left them.
-    if (A.filmLock) A.lock = A.filmLock.map((k) => (k.step ? null : { at: (k.cur || k.w).clone(), w: 1, yaw: k.yaw, out: false }));
+    // A foot caught mid-step lets go from where it is (it used to snap to the clip in one frame).
+    if (A.filmLock)
+      A.lock = A.filmLock.map((k) =>
+        k.step ? { at: (k.cur || k.w).clone(), w: 1, yaw: k.yaw, out: true, step: true } : { at: (k.cur || k.w).clone(), w: 1, yaw: k.yaw, out: false },
+      );
     A.filmLock = null;
     officerFootLock(f, A, dt);
     A.armTwist = null;
@@ -677,7 +683,8 @@ function officerFootLock(f, A, dt) {
         waitTurn = A.weights.stand > 0.2 && other && other.out && !planting && away < FOOT_LOCK.reach * 1.8;
       if (!waitTurn && (!down || planting || twist > FOOT_LOCK.yaw || away > FOOT_LOCK.reach)) {
         // Let go while still on the floor (a turn, or the stance stretched too far): take a short step.
-        if (!L.out) L.step = down;
+        // (0.32.0: also when the clip is already sweeping it fast along the floor, so it lifts instead of gliding.)
+        if (!L.out) L.step = now.y - floor < FOOT_LOCK.height * 2;
         L.out = true;
       }
       L.w = L.out ? L.w - dt / FOOT_LOCK.release : Math.min(1, L.w + dt / 0.09);
@@ -710,6 +717,31 @@ function officerFootLock(f, A, dt) {
     A.lockPrev = A.lockPrev || [];
     A.lockPrev[i] = now;
   });
+}
+// Turning in place (0.32.0): the rig turns as fast as before (lock-on stays snappy), but standing the hips
+// stay with the feet (filmStepFeet holds them and steps them round one at a time) and the spine and chest
+// twist the rest of the way, so the upper body faces the new way at once and the legs catch up in steps.
+const STAND_TURN = { max: 0.75, spine: 0.55, chest: 0.3 };
+function officerStandLag(f, A, W, dt) {
+  const L = A.filmLock,
+    yaw = f.rig.rotation.y,
+    wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+  let want = 0;
+  if (L && mode === "play" && !filmLocoActive()) {
+    // Where the feet point now (a stepping foot counts as far as it has come).
+    const footYaw = (k) => (k.step ? k.step.fromYaw + wrap(yaw - k.step.fromYaw) * ease(Math.min(1, k.step.t)) : k.yaw);
+    const mean = footYaw(L[0]) + wrap(footYaw(L[1]) - footYaw(L[0])) / 2;
+    want = clamp(wrap(mean - yaw), -STAND_TURN.max, STAND_TURN.max) * clamp((W.stand - 0.6) / 0.3, 0, 1);
+  }
+  // Out of standing the lag unwinds quickly (the foot lock and the start step take the feet).
+  A.stepLag = L ? want : T.MathUtils.lerp(A.stepLag || 0, 0, 1 - Math.exp(-dt * 14));
+  const lag = A.stepLag;
+  if (Math.abs(lag) < 1e-4) return;
+  const up = new T.Vector3(0, 1, 0);
+  f.ctrl.hips.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(up, lag));
+  f.ctrl.spine.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(up, -lag * STAND_TURN.spine));
+  f.ctrl.chest.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(up, -lag * STAND_TURN.chest));
+  f.ctrl.head.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(up, -lag * (1 - STAND_TURN.spine - STAND_TURN.chest)));
 }
 function kind_allows_plant(key) {
   return key === "loco";

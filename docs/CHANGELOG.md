@@ -2,6 +2,23 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.32.0 · Dec 8, 2026 (review/officer-motion-0320, on main 0.31.0)
+Officer motion polish: his feet step instead of skating when he turns on the spot and sets off in a new direction
+(plan: project files officer-motion/plan.md). Gameplay is unchanged: speeds, turn rates, attack timings, step-in.
+- Turning in place, in play (`officerStandLag`, `STAND_TURN`): the rig still turns as fast as before, but standing,
+  the hips stay with the feet (up to 0.75 rad behind) and the spine, chest and head twist the rest of the way, so
+  he faces the new way at once while the feet step round one at a time (the cutscene stepper `filmStepFeet`, now
+  used in play too). 90 degrees takes about two steps over ~0.55 s.
+- Setting off: a foot caught mid-step hands over to the foot lock from where it is (it snapped to the clip in one
+  frame), and a foot the lock lets go of while the clip sweeps it along the floor now lifts instead of gliding.
+- A respawn or a cut that moves him more than 0.8 m resets the standing feet instead of stepping across the room.
+- New check `tools/review/officer_motion.py` (18 cases: starts, stops, turns in place, attacks; planted-foot slip).
+  Total slip 5.01 -> 1.21 m, no case above 0.22 m. Biggest gains: explore 90/180 starts 0.98/1.05 -> 0.13/0.06 m,
+  locked diagonal start 0.65 -> 0.01, light chain 0.50 -> 0.15, heavy 0.31 -> 0.03, turn 90 in place 0.30 -> 0.12.
+- Not changed: stops (already 0.0-0.08 m, no braking step added) and the sprint attack (0.16 -> 0.09 m).
+- Not done: the Elden Ring turn/stop reference pass (the desktop browser went offline); "Sprint to pivot" is at
+  aRRBR4JKEBA 1:31 for a later check.
+
 ## 0.31.0 · Dec 8, 2026 (review/perf-0310, merged to main)
 Performance pass so High runs on an M2 without changing the look (plan: project files perf/perf-plan.md).
 - Moonlight shafts ray-march at half resolution (`shaftsRender`, chapel-atmosphere.js): a depth pass of the
