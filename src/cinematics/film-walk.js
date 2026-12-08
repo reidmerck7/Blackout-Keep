@@ -17,7 +17,7 @@ const FILM_GAIT = {
 };
 // Films in which the officer runs on his locomotion (the death keeps its own pose code).
 function filmLocoActive() {
-  return mode === "film" && (film.kind === "review" || film.kind === "rope" || film.kind === "bench");
+  return mode === "film" && (film.kind === "review" || film.kind === "rope" || film.kind === "bench" || (film.kind === "fall" && !collapseActive(knight)));
 }
 // Clip weights for a cutscene walk at speed v: the step lengthens with speed up to gait.stride of
 // the mocap stride (a slow walk takes shorter steps, not the same steps slower).
@@ -306,4 +306,55 @@ function ivenGetUp(f, u, G, dt) {
   });
   f.rig.updateMatrixWorld(true);
   return true;
+}
+
+// The officer's death, before he goes over (0.18.0): layered on his standing/stepping locomotion.
+function officerStruck(f, t, fallAt) {
+  const recoil = t < 0.12 ? ease(t / 0.12) : Math.exp(-(t - 0.12) * 3.2),
+    look = segment(t, 0.75, 1.55),
+    weak = segment(t, 1.3, fallAt),
+    tip = segment(t, fallAt - 0.45, fallAt);
+  // Knocked back at the chest, head snapped back, then curling over the wound to look at it.
+  f.ctrl.spine.rotateX(-0.22 * recoil + 0.1 * look - 0.12 * tip);
+  f.ctrl.chest.rotateX(-0.16 * recoil + 0.14 * look - 0.06 * tip);
+  f.ctrl.neck.rotateX(-0.18 * recoil + 0.28 * look);
+  f.ctrl.head.rotateX(-0.2 * recoil + 0.42 * look - 0.1 * tip);
+  f.ctrl.head.rotateY(0.08 * look);
+  f.body.position.y -= 0.06 * weak; // the knees soften
+  f.rig.updateMatrixWorld(true);
+  // The torch hand comes to his stomach; the sword arm hangs heavy.
+  const belly = f.ctrl.spine.localToWorld(vec(0.02, 0.08, 0.16));
+  const torchHand = f.arms[0].hand.getWorldPosition(vec());
+  const press = segment(t, 0.55, 1.35) * (1 - 0.3 * tip);
+  if (press > 0.001) handTo(f, 0, torchHand.lerp(belly, press));
+  const swordHand = f.arms[1].hand.getWorldPosition(vec()),
+    hang = f.arms[1].upper.getWorldPosition(vec()).add(vec(0, -0.6, 0)).addScaledVector(vec(Math.sin(f.rig.rotation.y), 0, Math.cos(f.rig.rotation.y)), 0.08);
+  handTo(f, 1, swordHand.lerp(hang, 0.6 * weak));
+  f.rig.updateMatrixWorld(true);
+}
+
+// He goes over backward (0.18.0): the whole body tips back about his heels like a felled man, slow
+// at first and gathering speed as gravity takes it, the knees giving a little, the arms lifting
+// forward off his sides, the chin tucked; the ragdoll takes over as his back meets the stone.
+const OFFICER_FALL = { time: 1.45, lean: 1.42 };
+function officerFallBack(f, u) {
+  const k = clamp(u / OFFICER_FALL.time, 0, 1),
+    th = OFFICER_FALL.lean * Math.pow(k, 2.3); // slow start, accelerating
+  // Pivot about the heels: rotate the body back about a point a little behind the ankles.
+  const pivotZ = -0.08,
+    hipsH = 0.95;
+  f.body.rotation.x -= th;
+  // Keep the heels where they are while the body rotates about its floor origin: shift by the
+  // rotated pivot offset, and lift by the thickness of his back armour and the shield as he lies.
+  f.body.position.z += pivotZ - pivotZ * Math.cos(th);
+  f.body.position.y += -pivotZ * Math.sin(th) * 0 + 0.16 * Math.sin(th) + 0.02 * hipsH * k;
+  // Knees give a little and the hips fold as he goes; arms rise off his sides; chin tucks.
+  f.legs.forEach((l) => {
+    l.thigh.rotateX(-0.35 * Math.sin(Math.PI * k));
+    l.shin.rotateX(0.55 * Math.sin(Math.PI * k));
+  });
+  f.ctrl.spine.rotateX(0.18 * k);
+  f.ctrl.head.rotateX(0.35 * k);
+  f.arms.forEach((a) => a.upper.rotateX(-0.6 * k));
+  f.rig.updateMatrixWorld(true);
 }

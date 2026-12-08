@@ -124,8 +124,8 @@ function injure(amount, type) {
   if (hp === 0) {
     totalDeaths++;
     event("death");
-    // He goes limp from the pose the blow caught him in (collapse.js); the scene holds on him.
-    collapseStart(knight, "death", { from: keeper.clone() });
+    // The same death every time (0.18.0): he staggers back, looks down at himself and goes over
+    // backward (chapel-scenes.js "fall", then collapse.js "deathBack").
     startFilm("fall");
   }
 }

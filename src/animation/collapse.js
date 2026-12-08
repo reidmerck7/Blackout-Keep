@@ -148,6 +148,23 @@ const COLLAPSE_SCRIPTS = {
     settle: 2.2,
     sleep: 3.2,
   },
+  // The officer's death from 0.18.0 (Reid: the same every time). The stagger, the look down and the
+  // slow fall backward are authored (chapel-scenes.js, film-walk.js officerStruck/officerFallBack);
+  // this only takes over as his back meets the stone: everything goes slack, the arms and head
+  // drop, the hands let go, and he lies still.
+  deathBack: {
+    tone: {
+      legs: (t) => pw(t, [[0, 0.5], [0.3, 0.0]]),
+      torso: (t) => pw(t, [[0, 0.6], [0.35, 0.0]]),
+      head: (t) => pw(t, [[0, 0.3], [0.3, 0.0]]),
+      arms: (t) => pw(t, [[0, 0.15], [0.2, 0.0]]),
+    },
+    support: () => null,
+    shove: [],
+    release: { handL: 0.02, handR: 0.08 },
+    settle: 0.9,
+    sleep: 2.0,
+  },
   // Iven: the last blow staggers him, his head lolls, the clapper slips from his fingers, he drops
   // to his knees, sways there for a beat, and pitches forward onto the floor.
   knockout: {

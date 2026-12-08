@@ -499,7 +499,7 @@ function officerSettle(dt) {
       });
     }
   }
-  if (key === "loco" && filmLocoActive() && A.filmSit > 0) {
+  if (key === "loco" && filmLocoActive() && (A.filmSit > 0 || A.filmNoFeet)) {
     // Seated (officerSit placed the legs).
     A.lock = A.filmLock = null;
   } else if (key === "loco" && filmLocoActive() && A.weights.stand > 0.6 && (A.lastV || 0) < 0.08) {

@@ -28,6 +28,8 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
+000. Review 0.18.0 (review/death-authored-0180): authored officer death (stagger back, look down, fall backward, lie still).
+
 0. Merged 0.17.0 (Iven motion pass, refs in docs/design/animation-method.md section 5). Next for Iven: Reid picks new
    attacks from: bell rush, leaping crush, chain whirl, backstep upswing, toll ring (he's open to more than the five).
 

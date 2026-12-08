@@ -8,7 +8,7 @@ const film = {
   pa: 0,
   ba: 0,
 };
-const lengthOf = { rope: 12.2, fall: 5.6, bench: 13.8, review: 9.5 };
+const lengthOf = { rope: 12.2, fall: 7.7, bench: 13.8, review: 9.5 };
 const cinCaption = () => el("filmCaption");
 function startFilm(kind) {
   if (kind === "review") {
@@ -32,6 +32,7 @@ function startFilm(kind) {
   film.pa = knight.rig.rotation.y;
   film.ba = iven.rig.rotation.y;
   officerAnim.filmSit = 0;
+  officerAnim.filmNoFeet = false;
   officerAnim.lock = officerAnim.filmLock = null; // he may have been placed: feet start from the pose
   ivenAnim.drag = null;
   film.S = filmScript(kind);
@@ -80,6 +81,16 @@ function filmScript(kind) {
     S.awayI = filmPath([iFrom, vec(-0.05, 0, -4.95)], S.catchEnd + 0.1, G.iven);
     S.awayP.hold = S.awayI.hold = true;
     S.length = Math.max(S.awayP.end, S.awayI.end) + 0.35;
+  } else if (kind === "fall") {
+    // The officer's death, the same every time: struck, he staggers back two steps, looks down at
+    // himself, and goes over backward (collapse.js "deathBack" from S.fallAt).
+    const yaw = knight.rig.rotation.y,
+      back = vec(-Math.sin(yaw), 0, -Math.cos(yaw));
+    S.yaw = yaw;
+    S.back = filmPath([film.p, film.p.clone().addScaledVector(back, 0.6)], 0.0, { cruise: 0.9, ramp: 0.45, stride: 0.75, turnRate: 1.5 });
+    S.back.hold = true;
+    S.fallAt = 2.4; // he starts to tip back
+    S.downAt = S.fallAt + OFFICER_FALL.time; // his back meets the stone: the ragdoll takes over
   } else if (kind === "bench") {
     const rope = vec(1.01, 0, -4.28);
     S.clear = filmPath([film.p, rope], 0.3, G.officer, { from: film.pa, face: Math.PI });
@@ -158,12 +169,21 @@ function filmAdvance(dt) {
     }
     if (t > S.awayI.start) filmMove(iven.rig, keeper, S.awayI, t);
   } else if (film.kind === "fall") {
-    // Iven finishes his swing and stands over him (collapse.js drives the officer).
+    // He staggers back (held facing), then goes over (collapse.js drives him from S.fallAt).
+    if (t < S.fallAt) {
+      walkSpeed = filmMove(knight.rig, player, S.back, t).v;
+      knight.rig.rotation.y = S.yaw;
+    }
+    cue("fallBack", S.downAt, () => {
+      const front = player.clone().add(vec(Math.sin(S.yaw), 0, Math.cos(S.yaw)));
+      collapseStart(knight, "deathBack", { from: front, side: 1 });
+    });
+    // Iven finishes his swing and stands over him.
     if (move) {
       move.t += dt;
       if (move.t > move.wind + move.active + move.recover) move = null;
     }
-    cinCaption().textContent = t > 2.6 ? "Your watch falters." : "";
+    cinCaption().textContent = t > S.downAt + 0.6 ? "Your watch falters." : "";
   } else {
     // The ending: he lets the rope go and steps clear; the keeper walks home to the bench, turns and
     // sits, and makes room; the officer walks over and sits beside him.
@@ -187,7 +207,7 @@ function filmAdvance(dt) {
   }
   el("filmShade").style.opacity =
     film.kind === "fall"
-      ? String(segment(t, 4.35, 5.5))
+      ? String(segment(t, film.S.fallAt + 4.0, film.S.fallAt + 5.1))
       : String(Math.max(0, 1 - segment(t, 0, 0.34)) * 0.66);
   if (t >= (film.length || lengthOf[film.kind])) finishFilm();
 }
@@ -308,13 +328,14 @@ function filmCamera() {
   } else if (k === "fall") {
     // Hold on him as he goes down: a slow push in that settles low, beside the body.
     const rest = collapseRest(knight),
-      body = rest ? rest.hips.clone().lerp(rest.head, 0.35) : player.clone().add(vec(0, 0.9, 0));
+      body = rest ? rest.hips.clone().lerp(rest.head, 0.35) : player.clone().add(vec(0, 1.3, 0)); // standing: his chest and face
     film.fallAim = film.fallAim || body.clone();
     film.fallAim.lerp(body, 0.12);
     if (film.fallYaw === undefined) film.fallYaw = clearShotYaw(player, film.pa, 3.1);
-    const a = film.fallYaw + 0.12 * segment(t, 0, 5);
-    const d = 3.1 - 0.75 * segment(t, 0.4, 4.4);
-    pos = vec(player.x + Math.sin(a) * d, floorHeight(player.z) + 1.55 - 0.5 * segment(t, 0.3, 3.6), player.z + Math.cos(a) * d);
+    const F = film.S.fallAt;
+    const a = film.fallYaw + 0.12 * segment(t, 0, F + 3);
+    const d = 3.1 - 0.75 * segment(t, F - 1.0, F + 3.0);
+    pos = vec(player.x + Math.sin(a) * d, floorHeight(player.z) + 1.55 - 0.5 * segment(t, F - 0.3, F + 2.6), player.z + Math.cos(a) * d);
     aim = film.fallAim.clone();
   } else if (film.S.up && t >= film.S.wake - 0.4 && t < film.S.home.start + 1.2) {
     // Iven getting up, from low on the officer's side of him, rising with him.
@@ -501,7 +522,12 @@ function filmPose(dt) {
     iven.head.rotation.x = 0.23 * (1 - segment(t, S.catchAt - 0.25, S.catchAt + 1.95));
     knight.head.rotation.y = -0.43 * segment(t, S.catchAt + 0.9, S.catchAt + 2.2);
   } else if (film.kind === "fall") {
-    // The body is the ragdoll's (collapse.js, applied in officerSettle).
+    // Before he goes over (then the body is the ragdoll's, collapse.js): the blow rocks him back,
+    // then he looks down at himself, the torch hand comes to his stomach, the sword arm hangs, and
+    // his knees soften as the strength goes; at the end his weight tips back.
+    officerAnim.filmNoFeet = t >= S.fallAt;
+    if (t < S.downAt) officerStruck(knight, Math.min(t, S.fallAt), S.fallAt);
+    if (t >= S.fallAt && t < S.downAt) officerFallBack(knight, t - S.fallAt);
   } else {
     // The keeper walks on his locomotion until he has settled on the bench, then his seated pose.
     const down = segment(t, S.sitI, S.sitI + 1.38);

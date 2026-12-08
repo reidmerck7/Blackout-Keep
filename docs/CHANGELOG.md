@@ -2,6 +2,16 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.18.0 · Dec 8, 2026 (review branch review/death-authored-0180, on main 0.17.0)
+The officer's death is one authored sequence, the same every time (Reid: no matter the hit direction or
+what he was doing):
+- Struck, he rocks back and staggers two steps backward (0.6 m, held facing), then curls over to look down
+  at himself, his torch hand coming to his stomach and his sword arm hanging heavy, his knees softening.
+- At 2.4 s he goes over backward like a felled man, slow at first and gathering speed (1.45 s), knees giving
+  a little, arms lifting off his sides, chin tucked (`officerStruck` / `officerFallBack`, film-walk.js).
+- As his back meets the stone the ragdoll takes over only to let him go slack (collapse.js "deathBack":
+  hands let go, arms and head drop) and he lies still. The death scene is 7.7 s (was 5.6).
+
 ## 0.17.0 · Dec 7, 2026 (review branch review/iven-motion-0170, on main 0.16.2)
 Reid: same measured-reference method as the officer, for Iven. References: Elden Ring two-handed colossal weapon
 light chain and heavy (c167q22MxeY), heavy-weapon movement (UBxqHGD4NGY), Gundyr (DS3). Attack timings, hit
