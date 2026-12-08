@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.28.0 · Dec 8, 2026 (review/perf-0280)
+## 0.31.0 · Dec 8, 2026 (review/perf-0310)
 Performance pass so High runs on an M2 without changing the look (plan: project files perf/perf-plan.md).
 - Moonlight shafts ray-march at half resolution (`shaftsRender`, chapel-atmosphere.js): a depth pass of the
   depth-writing scene at half size, the shaft box depth-tested against it, then added to the frame. The shafts

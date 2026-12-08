@@ -75,7 +75,7 @@ the chapel (a head over the officer), is the tutorial boss. Current sprint (wint
 - `chapel-fight-light.js` tunables live in `arenaTune` (ambient fill, soft moon, braziers, fighter fill + rim;
   Balanced torch-shadow throttling and automatic quality step-down). Lighting is approved: don't change it.
 - `src/cinematics/chapel-scenes.js` cutscenes (review, rope, fall, ending).
-- `src/render/perf.js` (0.28.0): shader warm-up after the probe, tiny props out of shadow passes, F3 / `?perf`
+- `src/render/perf.js` (0.31.0): shader warm-up after the probe, tiny props out of shadow passes, F3 / `?perf`
   readout (fps, frame ms, draws and tris of the whole frame; `renderer.info.autoReset` is off and reset per frame).
   The moonlight shafts draw at half resolution in `shaftsRender` (chapel-atmosphere.js, layer 7, called from
   `renderFrame`). `tools/review/perf_probe.py` prints each setting's draws/tris/timing and what each part costs.

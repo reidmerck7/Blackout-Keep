@@ -61,13 +61,13 @@ arena.quality = "balanced";
     arena.quality = q;
     const low = q === "low";
     moon.castShadow = q === "high"; // faint (30% share); worth ~10% of a frame, so High only
-    fireLight.shadow.autoUpdate = false; // redrawn by arenaTorchShadow on every setting since 0.28.0
+    fireLight.shadow.autoUpdate = false; // redrawn by arenaTorchShadow on every setting since 0.31.0
     fireLight.shadow.needsUpdate = true;
     moon.visible = !low;
     arena.braziers.forEach((b) => (b.light.visible = !low));
   };
 }
-// Torch shadow on Balanced and High (High since 0.28.0): the cube map (six views of the room) is redrawn when the flame has moved more
+// Torch shadow on Balanced and High (High since 0.31.0): the cube map (six views of the room) is redrawn when the flame has moved more
 // than 2.5 cm since the last one, and at least every other frame. A still or slow torch (planted, standing,
 // strafing) costs half; the shadow bias (~4 cm) covers what it moves in between.
 const arenaTorchAt = new T.Vector3(1e9, 0, 0);
@@ -81,7 +81,7 @@ function arenaTorchShadow() {
   } else arenaTorchSkip++;
 }
 
-// Automatic step-down (0.28.0): if the typical frame (the median, so one-off spikes such as a load, a cut or a
+// Automatic step-down (0.31.0): if the typical frame (the median, so one-off spikes such as a load, a cut or a
 // shader compile don't count) runs under ~42 fps for two 5 s windows in a row, drop one step (High ->
 // Balanced -> Low) and say so. Not in the first 3 s after play starts or the setting changes. Only steps
 // down, and never after the player picks a setting.
