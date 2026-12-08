@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.18.0 on main (authored officer death). Review: 0.18.1 on review/iven-attacks-0181 (three new Iven attacks)
-**Main branch:** 0.18.0, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.18.1 on main (three new Iven attacks, harder pacing; merged Dec 7)
+**Main branch:** 0.18.1, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
