@@ -2,6 +2,17 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.21.0 · Dec 8, 2026 (review branch review/stone-kit-0210, on main 0.20.0)
+Stone kit, step 2 of the environment plan: real relief in the walls and floor (lighting unchanged).
+- New production/environments/kit/stone_kit.py: displaced_panel() builds a wall or floor face as a dense grid
+  pushed out by the texture set's own height map (kit/disp/*.png) in the same world-space UVs the texture uses,
+  so every painted stone stands proud of its mortar; then decimated and smooth-shaded. Reusable for any room.
+- Chapel: the slate walls between plinth and string course (both sides and the window wall) stand up to 6 cm
+  proud; the nave floor is real flagstones with joints sunk 3.5 cm (tops stay on y = 0, collision unchanged).
+- chapel_bake.py: kit panels keep one planar lightmap island each (smart projection would shatter the relief),
+  then all islands are scale-averaged and packed. Light rebaked.
+- Shell 65k -> ~225k triangles.
+
 ## 0.20.0 · Dec 8, 2026 (review branch review/env-quickwin-0200, on main 0.19.3)
 Environment quick win, step 1 of the plan to bring the chapel up to souls quality (lighting unchanged).
 - New 2K CC0 Poly Haven textures: castle_wall_slates for the walls (was clean red brick), medieval_blocks_02 for

@@ -29,8 +29,9 @@ with the officer and Iven rebuilt on real skeletons.
 ## Next
 
 000000. Environment to souls quality (Reid approved Dec 8, plan: project files environment/environment-plan.md):
-   (1) quick win 0.20.0 MERGED: new 2K stone, surface pass, decals, depth haze; (2) modular cut-stone kit on a
-   2 m grid, rebuild the chapel from it; (3) hero props: Astra is drawing turnarounds (brief: project files
+   (1) quick win 0.20.0 MERGED: new 2K stone, surface pass, decals, depth haze; (2) stone kit: 0.21.0 in review (displaced slate walls
+   and flagstone floor via production/environments/kit/stone_kit.py); next kit pieces: chipped columns/arches,
+   doorways, stairs; (3) hero props: Astra is drawing turnarounds (brief: project files
    environment/astra-props-brief.md). Reid finds Rodin by hand tedious: build furniture/stone props in Blender
    from Astra's sheets, Rodin (API, Reid's key, never stored) only for the statue once the network allows it;
    (4) set dressing. Lighting stays as is.

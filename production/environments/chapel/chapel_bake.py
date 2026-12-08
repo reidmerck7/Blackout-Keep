@@ -23,9 +23,31 @@ bpy.ops.object.join()
 ch = bpy.context.active_object; ch.name = "chapel"; me = ch.data
 # Lightmap UVs: islands scaled by area, packed with a margin.
 lm = me.uv_layers.new(name="lightmap"); me.uv_layers.active = lm
-bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT")
+# Stone-kit panels (displaced walls and floor) get planar islands from their lm_u/lm_v tags; smart projection
+# would shatter their relief into thousands of islands. Everything else is smart-projected as before.
+NF = len(me.polygons)
+kax, kpid = np.zeros(NF, np.int32), np.zeros(NF, np.int32)
+if me.attributes.get("kit_axis"):
+    me.attributes["kit_axis"].data.foreach_get("value", kax); me.attributes["kit_panel"].data.foreach_get("value", kpid)
+for p in me.polygons: p.select = bool(kax[p.index] == 0)
+bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.003, area_weight=1.0, scale_to_bounds=True)
 bpy.ops.object.mode_set(mode="OBJECT")
+if kax.any():
+    me = ch.data; lm = me.uv_layers["lightmap"]  # edit mode rebuilt the layer
+    NL = len(me.loops)
+    lu, lv, uv = np.zeros(NL, np.float32), np.zeros(NL, np.float32), np.zeros(NL * 2, np.float32)
+    me.attributes["lm_u"].data.foreach_get("value", lu); me.attributes["lm_v"].data.foreach_get("value", lv)
+    lm.data.foreach_get("uv", uv); uv = uv.reshape(-1, 2)
+    for p in me.polygons:
+        if kax[p.index]:
+            for li in p.loop_indices: uv[li] = (lu[li] + 40.0 * kpid[p.index], lv[li])
+    lm.data.foreach_set("uv", uv.ravel())
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.uv.pack_islands(rotate=True, margin=0.003)
+    bpy.ops.object.mode_set(mode="OBJECT")
+me = ch.data; lm = me.uv_layers["lightmap"]
 
 sc = bpy.context.scene
 sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.use_denoising = False

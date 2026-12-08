@@ -11,7 +11,9 @@ This script writes /home/claude/models/chapel_kit.blend; chapel_bake.py lightmap
 Coordinates are written in game space (x = right of the nave looking at the window... x, y up, z) and
 converted to Blender's (x, -z, y) on creation, matching how glTF export turns them back.
 Run: python3 -I chapel_build.py   (Blender as a Python module: pip install bpy)"""
-import bpy, bmesh, math, random
+import bpy, bmesh, math, random, os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "kit"))
+import stone_kit
 from mathutils import Vector, Matrix
 
 random.seed(7)
@@ -101,7 +103,10 @@ def base_line(z):
 LINE = [(-10.2, 0.0), (7.76, 0.0), (16.4, 3.42), (19.7, 3.42)]
 
 # Floor of the nave and the landing.
-box(-5.975, 5.975, -0.25, 0.0, -10.2, 8.0, "floor", bevel=0)
+box(-5.975, 5.975, -0.25, -0.03, -10.2, 8.0, "floor", bevel=0)
+# Stone kit (0.21.0): the nave floor as real flagstones (tops on y = 0, joints sunk 3.5 cm).
+finish(stone_kit.displaced_panel("floor", (-5.975, 0, -10.2), (11.95, 0, 0), (0, 0, 18.2), (0, 1, 0), TILE["floor"], 0.035,
+                                 step=0.05, base=-1.0, decimate=0.25), "floor")
 box(-5.975, 5.975, 3.0, 3.42, 16.64, 19.7, "floor", bevel=0.015)
 # Stair treads: each riser is a row of three to four slabs, a little uneven, edges worn.
 for i in range(18):
@@ -113,7 +118,10 @@ for i in range(18):
 
 # ---- side walls: rubble plinth with a cap course, brick, a string course, plaster above ----
 for s in (-1, 1):
-    box(s * 5.975 if s > 0 else -6.8, 6.8 if s > 0 else -5.975, -0.25, 10.0, -11.1, 19.7, "brick", bevel=0)
+    box(s * 5.99 if s > 0 else -6.8, 6.8 if s > 0 else -5.99, -0.25, 10.0, -11.1, 19.7, "brick", bevel=0)
+    # Stone kit: the slate wall between plinth and string course, pushed out by its own height map.
+    finish(stone_kit.displaced_panel("brick", (s * 5.99, 0.9, -10.2), (0, 0, 29.9), (0, 3.8, 0), (-s, 0, 0), TILE["brick"], 0.06,
+                                     step=0.04, decimate=0.3), "brick")
     strip(LINE, 5.9, 5.98, -0.1, 0.95, "rubble", s, bevel=0.015)
     strip(LINE, 5.86, 5.98, 0.95, 1.07, "block", s, bevel=0.02)
     box(s * 5.84 if s > 0 else -5.98, 5.98 if s > 0 else -5.84, 4.62, 4.8, -10.2, 19.7, "block", bevel=0.025)
@@ -121,9 +129,12 @@ for s in (-1, 1):
 
 # ---- the window wall ----
 Z0 = -10.2  # inner face
-box(-5.975, 5.975, -0.25, 2.84, -11.1, Z0, "brick", bevel=0)
-box(-5.975, -2.9, 2.84, 9.0, -11.1, Z0, "brick", bevel=0)
-box(2.9, 5.975, 2.84, 9.0, -11.1, Z0, "brick", bevel=0)
+box(-5.975, 5.975, -0.25, 2.84, -11.1, Z0 - 0.015, "brick", bevel=0)
+box(-5.975, -2.9, 2.84, 9.0, -11.1, Z0 - 0.015, "brick", bevel=0)
+box(2.9, 5.975, 2.84, 9.0, -11.1, Z0 - 0.015, "brick", bevel=0)
+for x0, x1, y0, y1 in ((-5.975, 5.975, 0.9, 2.84), (-5.975, -3.0, 2.84, 4.7), (3.0, 5.975, 2.84, 4.7)):
+    finish(stone_kit.displaced_panel("brick", (x0, y0, Z0 - 0.015), (x1 - x0, 0, 0), (0, y1 - y0, 0), (0, 0, 1), TILE["brick"], 0.06,
+                                     step=0.04, decimate=0.3), "brick")
 box(-5.975, 5.975, 9.0, 10.0, -11.1, Z0, "brick", bevel=0)
 box(-5.975, 5.975, -0.1, 0.95, Z0, Z0 + 0.08, "rubble", bevel=0.015)
 box(-5.975, 5.975, 0.95, 1.07, Z0, Z0 + 0.12, "block", bevel=0.02)
@@ -233,8 +244,12 @@ for name, objs in groups.items():
     while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])  # primitives bring their own; replace them
     uv = me.uv_layers.new(name="UVMap")
     t = 1.0 / TILE[name]
+    kit_axis = me.attributes.get("kit_axis")
+    kax = [0] * len(me.polygons)
+    if kit_axis: kit_axis.data.foreach_get("value", kax)
     for poly in me.polygons:
         n = poly.normal; ax = max(range(3), key=lambda k: abs(n[k]))
+        if kax[poly.index]: ax = kax[poly.index] - 1  # kit panels: project along the panel's own axis
         for li in poly.loop_indices:
             c = me.vertices[me.loops[li].vertex_index].co
             u, v = ((c.y, c.z), (c.x, c.z), (c.x, c.y))[ax]
