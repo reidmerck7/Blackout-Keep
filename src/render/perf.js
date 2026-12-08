@@ -1,4 +1,4 @@
-/* Performance helpers (0.28.0).
+/* Performance helpers (0.31.0).
    1. Shader warm-up: once the room, the characters and the reflection probe are in, every material in the
       scene (hidden ones too: blood, sparks, dropped props) is compiled behind the title screen, so the first
       cut, the first spark or a move's first frame doesn't hitch while a shader compiles.

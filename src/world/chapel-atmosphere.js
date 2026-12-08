@@ -94,7 +94,7 @@ void main() {
   const shafts = new T.Mesh(geo, mat);
   shafts.renderOrder = 5;
   shafts.frustumCulled = false;
-  shafts.layers.set(7); // drawn at half resolution by shaftsRender (0.28.0), not in the main pass
+  shafts.layers.set(7); // drawn at half resolution by shaftsRender (0.31.0), not in the main pass
   scene.add(shafts);
   ATMOS.shafts = shafts;
   // The window's pattern where the moonlight lands on the floor.
@@ -302,7 +302,7 @@ function atmosphereQuality(q) {
   }
 }
 
-// Half-resolution shafts (0.28.0). The ray march is the costliest effect in the room, and the shafts are
+// Half-resolution shafts (0.31.0). The ray march is the costliest effect in the room, and the shafts are
 // soft haze, so it runs on a quarter of the pixels and is blended up onto the frame. Same occlusion as
 // before: a depth pass of the opaque scene at that size, then the shaft box depth-tested against it, then
 // added to the screen (raw values, as the old in-scene pass wrote them). Called by renderFrame (glint.js).
