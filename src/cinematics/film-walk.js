@@ -326,7 +326,15 @@ function officerStruck(f, t, fallAt) {
   const belly = f.ctrl.spine.localToWorld(vec(0.02, 0.08, 0.16));
   const torchHand = f.arms[0].hand.getWorldPosition(vec());
   const press = segment(t, 0.55, 1.35) * (1 - 0.3 * tip);
-  if (press > 0.001) handTo(f, 0, torchHand.lerp(belly, press));
+  if (typeof shieldOut !== "undefined" && shieldOut) {
+    // With the shield strapped on, that arm can't come in to the stomach (it would put the shield in
+    // him): it sags instead, heavy at his side, the shield hanging off the forearm.
+    const sag = f.arms[0].upper.getWorldPosition(vec()).add(vec(0, -0.5, 0))
+      .addScaledVector(vec(Math.cos(f.rig.rotation.y), 0, -Math.sin(f.rig.rotation.y)), 0.1)
+      .addScaledVector(vec(Math.sin(f.rig.rotation.y), 0, Math.cos(f.rig.rotation.y)), 0.14);
+    const w = segment(t, 0.2, 1.1);
+    if (w > 0.001) handTo(f, 0, torchHand.lerp(sag, w), vec(0.5, -0.3, -1));
+  } else if (press > 0.001) handTo(f, 0, torchHand.lerp(belly, press));
   const swordHand = f.arms[1].hand.getWorldPosition(vec()),
     hang = f.arms[1].upper.getWorldPosition(vec()).add(vec(0, -0.6, 0)).addScaledVector(vec(Math.sin(f.rig.rotation.y), 0, Math.cos(f.rig.rotation.y)), 0.08);
   handTo(f, 1, swordHand.lerp(hang, 0.6 * weak));

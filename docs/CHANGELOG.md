@@ -2,6 +2,17 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.18.6 · Dec 8, 2026 (review branch review/shield-death-0186)
+Reid: the shield clipped into the body during the death.
+- Struck, with the shield on his arm, the left hand no longer comes to his stomach (that put the shield
+  in him); the arm sags heavy at his side with the shield hanging off the forearm.
+- As he goes down the straps give: the shield drops off the forearm, falls as a flat disc and settles
+  flat on the stone beside him (a collapse.js prop like the sword and torch). It is back on his back after
+  the retry.
+- Measured from the rim and face of the shield to his torso and legs through the whole death: it went
+  15 cm into him before (in the stagger, and lying on top of him); now it stays at least 10 cm clear.
+- tools/review/collapse_sheet.py: SHIELD=1 dies with the shield out.
+
 ## 0.18.5 · Dec 8, 2026 (review branch review/attacks-0185, on main 0.18.4)
 The attack rework (0.15.0-0.18.2 below) on main 0.18.4, plus a steadier sword arm (Reid: "the arm could still be stabilized"):
 - Elbow: its swivel (the solver that turns the elbow about the shoulder-hand line to keep the wrist in range) reset to zero at every chained cut, snapping the elbow, and flipped from one side to the other inside cut3. It now carries across chained cuts and moves more slowly (no flip).

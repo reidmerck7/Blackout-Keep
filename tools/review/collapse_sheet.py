@@ -1,5 +1,5 @@
 """Contact sheets and numbers for the collapse (collapse.js): Iven knocked out, or the officer's death.
-usage: python3 tools/review/collapse_sheet.py OUT_PREFIX [knockout|death] [seconds] [cols]
+usage: python3 tools/review/collapse_sheet.py OUT_PREFIX [knockout|death] [seconds] [cols]   (env SHIELD=1|2: shield out|raised)
 Writes OUT_PREFIX-side.png (fixed side camera) and OUT_PREFIX-game.png (the game's own camera), and prints
 per-frame numbers: hips height, the lowest point below the floor, and the biggest per-frame joint jumps."""
 import asyncio, os, sys, json
@@ -59,6 +59,8 @@ async def main():
         await pg.wait_for_timeout(1500)
         await pg.evaluate(SETUP, KIND)
         if os.environ.get("DOTS"): await pg.evaluate("() => { window.__showDots = true; }")
+        if os.environ.get("SHIELD"):  # die with the shield on the arm (SHIELD=1) or raised (SHIELD=2)
+            await pg.evaluate("(g) => { planted = true; plant.copy(player).add(new T.Vector3(0.6, 0, 0.3)); cooldown = 99; toggleShield(); for (let i = 0; i < 60; i++) __frame(1/60, true); guardHeld = g; for (let i = 0; i < 20; i++) __frame(1/60, true); }", os.environ["SHIELD"] == "2")
         if KIND == "death":
             # Let Iven start a swing, then the blow lands mid-move.
             await pg.evaluate("() => { cooldown = 0; for (let i = 0; i < 40; i++) __frame(1/60, true); hurt = 0; roll = 0; injure(1e12); __probe(); }")
