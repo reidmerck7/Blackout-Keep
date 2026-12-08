@@ -782,6 +782,37 @@ function collapseProps(f, S) {
         },
       }),
     );
+    // The shield, if it is on his arm (0.18.5, Reid: it clipped into him as he died): the straps give as
+    // he goes down and it drops off the forearm, falls as a flat disc and settles flat on the stone beside
+    // him. It goes back on his back at the next checkpoint (officerShieldMount re-mounts it).
+    if (typeof shieldOut !== "undefined" && shieldOut && f.shield && f.shield.parent) {
+      const R = 0.31, mid = 0.03; // radius, and the face's centre in front of the strap side (shield.glb frame)
+      S.props.push(
+        collapseStick({
+          name: "shield",
+          hand: 0,
+          at: s.handL,
+          ends: () => [f.shield.localToWorld(_cv(0, R, mid)), f.shield.localToWorld(_cv(0, -R, mid))],
+          normal: () => _cv(0, 0, 1).transformDirection(f.shield.matrixWorld),
+          radius: [0.03, 0.03],
+          mass: [1.5, 1.5],
+          clank: [180, 0.1],
+          write: (a, b, nrm) => {
+            const y = a.clone().sub(b).normalize(),
+              z = nrm.clone().addScaledVector(y, -nrm.dot(y)).normalize(),
+              x = _cv().crossVectors(y, z),
+              m = new T.Matrix4().makeBasis(x, y, z);
+            m.setPosition(a.clone().lerp(b, 0.5).addScaledVector(z, -mid));
+            f.shield.parent.updateMatrixWorld(true);
+            f.shield.parent.matrixWorld.clone().invert().multiply(m).decompose(f.shield.position, f.shield.quaternion, f.shield.scale);
+          },
+          restore: () => {
+            f.shield.scale.set(1, 1, 1);
+            f.shieldOn = null;
+          },
+        }),
+      );
+    }
     // The torch, if he carries it (a planted torch stays where it stands).
     if (!planted)
       S.props.push(
