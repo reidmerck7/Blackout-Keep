@@ -1,11 +1,20 @@
 const travelVelocity = new T.Vector3();
+// The heading the camera actually shows (0.27.0). The mouse moves cameraYaw in uneven jumps (its reports
+// don't line up with frames, worst on a 120 Hz screen), and W/A/S/D used to take that raw value, so the
+// officer's path and facing jerked with every mouse report. viewYaw eases after it over ~35 ms; the
+// camera and the movement keys both use it. Locked on, the camera is turned by code and is already smooth.
+let viewYaw = 0;
+function followViewYaw(dt) {
+  viewYaw = cameraSnap || locked || mode !== "play" ? cameraYaw : turn(viewYaw, cameraYaw, 1 - Math.exp(-dt * VIEW_YAW_RATE));
+}
+const VIEW_YAW_RATE = 28;
 function movement() {
   let x = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0),
     z = (keys.has("KeyS") ? 1 : 0) - (keys.has("KeyW") ? 1 : 0);
   return vec(
-    x * Math.cos(cameraYaw) + z * Math.sin(cameraYaw),
+    x * Math.cos(viewYaw) + z * Math.sin(viewYaw),
     0,
-    -x * Math.sin(cameraYaw) + z * Math.cos(cameraYaw),
+    -x * Math.sin(viewYaw) + z * Math.cos(viewYaw),
   ).normalize();
 }
 // Stamina per dodge (Reid, Dec 7: half of the old 22).

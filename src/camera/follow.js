@@ -2,8 +2,7 @@ let cameraRailY = null,
   sideReview = false,
   reviewHeading = 0;
 function view(dt) {
-  // Take last frame's hit kick (hit-feedback.js) back off before the follow works from the eye.
-  const lastKick = camKick.applied.clone();
+  // The hit kick (hit-feedback.js) is re-added each frame on top of the rigid camera below.
   camKick.applied.set(0, 0, 0);
   updateHurtTint(dt);
   if (mode === "film" || mode === "cover" || phase === "ending") for (const c of COLUMN_FADE) c.z = 0;
@@ -46,9 +45,14 @@ function view(dt) {
   }
   // Iven in the air (the falling sky, 0.24.0): locked on, the camera drops and pulls back to look up at him.
   camAir = T.MathUtils.lerp(camAir, locked && phase === "duel" ? clamp(ivenAir / 3, 0, 1) : 0, 1 - Math.exp(-dt * 6));
-  let a = cameraYaw,
+  followViewYaw(0);
+  // The follow point trails the officer (the old position lerp, rate 11), but the camera turns rigidly
+  // around it with the view (0.27.0): it used to lerp its whole position, so turning swung the eye
+  // round late while the aim turned at once, and the officer slid across the screen with each mouse report.
+  camFollow = cameraSnap || !camFollow ? vec(player.x, 0, player.z) : camFollow.lerp(vec(player.x, 0, player.z), 1 - Math.exp(-dt * 11));
+  let a = viewYaw,
     dist = (locked ? 4.15 : 3.2) + 1.5 * camAir,
-    focus = vec(player.x, cameraRailY + 1.37, player.z),
+    focus = vec(camFollow.x, cameraRailY + 1.37, camFollow.z),
     behind = vec(Math.sin(a), 0, Math.cos(a));
   let side = vec(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(
     locked ? 0.62 : 0.5,
@@ -77,8 +81,13 @@ function view(dt) {
       );
     }
   }
-  camera.position.sub(lastKick);
-  camera.position.lerp(desired, cameraSnap ? 1 : 1 - Math.exp(-dt * 11));
+  // Props and the arena wall still pull the arm in smoothly: the offset from the follow point eases in
+  // the camera's own frame, so it doesn't lag the turn.
+  const ca = Math.cos(a), sa = Math.sin(a),
+    off = desired.clone().sub(focus),
+    local = vec(off.x * ca - off.z * sa, off.y, off.x * sa + off.z * ca);
+  camArm = cameraSnap || !camArm ? local : camArm.lerp(local, 1 - Math.exp(-dt * 11));
+  camera.position.set(focus.x + camArm.x * ca + camArm.z * sa, focus.y + camArm.y, focus.z - camArm.x * sa + camArm.z * ca);
   cameraSnap = false;
   let aim = focus.clone().addScaledVector(behind, -2.75).add(side);
   aim.y -= pitch * 0.72 + 0.42;
@@ -90,7 +99,9 @@ function view(dt) {
   camera.position.add(cameraKickOffset(dt));
   fadeColumns(dt);
 }
-let camAir = 0;
+let camAir = 0,
+  camFollow = null,
+  camArm = null;
 // Fade any column standing between the camera and the officer, or Iven while they fight.
 function fadeColumns(dt) {
   const eye = camera.position,

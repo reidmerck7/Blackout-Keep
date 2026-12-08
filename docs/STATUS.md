@@ -41,9 +41,10 @@ Iven's long-range "Falling sky" leap (0.24.2; tuning in SKY, iven-skyfall.js).
    to fall through the oculus).
 3. **Music** (Reid, Dec 8): explore and boss tracks done in 0.25.0 (merged). Still to do: the
    campfire/rest state plays the chapel theme once a rest system exists (Reid: keep in plan, not now).
-4. Explore posture (0.26.1): upright walk/sprint, longer sprint stride, walk stride fix (no foot snap),
-   straighter stance leg. Reid: "looks great". Tune in `UPRIGHT` (officer-anim.js); check with
-   `tools/review/explore_posture.py`.
+4. Explore posture + camera turn (0.27.0, review/camera-turn-0270, on main 0.25.0): upright walk/sprint
+   (0.26.x, Reid: "looks great") and smooth movement while turning the camera. Awaiting Reid's preview.
+   Tune in `UPRIGHT` (officer-anim.js), `VIEW_YAW_RATE` (movement.js), `STEER_RATE` (simulation.js); check
+   with `tools/review/explore_posture.py` and `tools/review/camera_turn.py`.
 5. Officer motion: stepping in attacks, turn-in-place and start/stop clips; starting sideways from standing
    slides ~0.9 m (add a first turn-step).
 6. Design bible doc 1: dungeon and bosses (before any second area).

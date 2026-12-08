@@ -2,6 +2,23 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.27.0 · Dec 8, 2026 (review branch review/camera-turn-0270, on main 0.25.0 + 0.26.1)
+Smooth movement while turning the camera (Reid on 0.26.1: "choppy when I move the camera around").
+0.26.0/0.26.1 (explore posture, review/explore-posture-0260) are rebased onto main here, unchanged.
+- Cause: W/A/S/D took the raw mouse heading, and the mouse moves it in uneven jumps (its reports don't line up
+  with frames: 0, 2x, 1x... per frame, worst on a 120 Hz screen). The officer's path and facing jerked with
+  each report, and the camera lerped its whole position while aiming at once, so he slid across the screen
+  too. Measured with `tools/review/camera_turn.py` (walk, uneven mouse at 2 rad/s): on-screen jitter 47 -> 2.3
+  (60 Hz) and 25 -> 0.8 (120 Hz), facing jerk 30 -> 4-9 rad/s^2, path jerk 7 -> 4 m/s^2. Steady turning and
+  straight walking read the same as before.
+- `viewYaw` (movement.js) eases after the mouse over ~35 ms (`VIEW_YAW_RATE` 28); the camera and the movement
+  keys both use it. Locked on it is the camera yaw itself (code-driven), so the duel is unchanged.
+- The camera turns rigidly around a follow point that trails the officer like before (rate 11); props and the
+  arena wall still pull the arm in smoothly.
+- Exploring, small heading changes (under ~35 degrees, e.g. the camera steering) turn the travel instead of
+  cutting the corner: a fast camera swing no longer drops a sprint from 3.9 to ~2.9 m/s (`STEER_RATE` 7 rad/s).
+  Bigger key changes and the duel keep the old blend. explore_posture.py numbers identical to 0.26.1.
+
 ## 0.26.1 · Dec 8, 2026 (review branch review/explore-posture-0260, on 0.26.0)
 Smoother walk with straighter legs (Reid: "a bit jittery", "upper legs might need to straighten").
 - Cause of the jitter: the walk clip covers ~10% less ground per cycle than its stride (1.56 m) says, so the

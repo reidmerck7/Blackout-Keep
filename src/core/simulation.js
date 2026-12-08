@@ -1,3 +1,6 @@
+// Steering while exploring: turn rate (rad/s) of the travel direction for small heading changes.
+const STEER_RATE = 7,
+  STEER_BEND = 0.6;
 function update(dt) {
   let sprinting = false;
   elapsed += dt;
@@ -24,6 +27,7 @@ function update(dt) {
     let desired = direction(keeper, player);
     cameraYaw = turn(cameraYaw, desired, dt * 5);
   }
+  followViewYaw(dt);
   walkSpeed = 0;
   if (roll > 0) {
     travelVelocity.set(0, 0, 0);
@@ -52,6 +56,16 @@ function update(dt) {
       sprinting ? 3.9 : guarding > 0 ? Math.min(SHIELD.walk, phase === "duel" ? 3.05 : 1.75) : phase === "duel" ? 3.05 : 1.75,
     );
     if (sprinting) stamina = Math.max(0, stamina - 10 * dt);
+    // Exploring, a gentle change of heading (the camera steering him, 0.27.0) turns the travel instead of
+    // cutting across it: cutting the corner slowed a sprint from 3.9 to ~2.9 m/s on a fast camera swing,
+    // so the stride stuttered. Key changes past ~35 degrees and the duel keep the old blend.
+    const speedNow = travelVelocity.length(),
+      bend = speedNow > 0.3 && wish.lengthSq() > 0 && phase !== "duel" ? travelVelocity.angleTo(wish) : 0;
+    if (bend > 1e-4 && bend < STEER_BEND) {
+      const yawNow = Math.atan2(travelVelocity.x, travelVelocity.z),
+        yawTo = turn(yawNow, Math.atan2(wish.x, wish.z), Math.min(1, (dt * STEER_RATE) / bend));
+      travelVelocity.set(Math.sin(yawTo), 0, Math.cos(yawTo)).multiplyScalar(speedNow);
+    }
     const change = wish.clone().sub(travelVelocity);
     travelVelocity.add(
       change.clampLength(
