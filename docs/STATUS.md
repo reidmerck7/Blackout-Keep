@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.18.6 on review/shield-death-0186 (shield drops off as he dies); main is 0.18.5
-**Main branch:** 0.18.5, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.18.6 on main (shield drops off as he dies; merged Dec 8)
+**Main branch:** 0.18.6, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
