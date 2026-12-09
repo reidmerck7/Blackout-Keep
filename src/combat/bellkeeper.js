@@ -1,3 +1,19 @@
+// What each of Iven's blows takes off the officer's 100 HP (0.39.0, Luke's playtest: the biggest impacts
+// hurt most, the quick pokes least; plan: project files damage/plan.md). Shield chip is 25% of these.
+// Was: sweep 28, cast 31, slam 43, hook 25, upswing 26, whirl 30, leap 40, skyfall 46, skywave 22.
+const IVEN_DAMAGE = {
+  skyfall: 52, // Falling sky, the crater under him
+  slam: 48, // Raised bell
+  leap: 44, // Falling bell
+  whirl: 34, // Whirling bell
+  upswing: 28, // Rising bell
+  cast: 24, // Loose chain, a reach poke
+  sweep: 22, // Short chain, per hit
+  hook: 20,
+  skywave: 14, // Falling sky's outer ring
+  shoulder: 12, // Iron yoke, a reset into the knockdown (0.35.0)
+  punish: 0, // The bell's breath: knockdown only (0.37.0)
+};
 const moves = {
   sweep: { label: "Short chain", wind: 0.83, heft: 1.08, active: 0.92, recover: 0.8 },
   cast: { label: "Loose chain", wind: 1.04, active: 1.12, recover: 0.9 },
@@ -266,9 +282,7 @@ function keeperAI(dt) {
   if (m.type !== "skyfall" && m.type !== "punish" && m.t >= m.wind && m.t < m.wind + m.active) {
     let p = (m.t - m.wind) / m.active,
       tip = bellSpot(m),
-      damage = { sweep: 28, cast: 31, slam: 43, shoulder: 12, hook: 25, upswing: 26, whirl: 30, leap: 40 }[
-        m.type
-      ];
+      damage = IVEN_DAMAGE[m.type];
     let key = m.type === "sweep" || m.type === "cast" ? (p < 0.5 ? 1 : 2) : 1;
     clapperBreaks(tip); // props the clapper reaches break (breakables.js)
     if (!m.hits.has(key)) {

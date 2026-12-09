@@ -20,7 +20,6 @@ const SKY = {
   reach: 1.7, // he lands this far short of the disc's centre (where the clapper buries itself)
   core: 1.6,
   wave: [1.6, 4.5, 0.35, 0.35], // from, to, seconds, half the band's width
-  damage: { core: 46, wave: 22 },
   recover: 1.8,
   afterUp: [0.3, 0.22], // after a knockdown: seconds between the officer getting up and the landing (phase one, two)
 };
@@ -250,7 +249,7 @@ function skyfallLand(m, at) {
   cameraKick(direction(at, player), 0.07);
   event("skyfall land");
   // The core: the disc itself, or right under him.
-  if (flatDist(at, player) < SKY.core || flatDist(keeper, player) < 0.75 * IVEN_SIZE) injure(SKY.damage.core, "skyfall");
+  if (flatDist(at, player) < SKY.core || flatDist(keeper, player) < 0.75 * IVEN_SIZE) injure(IVEN_DAMAGE.skyfall, "skyfall");
   skyState.wave = { at: at.clone(), t: 0, hit: hp <= 0 || hurt > 0 };
   blastBreaks(at, 0, SKY.core + 0.6); // props under him break (breakables.js)
   // The grate: as with the raised bell, it catches the clapper and holds him.
@@ -279,7 +278,7 @@ function skyWaveHit(dt) {
   blastBreaks(W.at, r - half, r + half); // the wave breaks props as it passes
   if (!W.hit && d > r0 && Math.abs(d - r) < half) {
     W.hit = true;
-    injure(SKY.damage.wave, "skywave");
+    injure(IVEN_DAMAGE.skywave, "skywave");
   }
 }
 // From pose (pose dt): the telegraph, the wave and the cracks.

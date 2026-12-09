@@ -2,6 +2,17 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.39.0 · Dec 9, 2026 (review/iven-damage-0390)
+Iven damage rebalance (Luke's playtest: "his biggest impacts should do the most damage, smaller attacks less";
+plan: project files damage/plan.md, approved by Reid). Damage only: timings, hit windows, AI, flinch sizes and
+shield stamina costs unchanged.
+- One table, `IVEN_DAMAGE` at the top of bellkeeper.js (the Falling sky reads it too; `SKY.damage` is gone).
+- Falling sky core 46 -> 52, slam 43 -> 48, Falling bell 40 -> 44, whirl 30 -> 34, Rising bell 26 -> 28;
+  Loose chain 31 -> 24, Short chain 28 -> 22 (per hit), hook 25 -> 20, Falling sky ring 22 -> 14.
+  Yoke 12 and the bell's breath 0 unchanged.
+- Weighted by his move choice the average blow barely moves (mid range 32.7 -> 32.2, close 23.8 -> 23.1);
+  two Falling sky cores now kill, sweeps/hooks take five. Bot (6 rounds, 0.3 s) still wins all: sanity only.
+
 ## 0.38.0 · Dec 9, 2026 (review/roll-tuck-0380, merged to main)
 Roll chin tuck (Noah's playtest: "the chin doesn't tuck until he's already getting up"; plan: project files
 roll-tuck/plan.md; ER reference: aRRBR4JKEBA dodge roll ~300.94-301.64 s, sheet roll-tuck/er-roll-sheet.png).
