@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.40.4 on main (systems slice: runes, levels, campfire, flasks, save; 0.39.0 Iven damage rebalance)
+**Current build:** 0.42.0 on review/iven-ai-0420 (main 0.41.1: agility pass)
 **Main branch:** 0.40.4, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -44,6 +44,10 @@ breakables.js, register with `breakable(...)` in chapel-hero-props.js, tune `BRE
 `tools/review/breakables.py`), stone kit part 2 (0.30.0; plan: project files environment/kit-pieces-plan.md; column damage made readable in 0.32.1, merged) and
 the performance pass (0.31.0; F3 / `?perf` readout, `tools/review/perf_probe.py`).
 
+0. **Iven move-choice AI** 0.42.0 on review/iven-ai-0420, awaiting Reid's playtest (no merge until he says).
+   src/combat/iven-ai.js: tune `IVEN_AI` (react, evade, flask, whiff, rollRead, retreat, passive, temperature,
+   risk), reach table `AI_MOVES`, follow-ups `AI_FLOWS`. `?iven=easy|hard|old`. Checks: `tools/review/iven_ai.py`,
+   bot `playtest_bot.py` (AI=old to compare). Plan: project files iven-ai/plan.md.
 0. **Iven agility pass** 0.41.1 (0.41.0 + closer Falling sky and difficulty knobs) merged Dec 9 (Reid: "I love it"; still "much too easy", AI thread 0.42.0 next).
    Tune `AGILITY` (iven-agility.js: holds, chain gap, cooldown, hops/glide/skip chances), lengths in
    bellkeeper.js `moves`, keys in iven-moves.js (`tell`, `wave`, `spans`). Check `tools/review/iven_agility.py`.
