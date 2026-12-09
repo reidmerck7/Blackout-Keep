@@ -31,7 +31,7 @@ the lore is used only where it helps (the Keep has had 112 years to change; the 
 
 Reid's rules: 7-8 bosses in total, each crazier, more dramatic, more eye-catching and harder than the last. A few
 humanoids are fine, creatures and monsters are welcome. **Iven is the tutorial: the easiest and least impressive.**
-About 8-10 minutes of crawling between arenas, shorter where it helps.
+About 8-10 minutes between arenas was the first ask; Reid then opened this up (see section 2): equal segments, length chosen for the player, about 15 minutes.
 
 Proposed ladder (placeholders, to be developed in `boss-roster.md`; zone numbers are not final):
 
@@ -52,41 +52,46 @@ and monsters. Mid-bosses (Gaoler and similar elites) are not on this ladder and 
 Cost note: bosses 6-8 are the expensive ones (new rigs, new animation sets, Rodin and Blender per boss), so the
 ladder sets the Rodin budget order: spend about 3-4 jobs per boss and the rest on arenas and props.
 
-## 2. Pacing target
+## 2. Pacing target (revised Dec 9: equal segments, Reid open to a proper dungeon)
 
-- **First-time player, no skips: 8-10 minutes from the first step to the fog door.** That includes about 4 minutes of
-  fighting, 2 of travel, 2-4 of looking around, learning and one or two deaths.
-- **Practised run: about 3 minutes** (shortcuts open, enemies avoided; sprint is 3.9 m/s, so roughly 450-500 m of path).
-- **Run-back rule:** from the last campfire to the boss door is 45-60 s at sprint with at most 2 enemies, and a
-  shortcut after the first death or two. A boss death must cost about a minute, not five.
-- **Max 3 enemies awake near the player, usually 1.** The combat is built as duels (duel camera, lock-on, arena
-  fill light), so rooms hand the player one enemy at a time; two at once is a spike, three is a trap room, once per zone.
+- **Every boss segment is the same length: about 15 minutes of first-pass crawl from the previous arena (or start) to the
+  next fog door, about 20-25 with deaths and looking around.** Iven's segment is no shorter than the others; he is plain,
+  the road to him is not. Eight segments is about 2 hours clean and 3-4 hours with deaths, so reaching 5-6 hours
+  takes optional vaults, farming, and zones that branch (section 8).
+- **Practised run of a segment: about 5 minutes** with shortcuts open.
+- **Campfires about every 4-5 minutes of first-pass play**, so three per segment: the first early but not immediately
+  (about 2:30 in), then about 7:00, then the last one right before the final stretch (about 11:30).
+- **Run-back rule:** last campfire to the boss door is 45-60 s at sprint with at most 2 enemies, and a shortcut after
+  one or two deaths. A boss death costs about a minute.
+- **Max 3 enemies awake near the player, usually 1** (duel camera, lock-on, arena fill). Two at once is a spike, three is
+  a trap room, once per zone.
 - Fight length: fodder 12-20 s, elites 45-70 s.
 
-## 3. Room-by-room sketch (zone 1, "The Gatehouse Descent")
+## 3. Room-by-room sketch (zone 1, "The Gatehouse Descent", about 15 min)
 
 Times are the first-time target at arrival. Rooms are 2 m kit modules; each is its own streamed unit (section 8).
 
 | # | Room | Time | Enemies (runes) | Teaches / notes |
 |---|------|------|-----------------|-----------------|
-| 1 | Gatehouse landing | 0:00 | none | Start, torch lit. Walk, sprint, lock-on-free look. One lootable corpse gives the first flask charge. Breakables. |
-| 2 | Guardroom | 0:45 | 1 Watchman (30) | The first duel: light vs heavy, dodge. Door ahead is locked, opens from this side later. **Campfire A** at the far end (~1:45). |
-| 3 | Descent stair | 2:00 | 1 Crawler ambush (20), 1 Cinder Thrower at the bottom (45) | Long dark spiral: the torch matters. Crawler drops from the ceiling; thrower teaches closing distance and the roll. |
-| 4 | Cistern hall | 3:00 | 3 Watchmen on a patrol loop (90), 1 Thrower on the gallery (45); optional Gaoler in a side vault (250 + cache 150) | Biggest room, two levels, water and pillars. Reads wide so the player chooses: sneak, pull one at a time, or fight. Lever opens a shortcut back to room 3. **Campfire B** across the hall (~5:00). |
-| 5 | Ossuary galleries | 5:00 | 3 Crawlers in alcoves (60), 1 Watchman (30) | Narrow corridors, a door loop. A lever opens a short route from B straight to room 6. A sealed sluice gate here is the hook to zone 2. |
-| 6 | Gaoler's gate | 6:30 | **Gaoler** (250), mandatory | Mid-boss. He guards the portcullis to the chapel annex; beating him opens it for good. **Campfire C** right behind (~7:30). |
-| 7 | Chapel approach | 7:30 | 2 Watchmen, 1 Thrower (105) | Climb through the undercroft toward the bell rotunda. Last drink, last chance to level. Torch-lit lane to the south arch, then the fog door. |
-| 8 | Bell rotunda | 8:30+ | **Iven** (about 1,200) | Existing arena. Beaten at level 1 by skill; recommended level 6. |
+| 1 | Gatehouse landing | 0:00 | none | Start, torch lit. Walk, sprint. One corpse gives the first flask charge. Breakables. |
+| 2 | Guardroom | 1:00 | 1 Watchman (30) | First duel: light vs heavy, dodge. **Campfire A** past it (~2:30). |
+| 3 | Descent stair | 3:00 | 1 Crawler ambush (20), 1 Cinder Thrower at the bottom (45) | Long dark spiral: the torch matters. Teaches roll and closing distance. |
+| 4 | Servants' cellars | 4:30 | 2 Watchmen separated by a door (60), 1 Crawler (20) | Pantries and a loop. First lever: shortcut back to room 3. |
+| 5 | Cistern hall | 6:00 | 3 Watchmen on a patrol loop (90), 1 Thrower on the gallery (45); optional Gaoler in a side vault (250 + cache 150) | Biggest room, two levels, water and pillars. Sneak, pull one at a time or fight. **Campfire B** across the hall (~7:00). |
+| 6 | Ossuary galleries | 8:00 | 3 Crawlers in alcoves (60), 2 Watchmen (60) | Narrow corridors and a door loop. Lever from B straight to room 8. Sealed sluice gate: hook to zone 2. |
+| 7 | Armoury stair | 10:00 | 1 Thrower (45), 2 Watchmen with a Crawler dropping in (80) | Vertical room, spike moment (two at once). Torch tradeoff on the stairs. |
+| 8 | Gaoler's gate | 11:00 | **Gaoler** (250), mandatory | Mid-boss guarding the portcullis to the chapel annex; permanent once beaten. **Campfire C** right behind (~11:30). |
+| 9 | Chapel approach | 12:00 | 2 Watchmen, 1 Thrower (105) | Undercroft climb toward the rotunda. Last drink, last level. Torch-lit lane to the south arch and the fog door. |
+| 10 | Bell rotunda | 15:00 | **Iven** (about 1,600) | Existing arena. Beaten at level 1 by skill; recommended level 7. |
 
-Total on the path: about 15 fodder + 2 Gaolers = roughly 800 runes before the optional vault, plus Iven.
-Campfire spacing: A at about 1:45, B at about 5:00, C at about 7:30, so no more than about 3 minutes of walking
-between rest points and a full flask supply at each.
+Total on the path: about 22 fodder + 2 Gaolers, roughly 1,300 runes before the optional vault, plus Iven.
+Campfires at about 2:30, 7:00 and 11:30. A new player never walks more than about 5 minutes between rest points.
 
 ## 4. Levelling
 
 - **Rune cost** to go from level L to L+1: `100 * 1.2^(L-1)`. So 100, 120, 144, 173, 207, 249 and so on.
-  Cumulative to level 6 is 744, to level 8 about 1,300. A clean first pass reaches Iven at level 5-6, and his
-  reward carries the player to about level 8. (Later zones raise rune yields faster than the curve climbs, so levels
+  Cumulative to level 6 is 744, to level 8 about 1,300. A clean first pass reaches Iven at level 6-7, and his
+  reward carries the player to about level 9. (Later zones raise rune yields faster than the curve climbs, so levels
   keep arriving every few fights.)
 - **Starting level is 1 with 4 stats**, each point of a level goes in one stat: **Vigor** (health), **Endurance**
   (stamina), **Might** (sword damage), **Guard** (damage reduction and poise, the old armour job). Roughly +5-6%
@@ -131,7 +136,7 @@ and about 3 authored attacks (about 20-35 animation-hours total, the same method
 - One flask type. Heals a fixed 40% of max health, takes about 1.4 s to drink and the player is slow and open.
 - **2 charges at the start, +1 at level 3, 6, 9, 12, 15 and 18** (so 4 at Iven, up to 8). They refill at any campfire.
 - Charges cannot be found in the world. Levels are the only source, so levelling is how the player stays alive too.
-- Needs one new animation (drink, with the torch hand), a flask model (one Rodin job or a Blender build), and a charge readout.
+- Needs one new animation (drink, with the torch hand), a flask model (Blender), and a charge readout.
 - No flask refill from kills. An enemy room with no campfire shortly after is a pressure test, not a waste.
 
 ## 8. Risks and scope
@@ -154,22 +159,24 @@ characters already about 95k tris. So:
 - Sleeping enemies are not animated or drawn when out of the resident rooms.
 
 **Art budget:** the stone kit and `dressing_build.py` carry the rooms; each room is about 1-2 build hours plus a
-bake of about 10 minutes. About 8 rooms is realistic for zone 1, with kit reuse. **Rodin (about 60 jobs, Low tier only):**
-zone 1 uses about 10: 4 enemy bodies (Watchman, Crawler, Thrower, Gaoler), campfire, flask, Gaoler's weapon,
-2 hero props. That leaves about 50 for bosses and arenas. Reid finds Rodin by hand tedious, and the cloud could not
+bake of about 10 minutes. About 10 rooms is realistic for zone 1, with kit reuse. **Rodin (about 60 jobs, Low tier only):**
+zone 1 uses about 8: 4 enemy bodies (Watchman, Crawler, Thrower, Gaoler), campfire if it needs sculpting, 2-3 hero props.
+Reid: Rodin is only for complex pieces needing exceptional detail; the flask and similar simple props are built in Blender.
+The Hyper3D cloud block may need a new access request. That leaves about 50 for bosses and arenas. Reid finds Rodin by hand tedious, and the cloud could not
 reach Hyper3D, so Blender builds are preferred for anything architectural.
 
-**Length risk:** 5-6 hours of game from six areas at about 10 minutes each is about 1 hour of first-pass crawl.
-It only reaches the target if later zones are bigger and non-linear (20-30 minutes each) and deaths, farming and
-exploration fill the rest. Zone 1 is intentionally the shortest. With 8 bosses at about 8-10 minutes between arenas, a first pass is roughly 65-80 minutes of crawl plus fights and deaths; Reid says gaps can shrink but the hours still have to come from bigger zones, optional vaults and the death loop. This is the biggest open scope question.
+**Length plan:** 8 equal segments of about 15 minutes first pass (20-25 with deaths) is about 3-4 hours. The rest of
+5-6 hours comes from: (1) optional branches and vaults in every zone, about 20% extra; (2) non-linear zones from
+zone 2 on, with loops and shortcuts so the player revisits; (3) bosses that kill people several times. Rooms cost
+the same per minute whether they are zone 1 or 6, so the cost is about 80 rooms in total at 10 rooms a segment.
+That is the real scope risk: it is a lot of Blender room-building, and kit reuse and a room template are what
+keep it affordable. If time runs short, shrink segments equally rather than dropping the later ones.
 
 **Dependencies:** a parallel thread is building Iven's 3-hit punish and shockwave, then the damage rebalance, agility
 pass and move-choice AI. Rune rewards and the "recommended level" should be re-checked after that rebalance.
 
-## 9. Open questions (defaults chosen; the card asks the biggest)
+## 9. Decided and open
 
-1. ~~Boss deaths, falls and traps~~ decided: recoverable by touch (section 6).
-2. Do the four stats feel right, or should Guard be folded into Vigor?
-3. Is zone 1 allowed to be the shortest zone, with later zones 20-30 minutes?
-4. Is the first campfire given at 1:45 or right at the start?
-5. Do campfires repair the torch/fuel? (Not decided; light is a strategic resource but fuel is not a mechanic yet.)
+Decided (Reid, Dec 9): four stats are right; runes recoverable by touch after boss, fall or trap deaths; first campfire early but not
+immediately; no fuel mechanic; equal-length boss segments; Rodin only for exceptional pieces, Blender for the rest.
+Open: none blocking. Next is approval of this doc, then the systems vertical slice.
