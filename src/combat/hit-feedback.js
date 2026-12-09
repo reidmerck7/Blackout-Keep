@@ -155,6 +155,7 @@ function stepBurst(S, dt) {
 function updateSparks(dt) {
   stepBurst(sparkFx, dt);
   stepBurst(bloodFx, dt);
+  if (typeof SPIN_SPARKS !== "undefined") for (const S of SPIN_SPARKS) stepBurst(S, dt); // the chain spin's grind (0.44.3)
 }
 // Where the officer's cut meets Iven: on his near side at about the height of the sword hand.
 function cutContact() {

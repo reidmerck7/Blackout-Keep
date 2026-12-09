@@ -448,12 +448,16 @@ function makeBreakBurst(count, color, size, life) {
   S.points.material.depthWrite = false;
   return S;
 }
-function breakDust(at, dir, power, kind) {
+// The dust and splinter bursts, made on first use (or ahead of time by columnPrewarm, 0.44.3).
+function breakFxInit() {
   if (!breakFx.dust) {
     breakFx.dust = [0, 1, 2].map(() => Object.assign(makeBreakBurst(70, 0x5e564d, 0.11, 1.5), { drift: true }));
     breakFx.splinters = [0, 1, 2].map(() => makeBreakBurst(40, 0x6a5236, 0.035, 0.9));
     breakFx.next = 0;
   }
+}
+function breakDust(at, dir, power, kind) {
+  breakFxInit();
   const i = breakFx.next++ % 3;
   fireBurst(breakFx.dust[i], at, dir.clone().multiplyScalar(0.4), power, [0.4, 1.2], 1.4);
   if (kind === "wood") fireBurst(breakFx.splinters[i], at, dir.clone().add(vec(0, 0.6, 0)), power, [2.0, 3.0], 1.1);

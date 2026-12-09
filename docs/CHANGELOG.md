@@ -2,6 +2,18 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.44.3 · Dec 9, 2026 (review/pillars-0442, not merged)
+Reid on 0.44.2: "looks fantastic", but the break froze the screen for a second ("that cannot happen"); and the
+first hitting turn, while the clapper is still coming off the floor, is hard to read ("feels cheap, sharpen the cue").
+- Break hitch: everything a break showed was created on the spot (18 geometries, 18 cloned materials, a cap, and
+  first-use shader compiles and texture uploads). Now a pool of 44 lumps and the 8 stump caps share one material,
+  are built at load, and `columnPrewarm` compiles their program (plus the dust, splinter and spark bursts) and
+  uploads the textures on the first frame. A break only moves pooled meshes; clearing shrinks and sinks them.
+  Headless (SwiftShader) frame at the break: 583 ms before, 9.8 ms now (median frame 4.2 ms). Looks unchanged.
+- First-turn cue: a chain rattle as he pays it out, then sparks and a rising iron scrape along the clapper's path
+  while it grinds the floor (`spinCue`, bellkeeper.js), and it lifts a little sooner (knee height by the time it
+  first passes you).
+
 ## 0.44.2 · Dec 9, 2026 (review/pillars-0442, not merged)
 Reid: "if the weapon collides with a pillar, I want them to break and crumble, having the rubble visible on the
 floor for a second or two before clearing" (go given Dec 9).

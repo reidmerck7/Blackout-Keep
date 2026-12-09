@@ -415,7 +415,7 @@ function ivenOrbit(f, m, M, t, grip, aim) {
     pos = keeper.clone().addScaledVector(dir, r);
   ORBIT.live = r;
   // Dragged on the floor, lifting as it comes round; a high arc as it is yanked home.
-  pos.y = floorHeight(pos.z) + T.MathUtils.lerp(0.14, ORBIT.y, out * out) + 0.04 * Math.sin(t * 9) * out * (1 - home) +
+  pos.y = floorHeight(pos.z) + T.MathUtils.lerp(0.14, ORBIT.y, Math.pow(out, 1.4)) + 0.04 * Math.sin(t * 9) * out * (1 - home) +
     home * 1.0 + 0.9 * Math.sin(Math.PI * home);
   const flightAim = dir.clone().add(new T.Vector3(0, -0.12, 0)).normalize();
   let g = pos.clone().addScaledVector(flightAim, -CLAPPER.flight * CLAPPER.k),

@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.44.2 on review/pillars-0442 (breakable ring columns; main 0.44.1)
+**Current build:** 0.44.3 on review/pillars-0442 (breakable ring columns, hitch fixed, spin cue; main 0.44.1)
 **Main branch:** 0.40.4, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid

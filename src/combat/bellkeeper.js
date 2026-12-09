@@ -366,6 +366,7 @@ function keeperAI(dt) {
       iven.rig.rotation.y = m.spinBase - a;
     }
     if (m.spinBase !== undefined) m.spinYaw = iven.rig.rotation.y + Math.PI;
+    spinCue(m, dt);
     // 0.44.2: the clapper smashes any ring column it reaches on its hitting turns (column-break.js).
     if (m.t >= m.wind && m.t < m.wind + m.active && iven.ivenModel)
       clapperColumnBreaks(clapperState.tip, vec(-Math.cos(m.spinYaw), 0, Math.sin(m.spinYaw)));
@@ -485,4 +486,23 @@ function ivenStepUpdate(m, t0, d, dt) {
     return;
   }
   if (m.t >= S.duration) move = null;
+}
+
+// The Tolling chain's first (hitting) turn is easy to miss while the clapper is still coming off the floor
+// (Reid, 0.44.2: "that hit feels cheap, sharpen the cue"). So: a chain rattle as he picks it up, then the iron
+// grinding the stone, sparks and a rising scrape all along its path until it lifts clear.
+const SPIN_SPARKS = [0, 1, 2, 3].map(() => makeBurst(22, 0xffb060, 0.045, 0.4, true));
+function spinCue(m, dt) {
+  if (m.t - dt < SPIN.pick && m.t >= SPIN.pick)
+    for (let k = 0; k < 4; k++) sound(820 + 140 * k, 0.05, "square", 0.05, 600, k * 0.055); // the chain paid out
+  const tip = clapperState.tip;
+  if (m.t < SPIN.pick + 0.15 || m.t > SPIN.pick + SPIN.first || tip.y > floorHeight(tip.z) + 0.5) return;
+  m.cueT = (m.cueT || 0) + dt;
+  if (m.cueT < 0.06) return;
+  m.cueT = 0;
+  const along = vec(-Math.cos(m.spinYaw), 0.25, Math.sin(m.spinYaw)),
+    S = SPIN_SPARKS[(m.cueN = (m.cueN || 0) + 1) % 4];
+  fireBurst(S, vec(tip.x, floorHeight(tip.z) + 0.05, tip.z), along, 0.8, [1.5, 2.5], 0.7);
+  const u = (m.t - SPIN.pick) / SPIN.first;
+  sound(140 + 260 * u, 0.09, "sawtooth", 0.06, 120 + 240 * u);
 }
