@@ -231,9 +231,9 @@ function finishFilm() {
     return;
   }
   if (k === "fall") {
-    reset(true);
+    reset(true, true);
     mode = "play";
-    announce("Chapel checkpoint", 1.8);
+    announce(planted && flatDist(player, plant) > 1.7 ? "Chapel checkpoint · Your torch still stands where you planted it" : "Chapel checkpoint", planted ? 3 : 1.8);
     return;
   }
   mode = "play";

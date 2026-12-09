@@ -2,6 +2,15 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.32.2 · Dec 9, 2026 (review/keep-kit-0322)
+What he holds survives a death (Noah's playtest: "player status on what they're holding and where the torch is
+should save between deaths").
+- Retrying after a death (the "fall" film) keeps the torch in hand, or left standing where it was planted (it
+  doesn't come back to the checkpoint with him), and the shield on his arm or on his back. A plant/pick-up or
+  draw/stow cut short by the death keeps whichever state it had reached. `reset(near, keepKit)` in
+  checkpoint.js; only the death path passes `keepKit`. New game and the post-ending restart still reset fully.
+- If the torch is far away the checkpoint notice says it still stands where he planted it.
+
 ## 0.32.1 · Dec 9, 2026 (review/column-damage-0321, merged to main)
 Column damage readable in the dark (Reid on 0.30.0: "the column damage isn't very visible in the dark").
 - The south-west column's break now runs across two drums and cuts its outline as seen from the fight floor

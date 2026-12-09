@@ -1,4 +1,8 @@
-function reset(near = false) {
+// keepKit (0.32.2, Noah's playtest): a death keeps what the officer had in hand. The torch stays in his
+// hand or stands where he planted it, and the shield stays on his arm or on his back, instead of everything
+// going back to torch-in-hand. A half-finished plant/pick-up or draw/stow keeps the last finished state.
+function reset(near = false, keepKit = false) {
+  const kit = keepKit ? { planted, shieldOut, plant: plant.clone() } : null;
   phase = "walk";
   hp = stamina = 100;
   guard = 125;
@@ -9,6 +13,11 @@ function reset(near = false) {
   torchAct = null;
   shieldOut = guardHeld = false;
   shieldAct = null;
+  if (kit) {
+    planted = kit.planted;
+    shieldOut = kit.planted && kit.shieldOut; // the shield only comes out with the torch on the ground
+    plant.copy(kit.plant);
+  }
   guarding = shieldJolt = guardBroken = guardTap = 0;
   guardQueued = guardWasDown = false;
   rollQueued = null;
