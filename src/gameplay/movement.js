@@ -24,6 +24,10 @@ function dodge() {
     bufferPress("dodge");
     return;
   }
+  if (mode === "play" && knockActive()) {
+    knockDodge(); // pressed while getting up: rolls out the moment he can (knockdown.js)
+    return;
+  }
   if (mode !== "play" || roll || flinchLocked() || guardBroken > 0) return;
   if (stamina < DODGE_COST) {
     announce("Not enough stamina to dodge", 1.3);

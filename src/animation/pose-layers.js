@@ -231,6 +231,7 @@ function performancePose(dt) {
     }
   }
   if (roll && !acting) poseDiveRoll(f);
+  else if (knockActive() && !acting && officer) poseKnockdown(f);
   const breath = 0.023 * Math.sin(clock * 1.35);
   if (!acting && !move) {
     const listen = segment(Math.sin(clock * 0.57), 0.3, 0.89);

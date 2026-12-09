@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.34.0 on main (input buffer; 0.33.0 chapel set dressing)
+**Current build:** 0.34.0 on main (input buffer; 0.33.0 chapel set dressing); 0.35.0 in review (yoke check + knockdown)
 **Main branch:** 0.34.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -41,6 +41,10 @@ the performance pass (0.31.0; F3 / `?perf` readout, `tools/review/perf_probe.py`
 
 0. **Input buffer**: 0.34.0 merged Dec 9: presses live 0.2 s (`INPUT.buffer`,
    sword.js), held buttons count, earlier roll out of lights. Check `tools/review/input_buffer.py`.
+0. **Yoke check + player knockdown** 0.35.0 in review (review/shoulder-knockdown-0350). Tune `KNOCK`
+   (knockdown.js), `SKY.afterUp` (iven-skyfall.js), the shoulder keys (iven-moves.js). Next from Luke's playtest
+   (one thread each): Iven damage rebalance; 3-hit punish with the no-damage shockwave (reuse `knockPlayer`,
+   follow with `chooseMove("skyfall", { knockFollow: true })`); agility pass; move-choice AI.
 1. **Set dressing**: 0.33.0 merged Dec 9. To change it, edit
    `production/props/chapel/dressing_build.py` (layout tables at the bottom), rerun it (`python3 -I`, ~1 min),
    then `python3 build.py`; check with `tools/review/dressing.py`. Rerun after any chapel rebake.

@@ -455,6 +455,15 @@ function placeCarriedTorch(hand) {
     axis.lerp(gripped, g).normalize();
     // Handle runs 0.29 m below the fist; the iron head 0.37 m above it.
     axis = clearAxis(handPos, axis, 0.37, 0.29, 0.09);
+  } else if (knockActive()) {
+    // Knocked down (knockdown.js): the same grip, held from the blow until he is up.
+    const handQ = hand.getWorldQuaternion(new T.Quaternion());
+    if (torchGrip.count !== -100 - knockCount) {
+      torchGrip.count = -100 - knockCount;
+      torchGrip.axis = vec(0, 1, 0).applyQuaternion(handQ.clone().invert());
+    }
+    axis.lerp(torchGrip.axis.clone().applyQuaternion(handQ).normalize(), knockTorchGrip()).normalize();
+    axis = clearAxis(handPos, axis, 0.37, 0.29, 0.09);
   }
   torch.quaternion.setFromUnitVectors(vec(0, 1, 0), axis);
   torch.position.copy(handPos).addScaledVector(axis, 0.19).add(vec(0, 0, 0.015).multiplyScalar(axis.y));

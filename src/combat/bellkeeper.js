@@ -2,7 +2,9 @@ const moves = {
   sweep: { label: "Short chain", wind: 0.83, heft: 1.08, active: 0.92, recover: 0.8 },
   cast: { label: "Loose chain", wind: 1.04, active: 1.12, recover: 0.9 },
   slam: { label: "Raised bell", wind: 1.14, active: 0.32, recover: 1.32 },
-  shoulder: { label: "Iron yoke", wind: 0.58, active: 0.32, recover: 0.71 },
+  // 0.35.0 (Luke): a deeper stoop held a beat before the drive (was wind 0.58, recover 0.71). On a hit
+  // it knocks the officer down (knockdown.js) and the Falling sky follows (see keeperAI).
+  shoulder: { label: "Iron yoke", wind: 0.95, active: 0.32, recover: 0.75 },
   hook: { label: "Hook", wind: 0.7, active: 0.52, recover: 0.94 },
   // 0.18.0
   upswing: { label: "Rising bell", wind: 0.6, active: 0.3, recover: 1.0 },
@@ -80,7 +82,7 @@ function chooseMove(forced, opts = {}) {
     grate: false,
     stuck: false,
   };
-  if (type === "skyfall") skyfallSetup(move);
+  if (type === "skyfall") skyfallSetup(move, opts);
   // Sometimes the momentum carries straight into a second move.
   const chainChance = iven2.quick ? 0.6 : 0.42; // was 0.55 / 0.3 (Reid: too easy after 0.17.0)
   if (!opts.noChain && !move.queue && ivenRand() < chainChance) {
@@ -109,7 +111,7 @@ function ivenStruck() {
   if (iven2.hits.length >= 3 && !busy && !(move && move.stuck)) {
     iven2.hits.length = 0;
     move = null;
-    chooseMove("shoulder", { noChain: true, scale: 0.55 });
+    chooseMove("shoulder", { noChain: true, scale: 0.68 }); // ~0.65 s with the 0.35.0 wind-up
   }
 }
 function bellSpot(m) {
@@ -196,6 +198,8 @@ function keeperAI(dt) {
       }
     }
     // Kept at a distance, he may leap the gap (0.24.0, iven-skyfall.js).
+    // The officer on his back (knockdown.js): Iven does not press.
+    if (playerDown()) return;
     const sky = skyfallWanted(dt, d);
     if (sky && !(P && P.t > 0)) chooseMove("skyfall");
     else if (cooldown <= 0 && d < 5.6 * IVEN_SIZE && !(P && P.t > 0)) chooseMove();
@@ -204,6 +208,11 @@ function keeperAI(dt) {
   let m = move;
   const t0 = m.t;
   m.t += dt;
+  // The yoke check's stamp as the coil lets go (0.35.0): the tell's last beat.
+  if (m.type === "shoulder" && t0 < m.wind - 0.04 && m.t >= m.wind - 0.04) {
+    sound(48, 0.2, "triangle", 0.16, 30);
+    skyDustAt(keeper, 0.35, false);
+  }
   // The move's own steps carry him (lunges, the yoke check), but not through the officer.
   if (iven.ivenModel) {
     let travel = ivenMoveTravel(m, t0, m.t);
@@ -228,7 +237,7 @@ function keeperAI(dt) {
   if (m.type !== "skyfall" && m.t >= m.wind && m.t < m.wind + m.active) {
     let p = (m.t - m.wind) / m.active,
       tip = bellSpot(m),
-      damage = { sweep: 28, cast: 31, slam: 43, shoulder: 22, hook: 25, upswing: 26, whirl: 30, leap: 40 }[
+      damage = { sweep: 28, cast: 31, slam: 43, shoulder: 12, hook: 25, upswing: 26, whirl: 30, leap: 40 }[
         m.type
       ];
     let key = m.type === "sweep" || m.type === "cast" ? (p < 0.5 ? 1 : 2) : 1;
@@ -253,7 +262,14 @@ function keeperAI(dt) {
       }
       if (hit) {
         m.hits.add(key);
-        injure(damage, m.type);
+        const landed = injure(damage, m.type);
+        // The yoke check is a reset (0.35.0): it throws the officer onto his back, and while he gets up
+        // Iven leaps for the Falling sky, timed to land just after he can move again.
+        if (m.type === "shoulder" && landed === "hit" && hp > 0) {
+          knockPlayer(keeper);
+          m.queue = ["skyfall"];
+          m.knockFollow = true;
+        }
       }
     }
     if (m.type === "leap" && p > 0.6 && !m.grate) {
@@ -279,10 +295,10 @@ function keeperAI(dt) {
     }
   }
   // A chained move begins out of this one's follow-through instead of its full recovery.
-  if (m.queue && m.queue.length && !m.stuck && m.t >= m.wind + m.active + 0.35) {
+  if (m.queue && m.queue.length && !m.stuck && m.t >= m.wind + m.active + (m.knockFollow ? 0.1 : 0.35)) {
     const next = m.queue;
     move = null;
-    chooseMove(next[0], { noChain: true, scale: iven2.quick ? 0.75 : 0.85 });
+    chooseMove(next[0], { noChain: true, scale: iven2.quick ? 0.75 : 0.85, knockFollow: m.knockFollow });
     move.queue = next.slice(1);
     return;
   }

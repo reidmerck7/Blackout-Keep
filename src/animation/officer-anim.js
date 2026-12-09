@@ -118,7 +118,7 @@ function officerBase(dt) {
   delta.y = 0;
   // Cutscenes walk on the same locomotion (film-walk.js); the death keeps its own pose.
   const filming = filmLocoActive();
-  if ((mode !== "play" && !filming) || roll > 0 || delta.length() > 1) return;
+  if ((mode !== "play" && !filming) || roll > 0 || knockActive() || delta.length() > 1) return;
   if (attack && attack.move) {
     A.stepLag = 0;
     officerAttackPose(f, dt);
@@ -559,16 +559,17 @@ function officerStairs(f, dt) {
 // One transition for every change of state (moving, rolling, attacking, cutscenes): inertialized,
 // so motion carries through the switch (see inertialize.js). Feet that were planted when the switch
 // happened stay put while the offset dies away, so nothing skates.
-const OFFICER_HALFLIFE = { roll: 0.05, film: 0, loco: 0.11, attack: 0.075 };
+const OFFICER_HALFLIFE = { roll: 0.05, film: 0, loco: 0.11, attack: 0.075, knock: 0.05 };
 function officerSettle(dt) {
   const f = knight,
     A = officerAnim;
   if (!A.inert) A.inert = new Inertializer(officerJoints(f), f.body);
-  const key = mode === "film" && !filmLocoActive() ? "film" : roll > 0 ? "roll" : attack ? "attack" + combo : "loco";
+  const key = mode === "film" && !filmLocoActive() ? "film" : knockActive() ? "knock" : roll > 0 ? "roll" : attack ? "attack" + combo : "loco";
   if (key !== A.key) {
     const kind = key.startsWith("attack") ? "attack" : key;
     let hl = OFFICER_HALFLIFE[kind];
     if (kind === "loco" && A.key === "roll") hl = 0.15;
+    if (kind === "loco" && A.key === "knock") hl = 0.12;
     A.key = key;
     if (hl > 0) {
       A.inert.begin(hl);

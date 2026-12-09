@@ -39,7 +39,7 @@ function restart() {
 // `planted` flips at the contact. See officerTorchAct (officer-anim.js).
 const TORCH_ACT = { time: 0.62, contact: 0.52 };
 function plantTorch() {
-  if (mode !== "play" || roll || attack || torchAct || shieldAct) return;
+  if (mode !== "play" || roll || knockActive() || attack || torchAct || shieldAct) return;
   if (shieldOut) {
     // The left hand is on the shield: put it on his back first, then take up the torch.
     if (flatDist(player, plant) > 1.7) {

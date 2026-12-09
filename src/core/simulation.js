@@ -8,6 +8,7 @@ function update(dt) {
   updateGuard(dt);
   hurt = Math.max(0, hurt - dt);
   updateFlinch(dt);
+  updateKnock(dt);
   bossHurt = Math.max(0, bossHurt - dt);
   ropeWait = Math.max(0, ropeWait - dt);
   expireBuffer();
@@ -88,7 +89,7 @@ function update(dt) {
           dt * 13,
         );
     }
-    if (locked && !attack)
+    if (locked && !attack && !knockActive())
       knight.rig.rotation.y = turn(
         knight.rig.rotation.y,
         direction(player, keeper),

@@ -22,6 +22,7 @@ const SKY = {
   wave: [1.6, 4.5, 0.35, 0.35], // from, to, seconds, half the band's width
   damage: { core: 46, wave: 22 },
   recover: 1.8,
+  afterUp: [0.3, 0.22], // after a knockdown: seconds between the officer getting up and the landing (phase one, two)
 };
 // Metres Iven is above the floor (read by iven-anim.js).
 var ivenAir = 0;
@@ -142,10 +143,22 @@ function skyfallWanted(dt, d) {
   return false;
 }
 // Fill in the move when it is chosen (bellkeeper.js chooseMove).
-function skyfallSetup(m) {
+function skyfallSetup(m, opts = {}) {
   const [a, b] = SKY.hang[iven2.quick ? 1 : 0],
-    hang = a + (b - a) * ivenRand(),
     authored = 1.65 - 1.3; // the hang as authored in iven-moves.js
+  let hang = a + (b - a) * ivenRand();
+  if (opts.knockFollow) {
+    // After the yoke check knocks the officer down (0.35.0): land SKY.afterUp seconds after he can act.
+    const want = knockRecoverIn() + SKY.afterUp[iven2.quick ? 1 : 0];
+    hang = want - m.wind - SKY.rise - SKY.drop;
+    if (hang < authored) {
+      m.wind = Math.max(0.45, want - SKY.rise - SKY.drop - authored);
+      m.windScale = m.wind / m.baseWind;
+      hang = Math.max(0.2, want - m.wind - SKY.rise - SKY.drop);
+    }
+    skyState.ready = SKY.every[iven2.quick ? 1 : 0]; // counts as his Falling sky for the cooldown
+    skyState.far = 0;
+  }
   m.active = SKY.rise + hang + SKY.drop;
   m.recover = SKY.recover;
   m.airHold = { at: 1.45, len: Math.max(0, hang - authored) };

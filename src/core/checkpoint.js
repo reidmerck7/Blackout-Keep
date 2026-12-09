@@ -21,6 +21,7 @@ function reset(near = false, keepKit = false) {
   guarding = shieldJolt = guardBroken = guardTap = 0;
   guardQueued = guardWasDown = false;
   rollQueued = null;
+  knockStop();
   collapseStop(knight);
   collapseStop(iven);
   ivenKnockoutStop();

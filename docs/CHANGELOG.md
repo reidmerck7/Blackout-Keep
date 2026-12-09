@@ -2,6 +2,21 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.35.0 · Dec 9, 2026 (review/shoulder-knockdown-0350)
+Iven's yoke check reworked, and a player knockdown (Luke's playtest; plan: project files shoulder-check/plan.md).
+- Yoke check tell: wind-up 0.58 -> 0.95 s. He folds deep over his knees, turns the yoke end at you, the back foot
+  slides away, holds the coil with a shudder, stamps (sound + dust) and drives. Recover 0.75 s. His answer to
+  three quick cuts uses it at ~0.65 s (scale 0.68). Damage 22 -> 12.
+- New `src/animation/knockdown.js`: `knockPlayer(from, {push})` throws the officer ~1.8 m onto his back
+  (launch 0.42 s, down 0.78 s, rise 0.9 s; 2.1 s to control). Authored like the dive roll and fitted to the floor;
+  sword, torch and shield stay in hand. Nothing can hurt him while down (`injure` returns null); a roll pressed
+  in the last 0.45 s of the rise fires the moment he is up. Reusable for the coming shockwave (damage is the caller's).
+- On a check that lands (not blocked), Iven skips the sweep chain and goes straight into the Falling sky; its hang
+  is solved so it lands `SKY.afterUp` (0.3 s, 0.22 s in phase two) after the officer can act, and it counts for the
+  skyfall cooldown. Iven starts nothing while the officer is down (`playerDown()`).
+- `injure()` now returns "hit" / "blocked" / null. Check: `tools/review/knockdown.py` (numbers),
+  `tools/review/knockdown_sheet.py` (frames). Roll on getting up: 12 damage total; standing up: 58.
+
 ## 0.34.0 · Dec 9, 2026 (review/input-buffer-0340, merged to main)
 Input buffer redesign (Noah's playtest: "animation lock is annoying"; plan: project files input-buffer/plan.md).
 - A press during a swing, roll or torch plant is kept for 0.2 s (`INPUT.buffer`, sword.js), not until the move

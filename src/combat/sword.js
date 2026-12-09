@@ -172,12 +172,12 @@ function knockOutIven() {
   event("yield");
 }
 function injure(amount, type) {
-  if (hurt > 0 || roll > 0) return;
+  if (hurt > 0 || roll > 0 || knockActive()) return null; // down: nothing lands until he is up
   // A raised shield facing the blow takes it (shield.js): chip damage, no stagger.
   const chip = blockHit(amount, type);
   if (chip !== null) {
     hp = Math.max(1, hp - chip);
-    return;
+    return "blocked";
   }
   hp = Math.max(0, hp - amount);
   // The flinch, sound, hitstop and camera kick (hit-feedback.js); it cancels his attack.
@@ -190,4 +190,5 @@ function injure(amount, type) {
     // backward (chapel-scenes.js "fall", then collapse.js "deathBack").
     startFilm("fall");
   }
+  return "hit";
 }

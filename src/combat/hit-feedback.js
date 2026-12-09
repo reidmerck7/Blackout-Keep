@@ -45,7 +45,8 @@ function updateFlinch(dt) {
   hurtState.push.sub(d);
 }
 // While locked by the flinch the officer can't move or act.
-const flinchLocked = () => hurt > HURT[hurtState.size].free;
+// Knocked down (knockdown.js) locks him the same way.
+const flinchLocked = () => hurt > HURT[hurtState.size].free || knockActive();
 // The pose, layered over whatever officerBase made (rig-pose.js). Modelled on Iven's stagger.
 function officerFlinchPose(f) {
   if (hurt <= 0 || mode !== "play") return;
