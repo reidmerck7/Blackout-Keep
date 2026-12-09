@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.34.0 · Dec 9, 2026 (review/input-buffer-0340)
+## 0.34.0 · Dec 9, 2026 (review/input-buffer-0340, merged to main)
 Input buffer redesign (Noah's playtest: "animation lock is annoying"; plan: project files input-buffer/plan.md).
 - A press during a swing, roll or torch plant is kept for 0.2 s (`INPUT.buffer`, sword.js), not until the move
   ends: early presses are dropped instead of firing half a second later. A button still held when its press
