@@ -1,6 +1,10 @@
 function updateHud() {
-  el("health").style.width = hp + "%";
-  el("stamina").style.width = stamina + "%";
+  // Bars grow with Vigor and Endurance (progress.js), souls-style; the fill is the share of the max.
+  el("health").style.width = (hp / maxHp()) * 100 + "%";
+  el("stamina").style.width = (stamina / maxStamina()) * 100 + "%";
+  el("health").parentElement.style.width = maxHp() + "%";
+  el("stamina").parentElement.style.width = 0.83 * maxStamina() + "%";
+  updateProgressHud();
   el("resolve").style.width = (guard / 125) * 100 + "%";
   el("stance").textContent = shieldOut
     ? guardBroken > 0
@@ -11,8 +15,9 @@ function updateHud() {
     : "Watch sword  ·  torch carried";
   el("reticle").hidden = true;
   el("place").textContent = player.z > 7 ? "GATEHOUSE STAIR" : "BELL CHAPEL";
-  let s = "";
-  if (phase === "walk" && flatDist(player, rope) < 2.25)
+  let s = progressPrompt() || (mode === "play" ? restPrompt() : "");
+  if (s);
+  else if (phase === "walk" && flatDist(player, rope) < 2.25)
     s = "E   ·   Take the bell rope";
   else if (phase === "choice" && flatDist(player, rope) < 2.3 && !ivenKnockoutPending())
     s = heldRope

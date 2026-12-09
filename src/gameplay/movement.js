@@ -9,6 +9,7 @@ function followViewYaw(dt) {
 }
 const VIEW_YAW_RATE = 28;
 function movement() {
+  if (restActive()) return vec(0, 0, 0); // sitting down or getting up at the fire
   let x = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0),
     z = (keys.has("KeyS") ? 1 : 0) - (keys.has("KeyW") ? 1 : 0);
   return vec(
@@ -20,6 +21,7 @@ function movement() {
 // Stamina per dodge (Reid, Dec 7: half of the old 22).
 const DODGE_COST = 11;
 function dodge() {
+  if (drinkAct || restActive()) return;
   if (mode === "play" && roll > 0) {
     bufferPress("dodge");
     return;

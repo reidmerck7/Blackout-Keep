@@ -86,7 +86,8 @@ function fadeTrack(name, level, tc) {
 function conduct() {
   if (!music.ready) return;
   const now = audioCtx.currentTime;
-  const paused = mode === "cover" || mode === "pause";
+  // The rest track also plays at the campfire (placeholder until rest music exists).
+  const paused = mode === "cover" || mode === "pause" || (typeof restAct !== "undefined" && !!restAct);
   // What the game wants under the pause menu. The officer's fall and Iven's knockout end the boss track.
   let scene =
     phase === "duel" && !(mode === "film" && film.kind === "fall")

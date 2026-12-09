@@ -62,7 +62,7 @@ function assetsCheck() {
   if (assetsReady || !filesLoaded || modelsNeeded.size) return;
   assetsReady = true;
   el("begin").disabled = false;
-  el("begin").textContent = "Enter the keep  →";
+  el("begin").textContent = typeof titleSaveButtons === "function" && titleSaveButtons() ? "Continue the watch  →" : "Enter the keep  →";
 }
 function modelReady(name) {
   modelsNeeded.delete(name);

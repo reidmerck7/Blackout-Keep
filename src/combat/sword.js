@@ -43,6 +43,7 @@ function expireBuffer() {
   if (torchAct && torchAct.queued && !inputHeld(torchAct.queued)) torchAct.queued = null;
 }
 function swing(heavy, chained = false) {
+  if (drinkAct || restActive()) return; // drinking or at the fire (progress.js, rest.js)
   if (roll > 0 && mode === "play" && !chained) {
     bufferPress(heavy ? "heavy" : "light");
     return;
@@ -130,7 +131,7 @@ function resolveHit() {
   let exposed =
     (!!move && move.t > move.wind + move.active - 0.03) ||
     (broken && cooldown > 0.6);
-  const damage = exposed ? M.opening : M.damage;
+  const damage = (exposed ? M.opening : M.damage) * mightMul(); // Might (progress.js)
   guard = Math.max(0, guard - damage);
   bossHurt = 0.19;
   bossHits++;
@@ -170,16 +171,22 @@ function knockOutIven() {
   el("objective").textContent = "Return to the bell rope.";
   announce("Iven falls senseless. The rope is yours.", 4);
   event("yield");
+  if (!PROG.ivenPaid) {
+    PROG.ivenPaid = true; // once per watch; placeholder amount until the damage and AI passes (progress.js)
+    setTimeout(() => gainRunes(RUNES.iven, "Iven Rusk"), 1500);
+  }
 }
 function injure(amount, type) {
   if (hurt > 0 || roll > 0 || knockActive()) return null; // down: nothing lands until he is up
   // A raised shield facing the blow takes it (shield.js): chip damage, no stagger.
+  amount *= guardMul(); // Guard (progress.js)
   const chip = blockHit(amount, type);
   if (chip !== null) {
     hp = Math.max(1, hp - chip);
     return "blocked";
   }
   hp = Math.max(0, hp - amount);
+  spillDrink(); // a hit before the swallow spills the flask (progress.js)
   // The flinch, sound, hitstop and camera kick (hit-feedback.js); it cancels his attack.
   travelVelocity.set(0, 0, 0);
   officerFlinch(type);
@@ -187,6 +194,7 @@ function injure(amount, type) {
   if (hp === 0) {
     totalDeaths++;
     event("death");
+    progressDeath(); // the runes drop at the chapel door (progress.js)
     // The same death every time (0.18.0): he staggers back, looks down at himself and goes over
     // backward (chapel-scenes.js "fall", then collapse.js "deathBack").
     startFilm("fall");

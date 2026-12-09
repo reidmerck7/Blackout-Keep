@@ -11,7 +11,9 @@ function startDuel() {
   event("duel");
 }
 function interact() {
-  if (mode !== "play" || roll || attack) return;
+  if (mode !== "play" || roll || attack || restActive()) return;
+  if (progressInteract()) return; // rune finds (progress.js)
+  if (nearCampfire() && startRest()) return; // the campfire (rest.js)
   if (phase === "walk" && flatDist(player, rope) < 2.25) {
     startFilm("rope");
   } else if (phase === "choice" && flatDist(player, rope) < 2.3 && !ivenKnockoutPending()) {
@@ -30,6 +32,7 @@ function interact() {
   } else if (phase === "after" && flatDist(player, rope) < 2.3) restart();
 }
 function restart() {
+  PROG.ivenPaid = false;
   reset(true);
   resume();
   announce("The chapel checkpoint · Approach the rope and press E.", 4);
@@ -39,7 +42,7 @@ function restart() {
 // `planted` flips at the contact. See officerTorchAct (officer-anim.js).
 const TORCH_ACT = { time: 0.62, contact: 0.52 };
 function plantTorch() {
-  if (mode !== "play" || roll || knockActive() || attack || torchAct || shieldAct) return;
+  if (mode !== "play" || roll || knockActive() || attack || torchAct || shieldAct || drinkAct || restActive()) return;
   if (shieldOut) {
     // The left hand is on the shield: put it on his back first, then take up the torch.
     if (flatDist(player, plant) > 1.7) {

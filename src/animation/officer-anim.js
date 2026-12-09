@@ -118,7 +118,7 @@ function officerBase(dt) {
   delta.y = 0;
   // Cutscenes walk on the same locomotion (film-walk.js); the death keeps its own pose.
   const filming = filmLocoActive();
-  if ((mode !== "play" && !filming) || roll > 0 || knockActive() || delta.length() > 1) return;
+  if ((mode !== "play" && mode !== "rest" && !filming) || roll > 0 || knockActive() || delta.length() > 1) return;
   if (attack && attack.move) {
     A.stepLag = 0;
     officerAttackPose(f, dt);
@@ -266,6 +266,7 @@ function officerBase(dt) {
   officerStairs(f, dt);
   officerTorchAct(f);
   officerShield(f, A, dt);
+  officerRestPose(f, dt); // sitting at the campfire, drinking a flask (officer-rest.js)
 }
 // Planting the torch: he sinks and leans, the torch hand lowers until the shaft meets the stone
 // (sliding up the shaft to just under the head), lets go, and the hand falls back to his side; only

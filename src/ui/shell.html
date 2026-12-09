@@ -15,10 +15,11 @@
         <div class="sigil" aria-hidden="true">♜</div>
         <div class="kicker">THE CHAPEL WATCH</div>
         <h1>Blackout<br />Keep</h1>
-        <div class="build-version">Build 0.39.0</div>
+        <div class="build-version">Build 0.40.4</div>
         <div class="rule"></div>
         <p>Find the chapel bell. Signal the missing surveyor.</p>
         <button id="begin" disabled>Opening the gate…</button
+        ><button class="quiet" id="newWatch" hidden>New watch (erases your level and runes)</button
         ><button class="quiet" id="settings">Controls &amp; settings</button>
       </div>
     </section>
@@ -39,10 +40,37 @@
         ><strong>Iven Rusk</strong>
         <div class="bar"><i id="resolve"></i></div>
       </div>
+      <div id="flaskHud" title="Heal flasks · R to drink"><span class="flaskIcon"></span><b id="flaskCount">2</b></div>
+      <div id="runeHud"><span id="runeGain"></span><span class="small">RUNES</span><b id="runeCount">0</b></div>
       <div id="hint"></div>
       <div id="prompt" hidden></div>
       <div id="reticle" hidden>◇</div>
     </div>
+    <section id="restVeil" hidden aria-live="polite">
+      <div class="veilEmbers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="veilText">
+        <div class="kicker">GATEHOUSE STAIR</div>
+        <h2 id="veilTitle">Campfire</h2>
+        <div class="veilRule"></div>
+        <p id="veilTip"></p>
+      </div>
+      <div class="veilSpin" aria-hidden="true"></div>
+    </section>
+    <section id="rest" hidden>
+      <div class="kicker">GATEHOUSE STAIR · CAMPFIRE</div>
+      <h2>Rest</h2>
+      <div id="restMain">
+        <p id="restInfo"></p>
+        <button id="restLevel">Level up</button><button class="quiet" id="restLeave">Leave the fire  ·  E</button>
+      </div>
+      <div id="levelView" hidden>
+        <div id="lvHead"></div>
+        <div id="lvStats"></div>
+        <div class="kicker lvKicker">AFTER</div>
+        <div id="lvPreview"></div>
+        <button id="lvConfirm">Confirm</button><button class="quiet" id="lvBack">Back  ·  Esc</button>
+      </div>
+    </section>
     <section class="panel" id="modal" hidden>
       <article>
         <div class="kicker" id="eyebrow"></div>
@@ -60,8 +88,10 @@
             <dd>Space + direction</dd>
             <dt>Plant / recover torch</dt>
             <dd>F</dd>
-            <dt>Interact / listen</dt>
+            <dt>Interact / listen / rest</dt>
             <dd>E</dd>
+            <dt>Drink a flask</dt>
+            <dd>R</dd>
             <dt>Side view for motion review</dt><dd>V in exploration</dd>
             <dt>Pause</dt>
             <dd>Esc or P</dd>

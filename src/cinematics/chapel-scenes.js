@@ -231,9 +231,13 @@ function finishFilm() {
     return;
   }
   if (k === "fall") {
-    reset(true, true);
+    // He wakes at the campfire (0.40.0); what he carried lies at the chapel door (progress.js).
+    respawnAtCampfire();
     mode = "play";
-    announce(planted && flatDist(player, plant) > 1.7 ? "Chapel checkpoint · Your torch still stands where you planted it" : "Chapel checkpoint", planted ? 3 : 1.8);
+    const lost = PROG.lostLast ? `The ${PROG.lostLast} runes you left behind are lost. ` : "",
+      left = PROG.drop ? `Your ${PROG.drop.runes} runes lie at the chapel door.` : "",
+      torchNote = planted && flatDist(player, plant) > 1.7 ? " Your torch still stands where you planted it." : "";
+    announce((lost + left || "You wake by the fire.") + torchNote, lost || left || torchNote ? 4.5 : 1.8);
     return;
   }
   mode = "play";

@@ -23,6 +23,7 @@ function frame(now) {
     }
   }
   if (mode === "film") filmAdvance(dt);
+  if (mode === "rest") advanceRest(dt); // the campfire's transition screen and menu (rest.js)
   conduct();
   pose(mode === "play" && hitStop > 0 && !hitSlow ? 0.001 : dt);
   view(dt);

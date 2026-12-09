@@ -2,6 +2,84 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.40.4 · Dec 9, 2026 (review/systems-0400, merged to main; 0.40.0-0.40.3 were its review builds)
+Reid on 0.40.3: "his knees should be spread wider and feet on the floor, leaning forward on his knees. the
+readjust should just be a small stretch."
+- Seated pose (`SIT`, officer-rest.js): boots flat on the stone 0.27 m either side of centre, toes turned out
+  with the knees; trunk leaning forward ~50 deg with the forearms across the knees (elbows over them, ~68 deg
+  bend) and the hands between them; the sword stood point-down in front; head lifted toward the fire.
+- Readjustments are now one small stretch every 6-10 s (`FIDGETS.stretch`, `FIDGET_WAIT`): he sits up a little,
+  rolls his shoulders back and lifts his head, then settles forward again.
+- `rest_joints.py`: all within human ranges (trunk 50/55, torso-thigh 55 deg, knees 73 deg, no pops).
+
+## 0.40.3 · Dec 9, 2026 (review/systems-0400)
+Reid: "while resting the officer should be seated on the log and readjust himself every now and then".
+- Behind the transition screen he is put on the log; the rest view shows him seated there across the fire
+  (`officerSitLog` back in officer-rest.js, held at full sit; no walk, sit-down or stand-up).
+- **Readjustments** (`FIDGETS`): every 4-8 s one of: a weight shift onto one hip (hips slide and roll, trunk
+  stays upright), straightening the back with the shoulders rolling back, a look down the stair, re-settling the
+  forearms on the thighs, or sliding a foot forward and back. Smooth rise and settle, never the same twice running.
+- `tools/review/rest_joints.py` is back: runs every readjustment to both sides while seated and measures each frame
+  against human ranges (knees, hips, elbows, spine, neck, ankles, pops). All within range.
+- The hint line is cleared when you rest, so it doesn't sit over the view.
+
+## 0.40.2 · Dec 9, 2026 (review/systems-0400)
+Reid: "scrap the walk to and from the bench, as well as the sit and stand animation ... a quick transition
+screen that covers it ... when leaving ... tp the player back to where he was when he rested" (Elden Ring).
+- **Transition screen** (`#restVeil`, shell.html/style.css; flow in rest.js): fades up in 0.35 s, black with a
+  low ember glow and embers drifting up, the place ("GATEHOUSE STAIR"), a title ("Campfire" / "The watch
+  resumes"), a gold rule and a line of advice (`REST_TIPS`, rotating), a small turning ring at the corner.
+  Rest: health, flasks, breakables and the save are restored behind it; after ~1.6 s it fades onto a still view
+  of the fire and the seat log with the rest menu (the officer is hidden there). Leave: the screen again, he is
+  put back exactly where he stood and facing the same way, camera as it was, ~1.2 s.
+- Removed: the walk to the log, the sit and the stand (officerSitLog), the torch stood against the log, and
+  `rest_joints.py`. The seat log stays as set dressing.
+- Fix: the killing blow's knockback no longer carries into the respawn (reset clears `hurtState.push`).
+
+## 0.40.1 · Dec 9, 2026 (review/systems-0400)
+Reid's review of 0.40.0: the sit's legs went wonky, the Blender models were too plain, the camera was odd
+leaving the fire, and no joint may bend past what a human skeleton can.
+- **Sits on a log** now (`officerSitLog`, officer-rest.js), the ending's bench-sit method: he walks round the
+  fire to the seat log on the wall side (round it on the landing, never onto the treads), turns his back to it,
+  and lowers with the weight over his feet while the chest comes forward, then sets down and straightens.
+  Feet stay planted and slide 16 cm forward; forearms rest on the thighs, the sword hangs blade-down by his knee,
+  a carried torch is stood on the stone against the log. Standing is the same curve backward. Limbs blend from
+  the pose they are in (no elbow/knee flips), and the hands start from where the leaning body carries them.
+- **Joint ranges** checked every frame of the walk, turn, sit, hold and stand from two approaches
+  (`tools/review/rest_joints.py`): knee <= 150 deg and never bent backward, torso-to-thigh >= 50 deg, thigh out
+  <= 40 deg, elbow <= 150 deg and never bent backward, trunk lean <= 55, side bend <= 20, neck <= 50, ankles over
+  the stone, no joint jumping more than an ordinary walking foot does in a frame. All pass.
+- **Models rebuilt** (`campfire_build.py`): sculpted, displaced fieldstones (Poly Haven rock_boulder_dry), an ash
+  and burnt-ground bed (burned_ground_01), split bark logs (bark_brown_02) with charred tips whose crevices glow,
+  end grain, coals; a felled seat log on chocks with a branch stub; the flask with a bronze collar and foot ring,
+  leather cord, cork and red wax seal. Tinted to the chapel's tones in campfire.js. ~13k triangles in all.
+- **Leaving the fire**: the follow camera takes the fire view's bearing and dollies out along it (it used to
+  blend toward the old camera, then snap behind him).
+
+## 0.40.0 · Dec 9, 2026 (review/systems-0400)
+Systems slice from design bible 1 (sections 4, 6, 7; plan: project files systems/plan.md, approved by Reid with the
+sitting rest animation added). Iven's moves and damage untouched; rune amounts are placeholders until the
+damage (0.39.0) and AI passes.
+- **Campfire** on the gatehouse stair's top landing (`src/world/campfire.js`; Blender model
+  `production/props/campfire/campfire_build.py` -> `assets/props/campfire.glb`, nodes `campfire` and `flask`).
+  E rests: full health, flasks refilled, breakables back, respawn point. Not during the duel.
+- **Sitting at the fire** (`src/animation/officer-rest.js`): he steps to his place, lowers onto the floor facing
+  the fire (sword-side knee up, sword tip resting on the stone, other leg folded, torch stood upright at his side),
+  breathes, and stays seated while the rest and level-up menus are open; gets up when you leave (E / Esc).
+  Camera eases to a low front view across the fire (`rest.js`).
+- **Runes and levels** (`src/gameplay/progress.js`, menu in `rest.js`): cost `round(100*1.2^(L-1))`;
+  Vigor +6 health, Endurance +5 stamina, Might +5% sword damage, Guard -4% damage taken (compounding).
+  Bars grow with max health and stamina. Sources: Iven's defeat 800 (once per watch), a watchman's purse on the
+  stair 300 (E), `?runes=N` for testing.
+- **Death loop**: carried runes drop at the chapel door (boss death); touch to recover; die again first and
+  they are lost. Respawn moves from the chapel floor to the campfire (torch/shield keep-kit unchanged).
+- **Flasks**: R (R still rings at the rope). 2 at the start, +1 at levels 3, 6, 9, 12, 15, 18; 40% of max health
+  at the swallow (0.78 s of 1.4 s), walk 0.8 m/s while drinking, a hit before the swallow spills it. Torch-hand
+  drink; a carried torch is held down and out for it. HUD: flask count bottom left, runes bottom right.
+- **Save** in `localStorage["blackoutKeep.save"]` (v1: level, stats, runes, flasks, drop, finds, deaths).
+  Title shows Continue / New watch when a save exists.
+- Music: the rest track (chapel theme) plays at the fire as the placeholder.
+- Checks: `tools/review/systems.py` (22 numeric checks), sheet `tools/review/systems_sheet.py`.
 ## 0.39.0 · Dec 9, 2026 (review/iven-damage-0390, merged to main)
 Iven damage rebalance (Luke's playtest: "his biggest impacts should do the most damage, smaller attacks less";
 plan: project files damage/plan.md, approved by Reid). Damage only: timings, hit windows, AI, flinch sizes and

@@ -15,10 +15,11 @@
         <div class="sigil" aria-hidden="true">♜</div>
         <div class="kicker">THE CHAPEL WATCH</div>
         <h1>Blackout<br />Keep</h1>
-        <div class="build-version">Build 0.39.0</div>
+        <div class="build-version">Build 0.40.4</div>
         <div class="rule"></div>
         <p>Find the chapel bell. Signal the missing surveyor.</p>
         <button id="begin" disabled>Opening the gate…</button
+        ><button class="quiet" id="newWatch" hidden>New watch (erases your level and runes)</button
         ><button class="quiet" id="settings">Controls &amp; settings</button>
       </div>
     </section>
@@ -39,10 +40,37 @@
         ><strong>Iven Rusk</strong>
         <div class="bar"><i id="resolve"></i></div>
       </div>
+      <div id="flaskHud" title="Heal flasks · R to drink"><span class="flaskIcon"></span><b id="flaskCount">2</b></div>
+      <div id="runeHud"><span id="runeGain"></span><span class="small">RUNES</span><b id="runeCount">0</b></div>
       <div id="hint"></div>
       <div id="prompt" hidden></div>
       <div id="reticle" hidden>◇</div>
     </div>
+    <section id="restVeil" hidden aria-live="polite">
+      <div class="veilEmbers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="veilText">
+        <div class="kicker">GATEHOUSE STAIR</div>
+        <h2 id="veilTitle">Campfire</h2>
+        <div class="veilRule"></div>
+        <p id="veilTip"></p>
+      </div>
+      <div class="veilSpin" aria-hidden="true"></div>
+    </section>
+    <section id="rest" hidden>
+      <div class="kicker">GATEHOUSE STAIR · CAMPFIRE</div>
+      <h2>Rest</h2>
+      <div id="restMain">
+        <p id="restInfo"></p>
+        <button id="restLevel">Level up</button><button class="quiet" id="restLeave">Leave the fire  ·  E</button>
+      </div>
+      <div id="levelView" hidden>
+        <div id="lvHead"></div>
+        <div id="lvStats"></div>
+        <div class="kicker lvKicker">AFTER</div>
+        <div id="lvPreview"></div>
+        <button id="lvConfirm">Confirm</button><button class="quiet" id="lvBack">Back  ·  Esc</button>
+      </div>
+    </section>
     <section class="panel" id="modal" hidden>
       <article>
         <div class="kicker" id="eyebrow"></div>
@@ -60,8 +88,10 @@
             <dd>Space + direction</dd>
             <dt>Plant / recover torch</dt>
             <dd>F</dd>
-            <dt>Interact / listen</dt>
+            <dt>Interact / listen / rest</dt>
             <dd>E</dd>
+            <dt>Drink a flask</dt>
+            <dd>R</dd>
             <dt>Side view for motion review</dt><dd>V in exploration</dd>
             <dt>Pause</dt>
             <dd>Esc or P</dd>
@@ -120,7 +150,7 @@
       <button id="filmSkip">Space · Skip scene</button>
     </div>
     <div id="error" hidden></div>
-    <script>window.assetPaths={"keeper-rough.jpg": "assets/characters/keeper-rough.jpg", "bellkeeper.ogg": "assets/audio/bellkeeper.ogg", "bellkeeper-rise.ogg": "assets/audio/bellkeeper-rise.ogg", "undercroft.ogg": "assets/audio/undercroft.ogg", "vigil.ogg": "assets/audio/vigil.ogg", "floor-normal.jpg": "assets/chapel/kit/floor-normal.jpg", "floor-rough.jpg": "assets/chapel/floor-rough.jpg", "floor-color.jpg": "assets/chapel/kit/floor-color.jpg", "wall-color.jpg": "assets/chapel/wall-color.jpg", "wall-normal.jpg": "assets/chapel/wall-normal.jpg", "wall-rough.jpg": "assets/chapel/wall-rough.jpg", "officer.glb": "assets/characters/officer.glb", "officer-sword.glb": "assets/characters/officer-sword.glb", "iven.glb": "assets/characters/iven.glb", "clapper.glb": "assets/props/clapper.glb", "officer-shield.glb": "assets/props/officer-shield.glb", "chapel.glb": "assets/chapel/chapel.glb", "chapel-light.png": "assets/chapel/chapel-light.png", "brick-color.jpg": "assets/chapel/kit/brick-color.jpg", "brick-normal.jpg": "assets/chapel/kit/brick-normal.jpg", "brick-orm.jpg": "assets/chapel/kit/brick-orm.jpg", "block-color.jpg": "assets/chapel/kit/block-color.jpg", "block-normal.jpg": "assets/chapel/kit/block-normal.jpg", "block-orm.jpg": "assets/chapel/kit/block-orm.jpg", "floor-orm.jpg": "assets/chapel/kit/floor-orm.jpg", "rubble-color.jpg": "assets/chapel/kit/rubble-color.jpg", "rubble-normal.jpg": "assets/chapel/kit/rubble-normal.jpg", "rubble-orm.jpg": "assets/chapel/kit/rubble-orm.jpg", "plaster-color.jpg": "assets/chapel/kit/plaster-color.jpg", "plaster-normal.jpg": "assets/chapel/kit/plaster-normal.jpg", "plaster-orm.jpg": "assets/chapel/kit/plaster-orm.jpg", "wood-color.jpg": "assets/chapel/kit/wood-color.jpg", "wood-normal.jpg": "assets/chapel/kit/wood-normal.jpg", "wood-orm.jpg": "assets/chapel/kit/wood-orm.jpg", "planks-color.jpg": "assets/chapel/kit/planks-color.jpg", "planks-normal.jpg": "assets/chapel/kit/planks-normal.jpg", "planks-orm.jpg": "assets/chapel/kit/planks-orm.jpg", "rust-color.jpg": "assets/chapel/kit/rust-color.jpg", "rust-normal.jpg": "assets/chapel/kit/rust-normal.jpg", "rust-orm.jpg": "assets/chapel/kit/rust-orm.jpg", "chapel-props.json": "assets/chapel/chapel-props.json", "dirt-color.jpg": "assets/chapel/kit/dirt-color.jpg", "decals.png": "assets/chapel/decals.png", "altar.glb": "assets/props/chapel/altar.glb", "brazier.glb": "assets/props/chapel/brazier.glb", "statue.glb": "assets/props/chapel/statue.glb", "double_door.glb": "assets/props/chapel/double_door.glb", "chapel_furniture.glb": "assets/props/chapel/chapel_furniture.glb", "chapel_dressing.glb": "assets/props/chapel/chapel_dressing.glb"};</script>
+    <script>window.assetPaths={"keeper-rough.jpg": "assets/characters/keeper-rough.jpg", "bellkeeper.ogg": "assets/audio/bellkeeper.ogg", "bellkeeper-rise.ogg": "assets/audio/bellkeeper-rise.ogg", "undercroft.ogg": "assets/audio/undercroft.ogg", "vigil.ogg": "assets/audio/vigil.ogg", "floor-normal.jpg": "assets/chapel/kit/floor-normal.jpg", "floor-rough.jpg": "assets/chapel/floor-rough.jpg", "floor-color.jpg": "assets/chapel/kit/floor-color.jpg", "wall-color.jpg": "assets/chapel/wall-color.jpg", "wall-normal.jpg": "assets/chapel/wall-normal.jpg", "wall-rough.jpg": "assets/chapel/wall-rough.jpg", "officer.glb": "assets/characters/officer.glb", "officer-sword.glb": "assets/characters/officer-sword.glb", "iven.glb": "assets/characters/iven.glb", "clapper.glb": "assets/props/clapper.glb", "officer-shield.glb": "assets/props/officer-shield.glb", "chapel.glb": "assets/chapel/chapel.glb", "chapel-light.png": "assets/chapel/chapel-light.png", "brick-color.jpg": "assets/chapel/kit/brick-color.jpg", "brick-normal.jpg": "assets/chapel/kit/brick-normal.jpg", "brick-orm.jpg": "assets/chapel/kit/brick-orm.jpg", "block-color.jpg": "assets/chapel/kit/block-color.jpg", "block-normal.jpg": "assets/chapel/kit/block-normal.jpg", "block-orm.jpg": "assets/chapel/kit/block-orm.jpg", "floor-orm.jpg": "assets/chapel/kit/floor-orm.jpg", "rubble-color.jpg": "assets/chapel/kit/rubble-color.jpg", "rubble-normal.jpg": "assets/chapel/kit/rubble-normal.jpg", "rubble-orm.jpg": "assets/chapel/kit/rubble-orm.jpg", "plaster-color.jpg": "assets/chapel/kit/plaster-color.jpg", "plaster-normal.jpg": "assets/chapel/kit/plaster-normal.jpg", "plaster-orm.jpg": "assets/chapel/kit/plaster-orm.jpg", "wood-color.jpg": "assets/chapel/kit/wood-color.jpg", "wood-normal.jpg": "assets/chapel/kit/wood-normal.jpg", "wood-orm.jpg": "assets/chapel/kit/wood-orm.jpg", "planks-color.jpg": "assets/chapel/kit/planks-color.jpg", "planks-normal.jpg": "assets/chapel/kit/planks-normal.jpg", "planks-orm.jpg": "assets/chapel/kit/planks-orm.jpg", "rust-color.jpg": "assets/chapel/kit/rust-color.jpg", "rust-normal.jpg": "assets/chapel/kit/rust-normal.jpg", "rust-orm.jpg": "assets/chapel/kit/rust-orm.jpg", "chapel-props.json": "assets/chapel/chapel-props.json", "dirt-color.jpg": "assets/chapel/kit/dirt-color.jpg", "decals.png": "assets/chapel/decals.png", "altar.glb": "assets/props/chapel/altar.glb", "brazier.glb": "assets/props/chapel/brazier.glb", "statue.glb": "assets/props/chapel/statue.glb", "double_door.glb": "assets/props/chapel/double_door.glb", "chapel_furniture.glb": "assets/props/chapel/chapel_furniture.glb", "chapel_dressing.glb": "assets/props/chapel/chapel_dressing.glb", "campfire.glb": "assets/props/campfire.glb"};</script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vendor/postprocessing.js"></script>
@@ -141,6 +171,7 @@
 <script src="src/render/torch-chain-quality.js"></script>
 <script src="src/render/glint.js"></script>
 <script src="src/world/chapel-fight-light.js"></script>
+<script src="src/world/campfire.js"></script>
 <script src="src/characters/iven-model.js"></script>
 <script src="src/world/flood-marks-and-pipe.js"></script>
 <script src="src/animation/walk-clip.js"></script>
@@ -150,6 +181,7 @@
 <script src="src/animation/officer-clips.js"></script>
 <script src="src/animation/inertialize.js"></script>
 <script src="src/animation/officer-anim.js"></script>
+<script src="src/animation/officer-rest.js"></script>
 <script src="src/animation/officer-hands.js"></script>
 <script src="src/animation/officer-shield.js"></script>
 <script src="src/animation/officer-attack.js"></script>
@@ -167,6 +199,7 @@
 <script src="src/ui/menu.js"></script>
 <script src="src/core/checkpoint.js"></script>
 <script src="src/gameplay/interaction.js"></script>
+<script src="src/gameplay/progress.js"></script>
 <script src="src/gameplay/movement.js"></script>
 <script src="src/combat/officer-moves.js"></script>
 <script src="src/combat/sword.js"></script>
@@ -182,6 +215,7 @@
 <script src="src/ui/hud.js"></script>
 <script src="src/core/simulation.js"></script>
 <script src="src/camera/follow.js"></script>
+<script src="src/gameplay/rest.js"></script>
 <script src="src/input/desktop.js"></script>
 <script src="src/review/telemetry.js"></script>
 <script src="src/render/perf.js"></script>

@@ -4,7 +4,13 @@
 function reset(near = false, keepKit = false) {
   const kit = keepKit ? { planted, shieldOut, plant: plant.clone() } : null;
   phase = "walk";
-  hp = stamina = 100;
+  hp = maxHp(); // levels (progress.js)
+  stamina = maxStamina();
+  drinkAct = restAct = null;
+  el("rest").hidden = true;
+  el("restVeil").classList.remove("shown");
+  knight.rig.visible = torch.visible = true;
+  hurtState.push.set(0, 0, 0); // the killing blow's knockback isn't carried into the respawn (0.40.2)
   guard = 125;
   roll = 0;
   attack = move = null;
@@ -58,12 +64,24 @@ function begin() {
   openScore();
   el("cover").hidden = true;
   closePopup();
+  if (!loadProgress()) newProgress();
   reset();
+  testRunes();
   mode = "play";
   capture();
-  announce("WASD to walk · Shift to sprint · E at the bell rope", 6);
+  announce(PROG.level > 1 || PROG.runes || PROG.deaths ? "The watch continues · R to drink a flask" : "WASD to walk · Shift to sprint · E at the bell rope · R to drink a flask", 6);
 }
 el("begin").onclick = begin;
+// A save in this browser: the title offers to continue it or to start a new watch (wipes it).
+el("newWatch").onclick = () => {
+  newProgress();
+  begin();
+};
+function titleSaveButtons() {
+  const saved = hasSave();
+  el("newWatch").hidden = !saved;
+  return saved;
+}
 // Browsers only allow sound after a gesture: the first click or key on the title starts its music.
 function wakeScore() {
   if (mode !== "cover") return;
@@ -85,5 +103,5 @@ loadManager.onError = (url) => {
 };
 if (assetsReady) {
   el("begin").disabled = false;
-  el("begin").textContent = "Enter the keep  →";
+  el("begin").textContent = titleSaveButtons() ? "Continue the watch  →" : "Enter the keep  →";
 }

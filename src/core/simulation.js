@@ -5,6 +5,10 @@ function update(dt) {
   let sprinting = false;
   elapsed += dt;
   if (torchAct) advanceTorchAct(dt);
+  advanceDrink(dt); // flask (progress.js)
+  advanceRest(dt); // sitting down / getting up at the campfire (rest.js)
+  progressUpdate(dt); // dropped runes and rune finds
+  campfireFlicker();
   updateGuard(dt);
   hurt = Math.max(0, hurt - dt);
   updateFlinch(dt);
@@ -45,13 +49,14 @@ function update(dt) {
     const input = attack || guardBroken > 0 || flinchLocked() ? vec(0, 0, 0) : movement();
     sprinting =
       !attack &&
+      !drinkAct &&
       guarding === 0 &&
       input.lengthSq() > 0 &&
       stamina > 1 &&
       (keys.has("ShiftLeft") || keys.has("ShiftRight"));
     // In the fight he moves at a run (Reid: strafing felt painstakingly slow at 2.15 m/s).
     const wish = input.multiplyScalar(
-      sprinting ? 3.9 : guarding > 0 ? Math.min(SHIELD.walk, phase === "duel" ? 3.05 : 1.75) : phase === "duel" ? 3.05 : 1.75,
+      drinkAct ? FLASK.walk : sprinting ? 3.9 : guarding > 0 ? Math.min(SHIELD.walk, phase === "duel" ? 3.05 : 1.75) : phase === "duel" ? 3.05 : 1.75,
     );
     if (sprinting) stamina = Math.max(0, stamina - 10 * dt);
     // Exploring, a gentle change of heading (the camera steering him, 0.27.0) turns the travel instead of
@@ -156,7 +161,7 @@ function update(dt) {
     }
   } else if (!roll && !sprinting)
     stamina = Math.min(
-      100,
+      maxStamina(),
       stamina + (phase === "duel" ? 17 : 30) * (guarding > 0 ? SHIELD.regen : 1) * dt,
     );
   keeperAI(dt);

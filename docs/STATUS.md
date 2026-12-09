@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.37.0 on main (3-hit shockwave punish; 0.35.0 yoke check + knockdown)
-**Main branch:** 0.37.0, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.40.4 on main (systems slice: runes, levels, campfire, flasks, save; 0.39.0 Iven damage rebalance)
+**Main branch:** 0.40.4, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -29,6 +29,11 @@ with the officer and Iven rebuilt on real skeletons.
 | Performance pass for High on Reid's M2 (plan: project files perf/perf-plan.md) | Claude | Done, on main (0.31.0) |
 
 ## Next
+
+0. **Systems slice** 0.40.4 merged Dec 9: runes, levels, campfire rest behind an ER-style transition screen
+   (seated on the log, leaning on his knees, an occasional stretch; `SIT`/`FIDGETS` in officer-rest.js, check `rest_joints.py`),
+   flasks, rune drop/recovery, save. Tune `STAT`, `RUNES`, `RUNE_FINDS`, `FLASK` (progress.js), `REST`/`REST_TIPS` (rest.js),
+   `CAMPFIRE` (campfire.js). sword.js `injure`/`resolveHit` carry the Guard/Might multipliers on top of 0.39.0's `IVEN_DAMAGE`. Rune rewards get tuned after the damage/agility/AI passes. Check `tools/review/systems.py`.
 
 Done and merged (details in CHANGELOG): Rodin officer and Iven, sword, shield, strafe, attacks rework and
 follow-ups, deaths, cutscenes, finger bones, hit feedback, lighting, environment quick win, stone kit, chapel

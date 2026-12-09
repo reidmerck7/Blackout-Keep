@@ -38,7 +38,7 @@ const guardInput = () => guardHeld || keys.has("KeyK");
 const canGuard = () =>
   shieldOut && !shieldAct && !roll && !attack && !torchAct && guardBroken <= 0 && hurt <= 0.18 && !knockActive();
 function toggleShield() {
-  if (mode !== "play" || roll || knockActive() || attack || torchAct || shieldAct) return;
+  if (mode !== "play" || roll || knockActive() || attack || torchAct || shieldAct || drinkAct || restActive()) return;
   if (!shieldOut && !planted) {
     announce("Plant your torch with F to take up the shield.", 2.2);
     return;

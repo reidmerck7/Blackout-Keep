@@ -115,6 +115,7 @@ function pose(dt) {
       torch.position.addScaledVector(vec(0, 1, 0).applyQuaternion(torch.quaternion), 0.19 - 0.33 * down);
     }
   }
+  if (knight.officerModel) officerRestProps(); // the flask in hand; the torch held clear while drinking
   fireLight.position.copy(torch.position).add(vec(0, 0.38, 0));
   if (!planted && knight.officerModel) {
     // A flame at arm's length would blow out the armour nearest it. Keep the light at least

@@ -50,7 +50,9 @@ addEventListener("keydown", (e) => {
       interact();
       break;
     case "KeyR":
-      if (
+      // R drinks a flask (progress.js), except at the rope, where it rings.
+      if (!(phase === "choice" && heldRope && flatDist(player, rope) < 2.3)) drinkFlask();
+      else if (
         phase === "choice" &&
         heldRope &&
         ropeWait <= 0 &&
