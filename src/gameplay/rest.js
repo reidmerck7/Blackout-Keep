@@ -51,7 +51,7 @@ function startRest() {
   noticeEnd = 0; // clear any hint off the rest view
   el("hint").style.opacity = 0;
   showVeil("Campfire");
-  sound(196, 1.6, "sine", 0.05, 294);
+  if (!scoreSting("ember-kindle")) sound(196, 1.6, "sine", 0.05, 294);
   event("rest");
   return true;
 }
@@ -123,6 +123,7 @@ function leaveRest() {
   if (!restAct || restAct.stage !== "menu") return;
   el("rest").hidden = true;
   Object.assign(restAct, { stage: "out", t: 0 });
+  scoreSting("ember-rise", 0.75);
   showVeil("The watch resumes");
 }
 function openLevelView() {

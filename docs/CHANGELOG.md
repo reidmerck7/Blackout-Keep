@@ -2,6 +2,16 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.44.0 · Dec 9, 2026 (review/campfire-music-0440)
+Campfire music (queue item 1 of the music plan): resting no longer borrows the chapel/title theme.
+- New track "Ember" (production/score_rest.py, assets/audio/ember.ogg, ~69 s loop, D minor like the rest of
+  the score): harp arpeggios over a warm string bed, the cello sings the chapel theme's rising third and its
+  answer, a far flute once a loop. Plays from the top each rest, fades in under the veil, out as he stands.
+- Veil stings: "kindle" (harp roll up D minor + string swell) as the screen covers when he sits, replacing the
+  synth blip; "rise" (the signal falling A-F-D) as he stands to leave. score.js `scoreSting()`.
+- The chapel theme stays the title/pause music; exploration resumes as before after resting. Tune levels in
+  score.js `SCORE.ember` and the stings' gain in rest.js.
+
 ## 0.43.0 · Dec 9, 2026 (review/iven-ai-0420, merged to main; includes 0.42.1)
 Reid on 0.42.0: "he feels much harder, but I think our damage might just be too high... or maybe his health is
 too low"; then: a sweeping range attack (two full circles on the chain), and "he should be able to dodge our
