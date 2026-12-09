@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.35.0 · Dec 9, 2026 (review/shoulder-knockdown-0350)
+## 0.35.0 · Dec 9, 2026 (review/shoulder-knockdown-0350, merged to main)
 Iven's yoke check reworked, and a player knockdown (Luke's playtest; plan: project files shoulder-check/plan.md).
 - Yoke check tell: wind-up 0.58 -> 0.95 s. He folds deep over his knees, turns the yoke end at you, the back foot
   slides away, holds the coil with a shudder, stamps (sound + dust) and drives. Recover 0.75 s. His answer to
