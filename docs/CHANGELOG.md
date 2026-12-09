@@ -2,6 +2,15 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.41.1 · Dec 9, 2026 (review/iven-agility-0410, awaiting Reid's review)
+Reid on 0.41.0: "I love it", but use the Falling sky from closer and he's still "much too easy". Quick knobs only;
+the move-choice AI rework is its own thread (0.42.0).
+- Falling sky from 4.5 m out (was 7), after 0.35 s (was 0.6), at most every 6 / 4.5 s (was 8 / 5.5).
+- Chains 55% / 70% (was 42 / 60), gives ground 10% / 4% (was 20 / 8), cooldown 0.15 / 0.08 s (was 0.25 / 0.12),
+  phase-one wind-ups 0.75-1.1x (was 0.8-1.25x), glide openers 50% (was 35%).
+- Bot (6 rounds): 5/6 wins, 10 hits taken (0.41.0: 5/6, 11). The bot stands at 2.4 m and dodges on reflex, so it
+  barely sees the closer Falling sky; Reid's playtest is the real measure.
+
 ## 0.41.0 · Dec 9, 2026 (review/iven-agility-0410, awaiting Reid's review)
 Iven agility and drama pass (Luke's playtest: "more dramatic, unnaturally agile for his age"; plan: project files
 agility/plan.md, approved by Reid; references frame-stepped by Astra, two PDFs, incl. ER rig yaw tracks).

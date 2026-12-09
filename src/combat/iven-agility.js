@@ -19,7 +19,7 @@ const AGILITY = {
   aliveIn: 0.5,
   minWind: 0.45, // no wind-up shorter than this, phase two included
   chainGap: 0.2, // was 0.35: the next move of a chain starts this long after the hit window
-  cooldown: [0.25, 0.12], // was 0.38 / 0.22
+  cooldown: [0.15, 0.08], // was 0.38 / 0.22 (0.41.0: 0.25 / 0.12)
   // Tracking holds, per move: chance [phase one, phase two], length range. long = the rare Margit hold.
   holds: {
     slam: { p: [0.3, 0.4], len: [0.35, 0.65], long: 0.1, longLen: [1.2, 1.5] },
@@ -30,7 +30,7 @@ const AGILITY = {
   },
   hopOpener: 0.25, // a slam or a cast from close range opens with a back-hop this often
   highHop: 0.35, // giving ground after a big move (slam, whirl, leaps): the high back-hop this often
-  glide: { chance: 0.35, from: 3.4, to: 7, carry: 1.0 }, // far out (in his sizes): glide in and attack
+  glide: { chance: 0.5, from: 3.4, to: 7, carry: 1.0 }, // far out (in his sizes): glide in and attack
   skip: 0.5, // chance of one side-skip while circling
   followAfterLand: 0.13, // Margit: the next attack starts 0.12-0.15 s after a back-hop lands
 };

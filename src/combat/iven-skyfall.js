@@ -7,9 +7,9 @@
    Malenia's Waterfowl and the Crucible Knight's dive (the hang), Godfrey's stomp rings (the band).
    Timing (wind-up excluded): rise 0.5 s, hang SKY.hang (random), drop 0.2 s. No lights (Reid's lighting rule). */
 const SKY = {
-  far: 7, // he only does it from here out
-  wait: 0.6, // seconds the officer must stay that far before he considers it
-  every: [8, 5.5], // at most once per this many seconds (phase one, two); was 10 / 7 (Reid: slightly more often)
+  far: 4.5, // he only does it from here out (was 7; Reid, 0.41.1: use it from closer)
+  wait: 0.35, // (was 0.6) seconds the officer must stay that far before he considers it
+  every: [6, 4.5], // 0.41.1, was 8 / 5.5; // at most once per this many seconds (phase one, two); was 10 / 7 (Reid: slightly more often)
   chance: [0.65, 0.8], // was 0.5 / 0.67
   apex: 4.8, // metres above the floor (raised clapper tops out ~8.4 m; the bell's body starts at 9.6 m)
   rise: 0.5,

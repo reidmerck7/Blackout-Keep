@@ -94,7 +94,8 @@ function chooseMove(forced, opts = {}) {
   // Wind-up: anywhere from quick to slow; quicker in the second phase; a slam may be held at the top.
   // heft: the bigger body (0.12) winds the sweep a little longer, so its wider arc stays readable.
   if (type === "skyfall" && !opts.scale) opts = { ...opts, scale: iven2.quick ? 0.85 + 0.1 * ivenRand() : 0.95 + 0.15 * ivenRand() };
-  let scale = (opts.scale || (iven2.quick ? 0.7 + 0.25 * ivenRand() : 0.8 + 0.45 * ivenRand())) * (moves[type].heft || 1);
+  // 0.41.1: phase one winds 0.75-1.1x (was 0.8-1.25x); the held tells keep them readable.
+  let scale = (opts.scale || (iven2.quick ? 0.7 + 0.25 * ivenRand() : 0.75 + 0.35 * ivenRand())) * (moves[type].heft || 1);
   scale = Math.max(scale, AGILITY.minWind / base.wind); // no wind-up under 0.45 s (0.41.0)
   // Tracking holds (0.41.0; the falling bell since 0.18.1): he holds the tell and keeps turning to you, so a
   // roll on reflex lands in it. Now also short holds on the sweep, upswing and hook, and a rare long hold on
@@ -123,7 +124,7 @@ function chooseMove(forced, opts = {}) {
   if (type === "skyfall") skyfallSetup(move, opts);
   move.trackUntil = ivenTrackUntil(move);
   // Sometimes the momentum carries straight into a second move.
-  const chainChance = iven2.quick ? 0.6 : 0.42; // was 0.55 / 0.3 (Reid: too easy after 0.17.0)
+  const chainChance = iven2.quick ? 0.7 : 0.55; // 0.41.1 (Reid: "much too easy"), was 0.6 / 0.42 // was 0.55 / 0.3 (Reid: too easy after 0.17.0)
   if (!opts.noChain && !move.queue && ivenRand() < chainChance) {
     const follow = { sweep: "slam", hook: "sweep", shoulder: "sweep", slam: null, cast: null, upswing: "slam", whirl: null, leap: "sweep",
       skyfall: iven2.quick ? "sweep" : null }[type];
@@ -391,7 +392,7 @@ function keeperAI(dt) {
     // Sometimes he gives ground after a move and circles before the next (0.17.0). Not out of a
     // stuck slam (that opening is the player's), and less often once he quickens.
     iven2.pace = null;
-    if (!m.stuck && ivenRand() < (iven2.quick ? 0.08 : 0.2)) {
+    if (!m.stuck && ivenRand() < (iven2.quick ? 0.04 : 0.1)) { // 0.41.1, was 0.08 / 0.2
       const dir = ivenRand() < 0.5 ? -1 : 1;
       iven2.side = dir;
       const t = 0.8 + 0.6 * ivenRand(),
