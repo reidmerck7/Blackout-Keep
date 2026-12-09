@@ -27,6 +27,31 @@ the lore is used only where it helps (the Keep has had 112 years to change; the 
 6. **Non-linear still holds**, but zone 1 is deliberately close to a line with two loops and one locked door
    (the hook to zone 2). Width grows from zone 2 on.
 
+## 1b. Boss ladder (Reid, Dec 9)
+
+Reid's rules: 7-8 bosses in total, each crazier, more dramatic, more eye-catching and harder than the last. A few
+humanoids are fine, creatures and monsters are welcome. **Iven is the tutorial: the easiest and least impressive.**
+About 8-10 minutes of crawling between arenas, shorter where it helps.
+
+Proposed ladder (placeholders, to be developed in `boss-roster.md`; zone numbers are not final):
+
+| # | Boss | Type | Scale | Hook |
+|---|------|------|-------|------|
+| 1 | Iven, the bell-keeper | Humanoid | 2.25 m | Tutorial. Readable, fair, plain bell-and-clapper. Already built. |
+| 2 | Gaoler (zone 1 elite) is not counted; zone 2 boss: a creature of the flooded cistern | Creature | 3-4 m | First non-human. Two clear phases, water as arena terrain. |
+| 3 | A fallen watch captain | Humanoid | 2.5 m | Duelist with a torch-hunting mechanic; the dark-vs-light lesson. |
+| 4 | Ossuary swarm-mass | Monster | 5 m | Bones that reassemble. First big silhouette. |
+| 5 | A rival keeper with a second body | Humanoid | 3 m | Two bodies, one health bar, spatial puzzle. |
+| 6 | Bell-wyrm in the tower shaft | Creature | 8 m | Vertical arena, arena changes mid-fight. |
+| 7 | The drowned engine | Monster | 10 m+ | Environment is the boss; set-piece. |
+| 8 | Final: the thing the Keep was built to hold | Monster | 12 m+ | Multi-phase, longest cutscene, hardest. |
+
+Rules: each boss adds one new thing (a verb for the player or a trick for the arena), arena size and spectacle
+climb with the ladder, and **only Iven is allowed to be plain**. Humanoids at 1, 3 and 5 only; the rest are creatures
+and monsters. Mid-bosses (Gaoler and similar elites) are not on this ladder and can be re-used.
+Cost note: bosses 6-8 are the expensive ones (new rigs, new animation sets, Rodin and Blender per boss), so the
+ladder sets the Rodin budget order: spend about 3-4 jobs per boss and the rest on arenas and props.
+
 ## 2. Pacing target
 
 - **First-time player, no skips: 8-10 minutes from the first step to the fog door.** That includes about 4 minutes of
@@ -136,7 +161,7 @@ reach Hyper3D, so Blender builds are preferred for anything architectural.
 
 **Length risk:** 5-6 hours of game from six areas at about 10 minutes each is about 1 hour of first-pass crawl.
 It only reaches the target if later zones are bigger and non-linear (20-30 minutes each) and deaths, farming and
-exploration fill the rest. Zone 1 is intentionally the shortest. This is the biggest open scope question.
+exploration fill the rest. Zone 1 is intentionally the shortest. With 8 bosses at about 8-10 minutes between arenas, a first pass is roughly 65-80 minutes of crawl plus fights and deaths; Reid says gaps can shrink but the hours still have to come from bigger zones, optional vaults and the death loop. This is the biggest open scope question.
 
 **Dependencies:** a parallel thread is building Iven's 3-hit punish and shockwave, then the damage rebalance, agility
 pass and move-choice AI. Rune rewards and the "recommended level" should be re-checked after that rebalance.
