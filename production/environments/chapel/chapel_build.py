@@ -282,7 +282,23 @@ doorway(3 * math.pi / 2, 2.4, 90, True)
 # broken pew) is damaged: a bite out of its shaft, two colonnettes snapped, their pieces at its foot.
 DAMAGED = 5
 def drum(r, y0, y1, x, z, seed, segs, taper=1.0, **kw):
-    return finish(stone_kit.cut_drum(r, y1 - y0, stone_kit.rigid((x, (y0 + y1) / 2, z), 0.0), seed, segs, taper, **kw), "block")
+    ob = stone_kit.cut_drum(r, y1 - y0, stone_kit.rigid((x, (y0 + y1) / 2, z), 0.0), seed, segs, taper, **kw)
+    if kw.get("bite"):                                            # fresh breaks: paler, smoother stone (plaster set)
+        cy = (y0 + y1) / 2
+        cs = [(Vector(G(x + r * math.cos(a), cy + yy, z + r * math.sin(a))), br * 0.95) for a, yy, br in kw["bite"]]
+        bm = bmesh.new(); bm.from_mesh(ob.data)
+        def carved(f):
+            fc = f.calc_center_median()
+            return math.hypot(fc.x - x, fc.y + z) < r - 0.04 and any((fc - c).length < rr for c, rr in cs)
+        inside = [f for f in bm.faces if carved(f)]
+        if inside:
+            bm2 = bm.copy()
+            keep = set(f.index for f in inside)
+            bmesh.ops.delete(bm, geom=inside, context="FACES"); bm.to_mesh(ob.data)
+            bmesh.ops.delete(bm2, geom=[f for f in bm2.faces if f.index not in keep], context="FACES")
+            ob2 = new_obj("break", bm2); finish(ob2, "plaster")
+        bm.free()
+    return finish(ob, "block")
 def lying(r, length, x, y, z, yaw, seed, roll=0.0):
     """A broken colonnette piece lying on the floor: the drum's axis turned horizontal along yaw."""
     cy_, sy_ = math.cos(yaw), math.sin(yaw)
@@ -305,17 +321,23 @@ for ci, (x, z) in enumerate(COLS):
         cuts.append(min(7.9, cuts[-1] + rs.uniform(0.9, 1.25)))
     cuts[-1] = 7.9
     for k, (a, b) in enumerate(zip(cuts, cuts[1:])):
-        bite = (inward + 0.15, -0.1, 0.36) if ci == DAMAGED and k == 1 else None
+        hh = (b - a) / 2                                           # one big break across the joint of drums 2 and 3
+        bite = None
+        if ci == DAMAGED and k == 1: bite = [(inward + 0.1, hh, 0.62), (inward - 0.45, -0.2, 0.3), (inward + 1.25, hh * 0.4, 0.7)]
+        if ci == DAMAGED and k == 2: bite = [(inward + 0.1, -hh, 0.55), (inward + 1.25, -hh, 0.6)]
         drum(0.6 - 0.02 * (a - 0.68) / 7.22, a + 0.004, b - 0.004, x + rs.uniform(-0.006, 0.006), z + rs.uniform(-0.006, 0.006),
-             sd + 10 + k, 28, chip=0.022, bite=bite, decimate=0.3, hide=("down", "up"))
-    snapped = sorted(range(8), key=lambda k: abs(math.remainder(k * math.pi / 4 + math.pi / 8 - inward, 2 * math.pi)))[:2]
+             sd + 10 + k, 28, chip=0.022, bite=bite, decimate=0.3, hide=() if bite else ("down", "up"))
+    snapped = sorted(range(8), key=lambda k: abs(math.remainder(k * math.pi / 4 + math.pi / 8 - inward, 2 * math.pi)))[:3]
     for k in range(8):
         a = k * math.pi / 4 + math.pi / 8
         cx, cz = x + 0.6 * math.cos(a), z + 0.6 * math.sin(a)
         j = [0.68, rs.uniform(2.6, 3.2), rs.uniform(5.2, 5.8), 7.9]
         for m, (y0, y1) in enumerate(zip(j, j[1:])):
-            if ci == DAMAGED and k in snapped and m == 0:
-                drum(0.14, y0, y0 + 0.35 + 0.2 * (k == snapped[0]), cx, cz, sd + 40 + k, 8, chip=0.03, spall=2, decimate=0.5)
+            if ci == DAMAGED and k in snapped and m == 0:            # stubs left on the base
+                drum(0.14, y0, y0 + 0.3 + 0.25 * snapped.index(k) % 0.5, cx, cz, sd + 40 + k, 8, chip=0.03, spall=2, decimate=0.5)
+                continue
+            if ci == DAMAGED and k == snapped[0] and m == 1:         # the nearest one lost its middle length too:
+                drum(0.14, y1 - 0.7, y1 - 0.003, cx, cz, sd + 45, 8, chip=0.03, spall=2, decimate=0.5)  # a stub hangs
                 continue
             drum(0.14 - 0.01 * (y0 - 0.68) / 7.22, y0 + 0.003, y1 - 0.003, cx, cz, sd + 20 + k * 3 + m, 8, chip=0.018,
                  spall=1 + (ci == DAMAGED and k in snapped), decimate=0.35, hide=("down", "up"))
@@ -328,7 +350,12 @@ for ci, (x, z) in enumerate(COLS):
         lying(0.135, 0.85, x + ux * 1.6 - tx * 0.6, 0.12, z + uz * 1.6 - tz * 0.6, out - 0.5, sd + 61)
         stone((0.42, 0.3, 0.36), stone_kit.rigid((x + ux * 1.25 - tx * 1.2, 0.1, z + uz * 1.25 - tz * 1.2), 0.7, (0.3, -0.2)),
               "block", chip=0.04, spall=3, decimate=0.4)
-        ix, iz = -ux, -uz
+        ix, iz = -ux, -uz                                         # the shaft's broken-out blocks, beside the plinth
+        stone((0.62, 0.42, 0.5), stone_kit.rigid((x + tx * 1.35 + ix * 0.35, 0.16, z + tz * 1.35 + iz * 0.35), 0.4, (0.25, 0.15)),
+              "block", chip=0.05, spall=4, decimate=0.4)
+        stone((0.45, 0.32, 0.4), stone_kit.rigid((x - tx * 1.3 + ix * 0.2, 0.12, z - tz * 1.3 + iz * 0.2), 2.1, (-0.2, 0.3)),
+              "block", chip=0.05, spall=3, decimate=0.4)
+        lying(0.135, 0.7, x + tx * 1.05 + ix * 1.05, 0.12, z + tz * 1.05 + iz * 1.05, out + 0.9, sd + 62)
         pts = [(x + ix * rs.uniform(1.0, 1.35) + tx * rs.uniform(-0.6, 0.6), z + iz * rs.uniform(1.0, 1.35) + tz * rs.uniform(-0.6, 0.6)) for _ in range(9)]
         pts += [(x + ux * rs.uniform(1.0, 2.0) + tx * rs.uniform(-1.3, 1.3), z + uz * rs.uniform(1.0, 2.0) + tz * rs.uniform(-1.3, 1.3)) for _ in range(12)]
         stones(stone_kit.fragments(pts, sd + 70, size=(0.05, 0.16)), "block")

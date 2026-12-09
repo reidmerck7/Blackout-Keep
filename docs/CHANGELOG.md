@@ -2,6 +2,15 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.32.1 · Dec 9, 2026 (review/column-damage-0321)
+Column damage readable in the dark (Reid on 0.30.0: "the column damage isn't very visible in the dark").
+- The south-west column's break now runs across two drums and cuts its outline as seen from the fight floor
+  (a second scoop toward the side), three colonnettes are snapped (one lost its middle length too), and two
+  broken-out blocks and another colonnette piece lie beside the plinth.
+- Fresh break faces use the paler plaster set (split off the drum in `chapel_build.py` `drum()`), so the damage
+  reads by tone as well as shape. `cut_drum` bites cut a full radius deep and take a list. Chapel glb and
+  lightmap rebaked; nothing else changed.
+
 ## 0.32.0 · Dec 8, 2026 (review/officer-motion-0320, merged to main)
 Officer motion polish: his feet step instead of skating when he turns on the spot and sets off in a new direction
 (plan: project files officer-motion/plan.md). Gameplay is unchanged: speeds, turn rates, attack timings, step-in.

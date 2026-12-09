@@ -36,7 +36,7 @@ hero props (0.22.1), the arena rework (0.23.0), Iven's "Falling sky" leap (0.24.
 explore posture + camera turn (0.27.0), and on Dec 8: Iven's knockout (0.28.0; tune `IVEN_KO` in
 iven-knockout.js, `KO_VIEW` in follow.js, `IVEN_WAKE_ROLL` in film-walk.js), destructible props (0.29.0;
 breakables.js, register with `breakable(...)` in chapel-hero-props.js, tune `BREAK`, check
-`tools/review/breakables.py`), stone kit part 2 (0.30.0; plan: project files environment/kit-pieces-plan.md) and
+`tools/review/breakables.py`), stone kit part 2 (0.30.0; plan: project files environment/kit-pieces-plan.md; column damage made readable in 0.32.1, review/column-damage-0321) and
 the performance pass (0.31.0; F3 / `?perf` readout, `tools/review/perf_probe.py`).
 
 1. **Set dressing** (environment plan, project files environment/environment-plan.md): bones, cloth, chains,

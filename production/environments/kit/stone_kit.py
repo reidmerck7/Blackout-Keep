@@ -275,7 +275,7 @@ def cut_stone(size, place, seed, chip=0.035, spall=2, tool=0.003, pillow=0.006, 
 
 def cut_drum(r, height, place, seed, segs=32, taper=1.0, chip=0.03, spall=1, decimate=0.4, bite=None, hide=()):
     """A chipped column drum (axis y, centred). taper: top radius / bottom radius.
-    bite: (angle, y, radius) a large loss from the shaft face (damage)."""
+    bite: (angle, y, radius) or a list of them: large losses from the shaft face (damage), cut a full radius deep."""
     rng = random.Random(seed)
     hh = height / 2
     bm = _grid_drum(r, hh, segs, taper)
@@ -294,11 +294,14 @@ def cut_drum(r, height, place, seed, segs=32, taper=1.0, chip=0.03, spall=1, dec
     for _ in range(spall):
         a = rng.uniform(0, 2 * math.pi); y = hh * rng.choice((-1, 1))
         spalls.append(((r * math.cos(a), y, r * math.sin(a)), rng.uniform(0.6, 1.2) * min(0.11, r * 0.8)))
-    if bite:
-        a, y, br = bite
-        spalls.append(((r * math.cos(a), y, r * math.sin(a)), br))
+    bites = [bite] if bite and not isinstance(bite[0], (tuple, list)) else (bite or [])
     off = _chip_offsets(P, D, E, C, N, chip, seed, spalls, 0.002, 0.0)
-    off = np.minimum(off, R + (bite[2] if bite else 0.12))
+    for a, y, br in bites:                                      # damage: a deep, rough-floored scoop
+        c = np.array((r * math.cos(a), y, r * math.sin(a)))
+        dd = np.linalg.norm(P - c, axis=1)
+        rough = np.array([1.0 + 0.25 * _noise.noise((p[0] * 9 + seed, p[1] * 9, p[2] * 9)) for p in P])
+        off = np.maximum(off, np.clip(br * rough - dd, 0, None) * 1.0)
+    off = np.minimum(off, R + max([b[2] for b in bites] + [0.12]))
     for v, o, n in zip(bm.verts, off, N):
         v.co = (v.co[0] - n[0] * o, v.co[1] - n[1] * o, v.co[2] - n[2] * o)
     return _finish_stone(bm, place, decimate, "drum", hide)
