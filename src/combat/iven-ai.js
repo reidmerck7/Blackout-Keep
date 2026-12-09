@@ -15,14 +15,16 @@ const IVEN_AI = {
   react: [0.18, 0.14], // seconds late he sees the officer (phase one, two)
   // Answering a swing that starts inside his reach while he is free (or late in his own recovery).
   evade: {
-    p: [0.35, 0.5], // per swing, before adapting
+    p: [0.45, 0.55], // per swing, before adapting (0.43.0, Reid: "dodge more of our attacks"; was 0.35 / 0.5)
+    chained: [0.8, 0.9], // a swing that follows another within `string` s, or a 2nd/3rd cut: pecks only
+    string: 1.0,
     heavy: 0.25, // extra chance against a heavy (long wind, easy to read)
     adapt: 0.05, // extra chance per cut that landed on him in the last 12 s
     adaptCap: 0.25,
     late: 0.7, // share of the chance left when he is in the last part of his own recovery
     lateFrom: 0.25, // ... from this share of the recovery on (Gehrman, Malenia: a hop out of the follow-through)
     reach: 3.4, // metres: he only evades swings started this close
-    maxRun: 2, // never more than this many evasions back to back
+    maxRun: 3, // never more than this many evasions back to back (was 2)
     counter: 0.75, // chance he counters straight out of the landing (else he circles)
   },
   flask: { p: [0.75, 0.9], near: 2.6 }, // answer a flask; near: metres where he strikes outright, else he closes
@@ -51,6 +53,7 @@ const AI_MOVES = {
   slam: { min: 0, max: 4.5, hit: 1.26, wide: 0.35, guardBreak: 0.8 },
   cast: { min: 1.6, max: 6, hit: 1.2, wide: 0.4, poke: 1 },
   leap: { min: 2.1, max: 5.75, hit: 1.12, wide: 0.7 },
+  chainspin: { min: 1.3, max: 3.7, hit: 1.35, wide: 1, behind: 1 }, // 0.43.0, two turns: two chances
 };
 const ivenAI = {
   seen: { attack: null, attackAt: 0, attackD: 0, heavy: false, missed: false, drink: null, drinkAt: 0, roll: 0, rollAt: 0 },
@@ -71,7 +74,7 @@ const ivenAI = {
   }
 })();
 function ivenAIReset() {
-  Object.assign(ivenAI.seen, { attack: null, drink: null, roll: 0 });
+  Object.assign(ivenAI.seen, { attack: null, drink: null, roll: 0, lastEnd: -9 });
   ivenAI.pending = null;
   ivenAI.run = 0;
   ivenAI.cuts.length = 0;
@@ -80,13 +83,17 @@ function ivenAIReset() {
 const aiPhase = () => (iven2.quick ? 1 : 0);
 const aiLow = () => guard < 125 * 0.3;
 // Is he free to answer (no move, or a step, or late enough in his recovery)?
+// The big openings stay open (0.43.0): the grate catch, the crater, the shockwave, the dizzy spins.
+const AI_OPEN = { punish: 1, skyfall: 1, whirl: 1, chainspin: 1 };
 function aiFree(late) {
   if (!move) return true;
-  if (move.type === "punish" || move.stuck || move.type === "skyfall") return false;
+  if (AI_OPEN[move.type] || move.stuck) return false;
   // A flask is worth dropping a wind-up he has only just begun (before the tell shows).
   if (late === "flask" && !move.step && move.t < 0.3) return true;
   if (move.step) return !!(late === "flask" && !move.evade);
   const r = move.t - move.wind - move.active;
+  // A chained cut: he hops out from the end of his hit window on.
+  if (late === "chained") return r > 0 && !(move.queue && move.queue.length);
   return late && r > move.recover * IVEN_AI.evade.lateFrom && !(move.queue && move.queue.length);
 }
 // Watch the officer every frame; act on what was seen once the reaction time has passed.
@@ -97,13 +104,16 @@ function ivenAIWatch(dt) {
     now = clock;
   // A new swing.
   if (attack && attack !== S.attack) {
+    // Part of a string: a 2nd/3rd cut of a combo, or close on the heels of the last swing.
+    S.chained = attack.combo > 1 || now - (S.lastEnd || -9) < IVEN_AI.evade.string;
     S.attack = attack;
     S.attackAt = now;
     S.missed = false;
     S.heavy = !!attack.heavy;
     const front = Math.cos(direction(player, keeper) - knight.rig.rotation.y) > 0.3;
-    if (front && d < IVEN_AI.evade.reach) ivenAI.pending = { kind: "swing", at: now, heavy: S.heavy };
+    if (front && d < IVEN_AI.evade.reach) ivenAI.pending = { kind: "swing", at: now, heavy: S.heavy, chained: S.chained };
   }
+  if (!attack && S.attack) S.lastEnd = now;
   if (!attack) S.attack = null;
   // Its hit window closed without landing: a whiff next to him; he answers into the recovery.
   const M = attack && attackMove();
@@ -145,11 +155,11 @@ function aiEvade(P, d) {
     ph = aiPhase();
   if (!attack || ivenAI.run >= E.maxRun) return;
   const late = !!move;
-  if (!aiFree(true)) return;
+  if (!aiFree(P.chained ? "chained" : true)) return;
   const recent = ivenAI.cuts.filter((t) => clock - t < 12).length;
-  let p = E.p[ph] + (P.heavy ? E.heavy : 0) + Math.min(E.adaptCap, recent * E.adapt);
+  let p = (P.chained ? E.chained[ph] : E.p[ph]) + (P.heavy ? E.heavy : 0) + Math.min(E.adaptCap, recent * E.adapt);
   if (aiLow()) p += 0.15;
-  if (late) p *= E.late;
+  if (late && !P.chained) p *= E.late;
   if (ivenRand() >= p) {
     ivenAI.run = 0;
     return;
@@ -291,6 +301,7 @@ const AI_FLOWS = {
   leap: ["sweep", "hook", "whirl"],
   cast: ["sweep", "leap"],
   skyfall: ["sweep", "hook"],
+  chainspin: [],
 };
 function ivenAIFollow(type, depth) {
   if (!IVEN_AI.on) return null;

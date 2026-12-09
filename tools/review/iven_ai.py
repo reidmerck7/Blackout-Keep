@@ -8,6 +8,8 @@ Scenarios run 20 seeds each and report how often he answered as planned:
   heavy: a heavy started 2.2 m in front of him (evade, counter)
   roll-habit: the officer rolls 0.45 s before contact five times; then the next holdable move holds
   down: officer knocked down: nothing starts
+  string: three cuts chained 2.4 m in front of him: he evades (0.43.0)
+  peck: one cut into his recovery from a sweep lands
   fair: every wind-up he starts across all scenarios is >= 0.45 s"""
 import asyncio, os, sys, json
 from playwright.async_api import async_playwright
@@ -37,13 +39,20 @@ SCEN = SETUP + r"""
   tally('flask-near', drink(2));
   tally('flask-mid', drink(3.5));
   tally('flask-far', drink(7));
-  const ev = IVEN_AI.evade.p; IVEN_AI.evade.p = [0, 0]; // the whiff on its own (an evade would answer it first)
+  const ev = IVEN_AI.evade.p, ec = IVEN_AI.evade.chained; IVEN_AI.evade.p = IVEN_AI.evade.chained = [0, 0]; // the whiff on its own (an evade would answer it first)
   tally('whiff', () => { at(3.4); run(0.05); swing(false); cooldown = 2; const k0 = keeper.clone(); // he stands his ground until the cut is spent
     run(1.0, () => { if (attack) keeper.copy(k0); watchWind(); }); return ivenAI.stats.whiff > 0 ? true : attack && attack.hit ? 'landed' : 'none'; });
-  IVEN_AI.evade.p = ev;
+  IVEN_AI.evade.p = ev; IVEN_AI.evade.chained = ec;
   tally('heavy', () => { at(2.2); cooldown = 3; plantTorch(); run(1.2); cooldown = 0.6; ivenAIReset(); swing(true); let ev = false;
     run(1.6, () => { watchWind(); if (move && move.evade) ev = true; return false; });
     return ev ? true : 'no-evade'; });
+  // 0.43.0: a string of cuts gets dodged by the second; a lone peck into his recovery mostly lands.
+  tally('string', () => { at(2.4); cooldown = 9; run(0.05); swing(false); let n = 0;
+    run(2.0, (t) => { if (attack && attack.time > 0.45 && n < 3) { swing(false); n++; } return ivenAI.stats.evades > 0; });
+    return ivenAI.stats.evades > 0 ? true : 'no-evade'; });
+  tally('peck', () => { at(2.2); hp = 1e6; cooldown = 99; chooseMove('sweep', { noChain: true }); move.queue = null; const m = move;
+    run(4, () => move === m && m.t > m.wind + m.active + 0.05); const b0 = bossHits; swing(false);
+    run(1.0, () => { hurt = 0; return false; }); return bossHits > b0 ? true : 'missed'; });
   tally('roll-habit', () => { at(2.0); hp = 1e6; let rolls = 0, held = null, after = 0;
     run(30, () => { watchWind(); hurt = 0;
       const m = move;
@@ -89,7 +98,7 @@ async def main():
         if MODE == "reach":
             for k, v in res.items(): print(k, v)
         else:
-            want = {"flask-near": 0.6, "flask-mid": 0.6, "flask-far": 0.6, "whiff": 0.5, "heavy": 0.4, "roll-habit": 0.5, "down": 1.0}
+            want = {"flask-near": 0.6, "flask-mid": 0.6, "flask-far": 0.6, "whiff": 0.5, "heavy": 0.4, "roll-habit": 0.5, "down": 1.0, "string": 0.7, "peck": 0.5}
             for k, w in want.items():
                 ok, n, notes = res[k]
                 print(("PASS" if ok / n >= w else "FAIL"), f"{k}: {ok}/{n} (want >= {int(w * 100)}%)", notes if notes else "")

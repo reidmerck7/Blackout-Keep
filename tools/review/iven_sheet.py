@@ -1,6 +1,6 @@
 """Contact sheets of Iven on his rigged model. Serve the repo on :8000 first.
 usage: python3 tools/review/iven_sheet.py OUTPREFIX SCENARIO [camera yaw]
-  SCENARIO: seat | ready | walk | sweep | cast | slam | slamstuck | shoulder | hook | upswing | whirl | leap | skyfall | punish
+  SCENARIO: seat | ready | walk | sweep | cast | slam | slamstuck | shoulder | hook | upswing | whirl | chainspin | leap | skyfall | punish
 Writes OUTPREFIX.png (frames across the move) and prints the clapper's flight height and
 whether each frame's officer was hit."""
 import asyncio, os, sys
@@ -38,16 +38,16 @@ async def main():
         pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html")); await pg.wait_for_function("() => typeof knight !== 'undefined' && !!knight.officerModel && typeof iven !== 'undefined' && !!iven.ivenModel", timeout=60000); await pg.wait_for_timeout(1500)
         await pg.evaluate(SETUP, SC)
-        if SC in ("sweep", "cast", "slam", "slamstuck", "shoulder", "hook", "upswing", "whirl", "leap", "skyfall", "punish"):
+        if SC in ("sweep", "cast", "slam", "slamstuck", "shoulder", "hook", "upswing", "whirl", "chainspin", "leap", "skyfall", "punish"):
             await pg.evaluate(f"__force('{SC}')")
-        total = {"seat": 1.5, "ready": 1.5, "walk": 2.0, "sweep": 2.7, "cast": 3.2, "slam": 2.9, "slamstuck": 5.2, "shoulder": 1.8, "hook": 2.3, "upswing": 2.0, "whirl": 3.5, "leap": 2.6, "skyfall": 3.9, "punish": 2.0}[SC]
+        total = {"seat": 1.5, "ready": 1.5, "walk": 2.0, "sweep": 2.7, "cast": 3.2, "slam": 2.9, "slamstuck": 5.2, "shoulder": 1.8, "hook": 2.3, "upswing": 2.0, "whirl": 3.5, "chainspin": 4.1, "leap": 2.6, "skyfall": 3.9, "punish": 2.0}[SC]
         n = 16 if total < 3 else 20
         dt = total / n
         shots = []
         for i in range(n):
             await pg.evaluate(f"__step({dt})")
-            d = await pg.evaluate(f"""(() => {{ const k = keeper, y = iven.rig.rotation.y + {ANG};
-              const A = ivenAir || 0; __cam = {{p:[k.x + Math.sin(y)*5.4, 1.7 + 0.8 * A, k.z + Math.cos(y)*5.4], t:[k.x + Math.sin(iven.rig.rotation.y)*0.6, 1.0 + A, k.z + Math.cos(iven.rig.rotation.y)*0.6]}};
+            d = await pg.evaluate(f"""(() => {{ const k = keeper, SP = {1 if SC == "chainspin" else 0}, y = (SP && move ? move.aim : iven.rig.rotation.y) + {ANG}, R = SP ? 7.5 : 5.4;
+              const A = ivenAir || 0; __cam = {{p:[k.x + Math.sin(y)*R, (SP ? 4.2 : 1.7) + 0.8 * A, k.z + Math.cos(y)*R], t:[k.x + Math.sin(iven.rig.rotation.y)*0.6, 1.0 + A, k.z + Math.cos(iven.rig.rotation.y)*0.6]}};
               view(0); renderer.render(scene, camera);
               return {{ t: move ? move.t : -1, type: move ? move.type : "-", d: flatDist(keeper, player), tipD: flatDist(clapperState.tip, player), tipY: clapperState.tip.y, hits: move ? [...move.hits].join(',') : '', hp }}; }})()""")
             await pg.locator("canvas").first.screenshot(path="/tmp/_iv.png")

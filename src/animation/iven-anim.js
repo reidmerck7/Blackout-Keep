@@ -345,7 +345,10 @@ function ivenMovePose(f, m, dt) {
   f.rig.updateMatrixWorld(true);
   const grip = ivenChestToWorld(f, moveAt(M.grip, tc), cy, drop - air / IVEN_SIZE),
     aim = ivenChestToWorld(f, moveAt(M.aim, tc), cy, 0, true);
-  if (M.release !== undefined && t >= M.release && t < M.catch) {
+  if (M.orbit && t >= M.orbit[0] && t < M.orbit[2]) {
+    // The chain spin (0.43.0): the clapper flies round him on the chain.
+    ivenOrbit(f, m, M, t, grip, aim);
+  } else if (M.release !== undefined && t >= M.release && t < M.catch) {
     // The clapper is out on the chain: hands empty, reaching and then hauling.
     handTo(f, 1, grip, new T.Vector3(0.8, -0.4, -0.5));
     handTo(f, 0, grip.clone().add(new T.Vector3(0, -0.05, 0)).addScaledVector(aim, 0.12 * IVEN_SIZE), new T.Vector3(-0.8, -0.4, -0.5));
@@ -389,6 +392,33 @@ function ivenMovePose(f, m, dt) {
     const u = ease(t / m.pickup.len);
     ivenHoldClapper(f, m.pickup.grip.clone().lerp(grip, u), m.pickup.aim.clone().lerp(aim, u).normalize());
   } else ivenHoldClapper(f, grip, aim);
+}
+// The chain spin (0.43.0): the clapper on a circle round him at ORBIT.r, trailing his turn by ORBIT.lag,
+// let out over ORBIT.out seconds and hauled back into his hands between orbit[1] and orbit[2].
+const ORBIT = { r: 3.3, y: 0.72, lag: 0.3, out: 0.3, start: 1.3 };
+function ivenOrbit(f, m, M, t, grip, aim) {
+  const [o0, o1, o2] = M.orbit,
+    yaw = m.spinYaw !== undefined ? m.spinYaw : f.rig.rotation.y + ORBIT.lag,
+    out = ease(segment(t, o0, o0 + ORBIT.out)),
+    home = ease(segment(t, o1, o2)),
+    r = T.MathUtils.lerp(ORBIT.start, ORBIT.r, out) * (1 - 0.65 * home),
+    dir = new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw)),
+    pos = keeper.clone().addScaledVector(dir, r);
+  pos.y = floorHeight(pos.z) + ORBIT.y + 0.12 * Math.sin(t * 9) * (1 - home) + 0.4 * home;
+  const flightAim = dir.clone().add(new T.Vector3(0, -0.12, 0)).normalize();
+  let g = pos.clone().addScaledVector(flightAim, -CLAPPER.flight * CLAPPER.k),
+    a = flightAim;
+  // The last of the haul: into his hands.
+  const take = segment(t, o2 - 0.18, o2);
+  if (take > 0) {
+    g = g.lerp(grip, ease(take));
+    a = a.clone().lerp(aim, ease(take)).normalize();
+  }
+  placeClapper(g, a, new T.Vector3(0, 1, 0).cross(a).lengthSq() > 0.1 ? new T.Vector3(0, 1, 0).cross(a).normalize() : null);
+  // Both hands on the chain in front of his chest, leaning back against it.
+  handTo(f, 1, grip, new T.Vector3(0.8, -0.4, -0.5));
+  handTo(f, 0, grip.clone().add(new T.Vector3(0, -0.05, 0)).addScaledVector(aim, 0.12 * IVEN_SIZE), new T.Vector3(-0.8, -0.4, -0.5));
+  ivenAnim.hold = false;
 }
 // Where his hands go when he throws his arms wide (rig space: out, up, forward).
 const PUNISH_ARMS = [1.15, 1.95, -0.25]; // was [1.0, 1.9, -0.22]: flung wider (0.41.0)

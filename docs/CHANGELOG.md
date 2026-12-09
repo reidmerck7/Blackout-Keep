@@ -2,6 +2,25 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.43.0 · Dec 9, 2026 (review/iven-ai-0420, not merged; includes 0.42.1)
+Reid on 0.42.0: "he feels much harder, but I think our damage might just be too high... or maybe his health is
+too low"; then: a sweeping range attack (two full circles on the chain), and "he should be able to dodge our
+attacks more consistently, especially if the officer is linking multiple attacks". Plans: project files
+iven-ai/balance-plan.md, iven-ai/spin-dodge-plan.md.
+- 0.42.1 balance (Elden Ring: Margit 4,174 HP takes ~25-30 early R1s; ripostes 2.6-4.2x a hit): the officer's
+  "opening" damage into Iven's recovery was 3.2x (16 / 20 / 27), so ~8 cuts killed him. Now ~1.35x: 7 / 9 / 14
+  (officer-moves.js); ~18 light cuts or ~9 heavies. The grate catch is the crit: x1.8 (sword.js). Iven HP 125 and
+  his damage to the officer unchanged (already ER-like: 2-7 hits).
+- Tolling chain (`chainspin`): coils right, lets the clapper out on the chain and turns twice with it (speeding
+  up), clapper 3.3 m out (`ORBIT`, iven-anim.js `ivenOrbit`), 22 per turn, one hit per turn; safe hugging him
+  (< 1.3 m) or beyond ~3.75 m; hauls it in and stumbles, dizzy (a big opening). AI: `AI_MOVES.chainspin`, mid
+  range and behind. Sheet: `iven_sheet.py OUT chainspin` (top-down camera).
+- Dodging: chained cuts (2nd/3rd of a combo or within 1 s of the last) 80 / 90%, first cut 45 / 55% (was 35 / 50),
+  up to 3 in a row; he hops out of a chained cut from his hit window's end. No dodging out of the big openings
+  (`AI_OPEN`: grate catch, Falling sky crater, shockwave, whirl and chain spin). `iven_ai.py`: string 19/20
+  evaded, a lone peck into his recovery lands 14/20; all checks pass. Bot: 0/10 wins (0.42.0: 2/10), Iven left
+  with ~60/125 guard on average; the chain spin landed 7 of the bot's 43 hits taken.
+
 ## 0.42.0 · Dec 9, 2026 (review/iven-ai-0420, not merged)
 Reid on 0.41.0: "He still feels too easy. much too easy." Luke's playtest: he should pick moves for damage and
 self-preservation. Plan: project files iven-ai/plan.md; timings from Astra's boss reaction PDF (uploads 1be3c715).
