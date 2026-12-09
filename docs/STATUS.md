@@ -44,6 +44,10 @@ breakables.js, register with `breakable(...)` in chapel-hero-props.js, tune `BRE
 `tools/review/breakables.py`), stone kit part 2 (0.30.0; plan: project files environment/kit-pieces-plan.md; column damage made readable in 0.32.1, merged) and
 the performance pass (0.31.0; F3 / `?perf` readout, `tools/review/perf_probe.py`).
 
+0. **Iven agility pass** 0.41.0 on review/iven-agility-0410, awaiting Reid's review (no merge until he says).
+   Tune `AGILITY` (iven-agility.js: holds, chain gap, cooldown, hops/glide/skip chances), lengths in
+   bellkeeper.js `moves`, keys in iven-moves.js (`tell`, `wave`, `spans`). Check `tools/review/iven_agility.py`.
+   Next: move-choice AI (Luke: damage + self-preservation). Gehrman's two-hit leap noted for it.
 0. **Iven damage rebalance** 0.39.0 merged Dec 9. Tune `IVEN_DAMAGE` (bellkeeper.js). Reid: "a bit too
    easy" after it; he expects the agility/drama pass and the move-choice AI (next, in that order) to fix that.
 0. **Roll chin tuck**: 0.38.0 merged Dec 9. Head keys `rollHead` in

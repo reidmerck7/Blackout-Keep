@@ -2,6 +2,27 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.41.0 · Dec 9, 2026 (review/iven-agility-0410, awaiting Reid's review)
+Iven agility and drama pass (Luke's playtest: "more dramatic, unnaturally agile for his age"; plan: project files
+agility/plan.md, approved by Reid; references frame-stepped by Astra, two PDFs, incl. ER rig yaw tracks).
+Damage and move choice unchanged. New `src/combat/iven-agility.js` (`AGILITY` tunables, `IVEN_STEPS`).
+- Tells: the tell pose arrives at 55% of the wind-up and is held alive (keeps sinking/coiling ~13% and turning to
+  you), then snaps (`IVEN_MOVES[...].tell`, `ivenTellTime`). Feints dropped (no reference has one): tracking holds
+  instead, slam/leap 0.35-0.65 s, rare 1.2-1.5 s Margit hold on the slam, 20% short holds on sweep/upswing/hook.
+- Played lengths map onto the authored keys (`spans`): sweep active 0.92->0.78 / recover 0.8->0.6, cast
+  1.04/1.12/0.9 -> 0.95/1.0/0.75, slam recover 1.32->1.2, yoke 0.75->0.65, hook 0.7/0.94 -> 0.62/0.75, upswing
+  recover 1.0->0.8, whirl 1.0/1.5 -> 0.85/1.2, Falling bell 0.75/0.35/1.4 -> 0.7/0.5/1.2 (real jump, ~1 m feet up),
+  Falling sky crouch 0.8->0.65, recover 1.8->1.5. No wind-up under 0.45 s. Chain gap 0.35->0.2, cooldown
+  0.38/0.22 -> 0.25/0.12.
+- Re-keyed: twist ~1.6x on the horizontal swings (chest ~90 deg in the coil), hips lead the chest by 0.05 s on
+  wide swings and the chest leads by 0.03 s on overheads (`wave`), deeper impact crouches (~0.6 m), longer lunges
+  (sweep 1.3 m, slam hops in 1.1 m, Falling bell 2.6 m), cast and upswing open from a back-hop, whirl drifts 0.8 m
+  and leaves the floor, wider bell's-breath stagger and arms.
+- Footwork: back-hop (0.47 s, 2.2 m), high Margit back-hop after big moves, low glide that opens into an attack
+  with +1 m momentum, side-skips while circling, back-hop openers into the slam/cast. Ready stance sways.
+- Move frames now turn about where he stands (planted feet no longer swing when he turns after a lunge).
+- Check: `tools/review/iven_agility.py` (per-move timings, travel, feet height, planted-foot slide, spikes).
+
 ## 0.40.4 · Dec 9, 2026 (review/systems-0400, merged to main; 0.40.0-0.40.3 were its review builds)
 Reid on 0.40.3: "his knees should be spread wider and feet on the floor, leaning forward on his knees. the
 readjust should just be a small stretch."

@@ -56,6 +56,7 @@
   "src/world/collision.js",
   "src/combat/iven-clapper.js",
   "src/combat/iven-moves.js",
+  "src/combat/iven-agility.js",
   "src/combat/iven-skyfall.js",
   "src/combat/iven-punish.js",
   "src/combat/bellkeeper.js",

@@ -103,6 +103,17 @@ function ivenLoco(f, dt, gait) {
     f.ctrl.upperChest.rotateZ(-0.02 * roll * w);
     f.ctrl.chest.rotateX(0.05 * w);
   }
+  // 0.41.0: alive between attacks (Gehrman ref: chest always on you, a slow side-to-side sway of the upper
+  // body ~0.08 BH, the coat swinging more than the head). Standing only; the feet stay planted.
+  if (gait && gait.duel) {
+    const s = A.weights.stand,
+      w = clock * 1.25;
+    f.body.position.x += 0.045 * s * Math.sin(w);
+    f.ctrl.spine.rotateZ(-0.035 * s * Math.sin(w));
+    f.ctrl.upperChest.rotateZ(0.02 * s * Math.sin(w - 0.6));
+    f.ctrl.head.rotateZ(0.02 * s * Math.sin(w - 0.9));
+    f.ctrl.chest.rotateX(0.02 * s * Math.sin(clock * 0.9 + 1.1));
+  }
   ivenPlantFeet(f, dt);
   // Walking in a cutscene his feet are held on the stone through each stance (the officer's foot lock).
   if (gait && A.weights.stand < 0.6) {
@@ -203,18 +214,28 @@ function ivenReadyPose(f) {
   ivenHoldClapper(f, grip, aim);
 }
 // Move key time, stretched when the slam is stuck in the grate (hold at the impact, then recover).
+// 0.41.0: a move may be keyed at other lengths than it plays (M.spans: the authored active/recover),
+// and a move with a tell (M.tell) reaches its tell pose early and holds it alive (iven-agility.js).
 function ivenMoveTime(m, M) {
-  const end = M.grip[M.grip.length - 1][0],
-    base = m.baseWind || m.wind;
+  const S = M.spans || {},
+    end = M.grip[M.grip.length - 1][0],
+    base = S.wind || m.baseWind || m.wind; // the authored wind-up
   // The wind-up plays faster or slower than authored; a held slam pauses near the top.
   let t = m.t;
   if (t < m.wind) {
-    const scale = m.windScale || 1,
+    if (M.tell !== undefined && !m.noTell) return ivenTellTime(m, M, t).t;
+    // Real wind (unheld) = played base x scale; keys run over the authored wind (base).
+    const real = (m.baseWind || m.wind) * (m.windScale || 1),
       h = m.hold || 0,
       at = m.holdAt || 0.85,
-      top = at * base * scale;
-    t = t < top ? t / scale : t < top + h ? at * base + 0.03 * Math.sin((t - top) * 9) : (t - h) / scale;
-  } else t = t - m.wind + base;
+      top = at * real;
+    t = t < top ? (t / real) * base : t < top + h ? at * base + 0.03 * Math.sin((t - top) * 9) : ((t - h) / real) * base;
+  } else {
+    const u = t - m.wind;
+    // Played active/recover lengths mapped onto the authored ones (not through the falling sky's hang).
+    if (S.active && !m.airHold) t = base + (u < m.active ? (u * S.active) / m.active : S.active + (u - m.active));
+    else t = u + base;
+  }
   // The falling sky's hang (0.24.0): the authored pose waits at airHold.at for airHold.len seconds.
   const H = m.airHold;
   if (H && t > H.at) t = t < H.at + H.len ? H.at : t - H.len;
@@ -223,6 +244,11 @@ function ivenMoveTime(m, M) {
       hold = M.impact + 0.25,
       rest = end - hold;
     return t < hold ? t : t > total - rest ? hold + (t - (total - rest)) : hold;
+  }
+  // The recovery played shorter (or longer) than keyed.
+  if (S.recover && m.t >= m.wind) {
+    const r0 = base + (S.active || m.active);
+    if (t > r0) t = r0 + ((t - r0) * S.recover) / Math.max(m.recover, 1e-3);
   }
   return Math.min(t, end);
 }
@@ -239,19 +265,45 @@ function ivenMovePose(f, m, dt) {
     };
   }
   const a = m.frame;
+  // 0.41.0: when he turns during a move, the frame turns about where he stands now, not about where the
+  // move began, so a lunge or a hop that has carried him away doesn't swing his planted feet across the floor.
+  const dy = f.rig.rotation.y - a.yaw;
+  if (Math.abs(dy) > 1e-6 && !M.follow) {
+    const c = Math.cos(dy),
+      s = Math.sin(dy),
+      ox = a.origin.x - p.x,
+      oz = a.origin.z - p.z;
+    a.origin.x = p.x + ox * c + oz * s;
+    a.origin.z = p.z - ox * s + oz * c;
+  }
   a.yaw = f.rig.rotation.y;
   // A move that carries him far on its own (the falling sky) keeps its frame, and his feet, with him.
   if (M.follow) a.origin.set(p.x, a.origin.y, p.z);
   // Height above the floor (the falling sky's flight, bellkeeper.js), and the feet drawn up under him.
-  const air = m.type === "skyfall" ? ivenAir : 0,
+  const air = m.type === "skyfall" ? ivenAir : M.air ? moveAt(M.air, t)[0] * IVEN_SIZE : 0,
     tuck = M.tuck ? moveAt(M.tuck, t)[0] : 0;
   const D = { feet: M.feet, duration: M.feet[M.feet.length - 1][0] };
   // Feet are authored in his own frame; the feet he starts from are in the world (scaled down here).
   const aLocal = { ...a, feetStart: a.feetStart.map((w) => w.clone().sub(a.origin).divideScalar(IVEN_SIZE).add(a.origin)) };
   for (const j of ivenJoints(f)) j.quaternion.identity();
-  const [hy, hp] = moveAt(M.hips, t),
-    [cy, cp, cr] = moveAt(M.chest, t),
+  // 0.41.0 body wave (measured on ER rig tracks): on wide swings the hips start unwinding 1-2 frames
+  // before the chest (M.wave > 0: the chest and arms trail); on overheads the chest leads (M.wave < 0).
+  const wave = M.wave || 0,
+    tc = Math.max(0, t - Math.max(0, wave)),
+    th = Math.max(0, t + Math.min(0, wave));
+  // A held tell is alive: it keeps sinking and coiling a little deeper until it lets go.
+  const alive = M.tell !== undefined && !m.noTell && m.t < m.wind ? ivenTellTime(m, M, m.t).alive : 0,
+    deep = 1 + AGILITY.alive * alive;
+  let [hy, hp] = moveAt(M.hips, th),
+    [cy, cp, cr] = moveAt(M.chest, tc),
     drop = moveAt(M.drop, t)[0];
+  if (alive > 0) {
+    hy *= deep;
+    hp *= deep;
+    cy *= deep;
+    cp = cp * deep + 0.012 * alive * Math.sin(m.t * 2.6);
+    drop = drop * deep + 0.04 * alive;
+  }
   // Stuck in the grate: he heaves at it.
   const stuck = m.stuck && t >= M.impact + 0.25 - 1e-6 && t <= M.impact + 0.25,
     heave = stuck ? Math.max(0, Math.sin(m.t * 5.2)) : 0;
@@ -291,8 +343,8 @@ function ivenMovePose(f, m, dt) {
     l.ankle.quaternion.copy(l.shin.getWorldQuaternion(new T.Quaternion()).invert().multiply(flat));
   });
   f.rig.updateMatrixWorld(true);
-  const grip = ivenChestToWorld(f, moveAt(M.grip, t), cy, drop - air / IVEN_SIZE),
-    aim = ivenChestToWorld(f, moveAt(M.aim, t), cy, 0, true);
+  const grip = ivenChestToWorld(f, moveAt(M.grip, tc), cy, drop - air / IVEN_SIZE),
+    aim = ivenChestToWorld(f, moveAt(M.aim, tc), cy, 0, true);
   if (M.release !== undefined && t >= M.release && t < M.catch) {
     // The clapper is out on the chain: hands empty, reaching and then hauling.
     handTo(f, 1, grip, new T.Vector3(0.8, -0.4, -0.5));
@@ -339,7 +391,7 @@ function ivenMovePose(f, m, dt) {
   } else ivenHoldClapper(f, grip, aim);
 }
 // Where his hands go when he throws his arms wide (rig space: out, up, forward).
-const PUNISH_ARMS = [1.0, 1.9, -0.22];
+const PUNISH_ARMS = [1.15, 1.95, -0.25]; // was [1.0, 1.9, -0.22]: flung wider (0.41.0)
 // Out on the chain: a throw toward where the officer stood, a landing, then dragged home.
 function ivenCastFlight(f, m, M, t) {
   if (!m.flight) {
@@ -548,4 +600,12 @@ function ivenMoveTravel(m, t0, t1) {
   const a = ivenMoveTime({ ...m, t: t0 }, M),
     b = ivenMoveTime({ ...m, t: t1 }, M);
   return (moveAt(M.root, b)[0] - moveAt(M.root, a)[0]) * IVEN_SIZE;
+}
+// Sideways root motion (+ = his left), for the side-skips (0.41.0).
+function ivenMoveSide(m, t0, t1) {
+  const M = IVEN_MOVES[m.type];
+  if (!M || !M.rootX) return 0;
+  const a = ivenMoveTime({ ...m, t: t0 }, M),
+    b = ivenMoveTime({ ...m, t: t1 }, M);
+  return (moveAt(M.rootX, b)[0] - moveAt(M.rootX, a)[0]) * IVEN_SIZE;
 }

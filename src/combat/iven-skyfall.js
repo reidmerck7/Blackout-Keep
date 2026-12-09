@@ -20,7 +20,7 @@ const SKY = {
   reach: 1.7, // he lands this far short of the disc's centre (where the clapper buries itself)
   core: 1.6,
   wave: [1.6, 4.5, 0.35, 0.35], // from, to, seconds, half the band's width
-  recover: 1.8,
+  recover: 1.5, // was 1.8 (0.41.0: he rolls his shoulders out of the crater quicker)
   afterUp: [0.3, 0.22], // after a knockdown: seconds between the officer getting up and the landing (phase one, two)
 };
 // Metres Iven is above the floor (read by iven-anim.js).

@@ -14,21 +14,25 @@ const IVEN_DAMAGE = {
   shoulder: 12, // Iron yoke, a reset into the knockdown (0.35.0)
   punish: 0, // The bell's breath: knockdown only (0.37.0)
 };
+// 0.41.0 agility pass (plan: project files agility/plan.md): was sweep active 0.92 / recover 0.8, cast
+// 1.04 / 1.12 / 0.9, slam recover 1.32, yoke recover 0.75, hook 0.7 / 0.94, upswing recover 1.0, whirl
+// 1.0 / 1.5, leap 0.75 / 0.35 / 1.4, skyfall wind 0.8 (recover in SKY). The keys stay as authored; the
+// played lengths map onto them (IVEN_MOVES[...].spans, iven-anim.js ivenMoveTime).
 const moves = {
-  sweep: { label: "Short chain", wind: 0.83, heft: 1.08, active: 0.92, recover: 0.8 },
-  cast: { label: "Loose chain", wind: 1.04, active: 1.12, recover: 0.9 },
-  slam: { label: "Raised bell", wind: 1.14, active: 0.32, recover: 1.32 },
+  sweep: { label: "Short chain", wind: 0.83, heft: 1.08, active: 0.78, recover: 0.6 },
+  cast: { label: "Loose chain", wind: 0.95, active: 1.0, recover: 0.75 },
+  slam: { label: "Raised bell", wind: 1.14, active: 0.32, recover: 1.2 },
   // 0.35.0 (Luke): a deeper stoop held a beat before the drive (was wind 0.58, recover 0.71). On a hit
   // it knocks the officer down (knockdown.js) and the Falling sky follows (see keeperAI).
-  shoulder: { label: "Iron yoke", wind: 0.95, active: 0.32, recover: 0.75 },
-  hook: { label: "Hook", wind: 0.7, active: 0.52, recover: 0.94 },
+  shoulder: { label: "Iron yoke", wind: 0.95, active: 0.32, recover: 0.65 },
+  hook: { label: "Hook", wind: 0.62, active: 0.52, recover: 0.75 },
   // 0.18.0
-  upswing: { label: "Rising bell", wind: 0.6, active: 0.3, recover: 1.0 },
-  whirl: { label: "Whirling bell", wind: 0.9, active: 1.0, recover: 1.5 },
+  upswing: { label: "Rising bell", wind: 0.6, active: 0.3, recover: 0.8 },
+  whirl: { label: "Whirling bell", wind: 0.9, active: 0.85, recover: 1.2 },
   // holdAt: where in the wind-up a held (delayed) attack waits, as a share of it (default 0.85, the slam's top).
-  leap: { label: "Falling bell", wind: 0.75, active: 0.35, recover: 1.4, holdAt: 0.68 },
+  leap: { label: "Falling bell", wind: 0.7, active: 0.5, recover: 1.2, holdAt: 0.68 },
   // 0.24.0: the long-range leap (iven-skyfall.js); its active time is the flight and varies with the hang.
-  skyfall: { label: "Falling sky", wind: 0.8, active: 1.05, recover: 1.8 },
+  skyfall: { label: "Falling sky", wind: 0.65, active: 1.05, recover: 1.5 },
   // 0.37.0: the answer to three quick cuts (iven-punish.js). Wind = stagger 0.5 + keel 0.95; active = the
   // snap upright and the wave's run out; the Falling sky follows at its end (recover unused).
   punish: { label: "The bell's breath", wind: 1.45, active: 0.47, recover: 0.6 },
@@ -77,6 +81,12 @@ function chooseMove(forced, opts = {}) {
     if (!behind && d > 1.8 * IVEN_SIZE) w.leap = (d > 3.25 * IVEN_SIZE ? 3 : 2) * (iven2.quick ? 1.5 : 1);
     type = pickWeighted(w);
   }
+  // 0.41.0: from close in, a slam or a cast sometimes opens with a back-hop (ER colossal backstep attack:
+  // hop, catch, and straight back in); the blow starts AGILITY.followAfterLand after he lands.
+  if ((type === "slam" || type === "cast") && !opts.scale && !opts.fromHop && d < 2.4 * IVEN_SIZE && ivenRand() < AGILITY.hopOpener) {
+    startStep("hopBack", type, { fromHop: true });
+    return;
+  }
   moveIndex++;
   iven2.last.unshift(type);
   iven2.last.length = Math.min(iven2.last.length, 3);
@@ -85,8 +95,16 @@ function chooseMove(forced, opts = {}) {
   // heft: the bigger body (0.12) winds the sweep a little longer, so its wider arc stays readable.
   if (type === "skyfall" && !opts.scale) opts = { ...opts, scale: iven2.quick ? 0.85 + 0.1 * ivenRand() : 0.95 + 0.15 * ivenRand() };
   let scale = (opts.scale || (iven2.quick ? 0.7 + 0.25 * ivenRand() : 0.8 + 0.45 * ivenRand())) * (moves[type].heft || 1);
-  // The falling bell can also wait in its crouch (0.18.1), so a roll on reflex lands in it.
-  const hold = (type === "slam" || type === "leap") && !opts.scale && ivenRand() < (iven2.quick ? 0.4 : 0.3) ? 0.35 + 0.3 * ivenRand() : 0;
+  scale = Math.max(scale, AGILITY.minWind / base.wind); // no wind-up under 0.45 s (0.41.0)
+  // Tracking holds (0.41.0; the falling bell since 0.18.1): he holds the tell and keeps turning to you, so a
+  // roll on reflex lands in it. Now also short holds on the sweep, upswing and hook, and a rare long hold on
+  // the slam (Margit holds his cane 1.5-1.6 s). Not in chains, combos or the Falling sky.
+  const HD = AGILITY.holds[type];
+  let hold = 0;
+  if (HD && !opts.scale && ivenRand() < HD.p[iven2.quick ? 1 : 0]) {
+    const [a, b] = HD.long && ivenRand() < HD.long ? HD.longLen : HD.len;
+    hold = a + (b - a) * ivenRand();
+  }
   move = {
     ...base,
     wind: base.wind * scale + hold,
@@ -100,8 +118,10 @@ function chooseMove(forced, opts = {}) {
     hits: new Set(),
     grate: false,
     stuck: false,
+    carry: opts.carry || 0, // out of a glide: its momentum carries into the wind-up (0.41.0)
   };
   if (type === "skyfall") skyfallSetup(move, opts);
+  move.trackUntil = ivenTrackUntil(move);
   // Sometimes the momentum carries straight into a second move.
   const chainChance = iven2.quick ? 0.6 : 0.42; // was 0.55 / 0.3 (Reid: too easy after 0.17.0)
   if (!opts.noChain && !move.queue && ivenRand() < chainChance) {
@@ -204,10 +224,19 @@ function keeperAI(dt) {
       // Between attacks (0.17.0): a step or two back, then circling you, sizing you up. Speeds are
       // the walk's, in his own scale; he still comes in if you drift out of reach.
       P.t -= dt;
+      // 0.41.0: the step back is a back-hop now (high and floaty after a big move), and once while
+      // circling he may skip sideways.
       if (P.back > 0) {
-        P.back -= dt;
-        v = fwd.clone().multiplyScalar(-0.75 * IVEN_SIZE);
-      } else {
+        P.back = 0;
+        startStep(P.high ? "hopBackHigh" : "hopBack");
+        return;
+      }
+      if (P.skipAt > 0 && P.t <= P.skipAt && !playerDown()) {
+        P.skipAt = 0;
+        startStep(P.dir > 0 ? "skipL" : "skipR");
+        return;
+      }
+      {
         v = side.clone().multiplyScalar(P.dir * 0.62 * IVEN_SIZE);
         if (d > 2.4 * IVEN_SIZE) v.addScaledVector(fwd, 0.55 * IVEN_SIZE);
         else if (d < 1.5 * IVEN_SIZE) v.addScaledVector(fwd, -0.35 * IVEN_SIZE);
@@ -231,13 +260,22 @@ function keeperAI(dt) {
     // The officer on his back (knockdown.js): Iven does not press.
     if (playerDown()) return;
     const sky = skyfallWanted(dt, d);
+    const G = AGILITY.glide;
     if (sky && !(P && P.t > 0)) chooseMove("skyfall");
-    else if (cooldown <= 0 && d < 5.6 * IVEN_SIZE && !(P && P.t > 0)) chooseMove();
+    // 0.41.0: far out he sometimes glides in low and attacks straight out of it, carrying its momentum.
+    else if (cooldown <= 0 && !(P && P.t > 0) && d > G.from * IVEN_SIZE && d < G.to * IVEN_SIZE && ivenRand() < G.chance) {
+      cooldown = 0.6;
+      startStep("glide", "*", { carry: G.carry });
+    } else if (cooldown <= 0 && d < 5.6 * IVEN_SIZE && !(P && P.t > 0)) chooseMove();
     return;
   }
   let m = move;
   const t0 = m.t;
   m.t += dt;
+  if (m.step) {
+    ivenStepUpdate(m, t0, d, dt);
+    return;
+  }
   // A flurry answered while he was mid-swing (0.37.0): it starts as that swing's hit window ends.
   if (punishState.pending && m.type !== "punish") {
     if (m.stuck) punishState.pending = false;
@@ -254,6 +292,8 @@ function keeperAI(dt) {
   // The move's own steps carry him (lunges, the yoke check), but not through the officer.
   if (iven.ivenModel) {
     let travel = ivenMoveTravel(m, t0, m.t);
+    // Momentum carried in from a glide, spent over the wind-up (0.41.0).
+    if (m.carry && t0 < m.wind) travel += m.carry * (Math.min(1, m.t / m.wind) - t0 / m.wind);
     // Lunges stop 1.3 m short of the officer (yoke check: 0.95 m, it is meant to connect).
     if (travel > 0) travel = Math.min(travel, Math.max(0, d - (m.type === "shoulder" ? 0.95 : 1.3) * IVEN_SIZE));
     if (travel) {
@@ -269,7 +309,7 @@ function keeperAI(dt) {
       return;
     }
   }
-  if (m.t < m.wind * 0.76) {
+  if (m.t < Math.min(m.wind, m.trackUntil || m.wind * 0.76)) {
     m.aim = turn(m.aim, direction(keeper, player), dt * 4);
     m.target.copy(player);
   }
@@ -292,7 +332,7 @@ function keeperAI(dt) {
         hit = p > 0.32 && flatDist(tip, player) < 1.16 * CLAPPER.k;
       } else if (m.type === "leap") {
         // The landing: the clapper itself, or the ring of the floor right round where he comes down.
-        hit = p > 0.6 && (flatDist(tip, player) < 1.16 * CLAPPER.k || d < 1.45 * IVEN_SIZE);
+        hit = p > LEAP_LAND && (flatDist(tip, player) < 1.16 * CLAPPER.k || d < 1.45 * IVEN_SIZE);
       } else if (m.type === "shoulder") {
         hit = p > 0.25 && d < 1.8 * IVEN_SIZE && ad > 0.1;
       } else if (m.type === "cast") {
@@ -315,7 +355,7 @@ function keeperAI(dt) {
         }
       }
     }
-    if (m.type === "leap" && p > 0.6 && !m.grate) {
+    if (m.type === "leap" && p > LEAP_LAND && !m.grate) {
       m.grate = true; // (only marks the landing)
       chime(70);
     }
@@ -338,7 +378,7 @@ function keeperAI(dt) {
     }
   }
   // A chained move begins out of this one's follow-through instead of its full recovery.
-  if (m.queue && m.queue.length && !m.stuck && m.t >= m.wind + m.active + (m.knockFollow ? 0.1 : 0.35)) {
+  if (m.queue && m.queue.length && !m.stuck && m.t >= m.wind + m.active + (m.knockFollow ? 0.1 : AGILITY.chainGap)) {
     const next = m.queue;
     move = null;
     chooseMove(next[0], { noChain: true, scale: iven2.quick ? 0.75 : 0.85, knockFollow: m.knockFollow });
@@ -347,14 +387,39 @@ function keeperAI(dt) {
   }
   if (m.t >= m.wind + m.active + m.recover) {
     move = null;
-    cooldown = iven2.quick ? 0.22 : 0.38;
+    cooldown = AGILITY.cooldown[iven2.quick ? 1 : 0];
     // Sometimes he gives ground after a move and circles before the next (0.17.0). Not out of a
     // stuck slam (that opening is the player's), and less often once he quickens.
     iven2.pace = null;
     if (!m.stuck && ivenRand() < (iven2.quick ? 0.08 : 0.2)) {
       const dir = ivenRand() < 0.5 ? -1 : 1;
       iven2.side = dir;
-      iven2.pace = { back: 0.7, t: 0.7 + 0.8 + 0.6 * ivenRand(), dir };
+      const t = 0.8 + 0.6 * ivenRand(),
+        big = m.type === "slam" || m.type === "whirl" || m.type === "leap" || m.type === "skyfall";
+      iven2.pace = { back: 1, t, dir, high: big && ivenRand() < AGILITY.highHop, skipAt: ivenRand() < AGILITY.skip ? t * (0.3 + 0.4 * ivenRand()) : 0 };
     }
   }
+}
+
+// The Falling bell lands at this share of its active time (0.41.0: a longer, higher hop; was 0.6).
+const LEAP_LAND = 0.82;
+// A step (iven-agility.js): carry him along its root, keep him turned to you, and start what follows.
+function ivenStepUpdate(m, t0, d, dt) {
+  const S = IVEN_STEPS[m.type];
+  let travel = ivenMoveTravel(m, t0, m.t);
+  if (travel > 0) travel = Math.min(travel, Math.max(0, d - 1.3 * IVEN_SIZE));
+  const side = ivenMoveSide(m, t0, m.t),
+    y = iven.rig.rotation.y;
+  if (travel || side) blockMove(keeper, vec(Math.sin(y) * travel + Math.cos(y) * side, 0, Math.cos(y) * travel - Math.sin(y) * side), false);
+  m.aim = turn(m.aim, direction(keeper, player), dt * 5);
+  iven.rig.rotation.y = turn(iven.rig.rotation.y, m.aim, dt * 7);
+  if (t0 < S.land && m.t >= S.land) skyDustAt(keeper, 0.25, false);
+  if (m.next && m.t >= Math.min(S.land + AGILITY.followAfterLand, S.duration - 1e-3)) {
+    const next = m.next === "*" ? null : m.next;
+    move = null;
+    if (playerDown()) return;
+    chooseMove(next, m.nextOpts);
+    return;
+  }
+  if (m.t >= S.duration) move = null;
 }

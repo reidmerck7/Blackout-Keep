@@ -155,6 +155,12 @@ step after step, so:
   builds/bakes log to a file in the background; read the tail, check back with one short sleep.
 - **Reading**: `tools/start.sh` at startup; read the part of a file you need (grep/sed), never the whole
   CHANGELOG; don't paste big outputs into chat.
+- **Frame-stepping goes to Astra** (Reid, Dec 9; trial passed on the agility pass): every thread sends reference
+  frame-stepping to Astra instead of doing it itself, unrationed. YouTube is blocked in cloud containers. Brief
+  format: project files agility/astra-agility-brief.md (clips + timecodes, times from t = 0, distances in body
+  heights, one labelled contact sheet per clip, say what can't be measured). Ask for front/top views or ER rig
+  tracks for twist, crops >= 60% of frame height. Grade: times in order, jump height vs airtime, sheet labels
+  match tables, numbers fit earlier measurements; view one sheet yourself.
 - **Astra relay** (Reid never talks to Astra directly): Astra does research and design inputs (Elden Ring
   references written up as text, concept/layout art, turnarounds, critiques). Claude writes the brief to
   project files `<topic>/astra-<name>-brief.md` and gives Reid one paste-ready block (and says what to
