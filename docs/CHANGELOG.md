@@ -2,6 +2,17 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.44.2 · Dec 9, 2026 (review/pillars-0442, not merged)
+Reid: "if the weapon collides with a pillar, I want them to break and crumble, having the rubble visible on the
+floor for a second or two before clearing" (go given Dec 9).
+- New src/world/column-break.js (tune `COLUMN_FALL`). On the Tolling chain's hitting turns the clapper smashes any
+  ring column it reaches (`clapperColumnBreaks`, bellkeeper.js). No new models: the columns are baked into
+  chapel.glb, so the chapel shader cuts a broken one away above a 0.7-1.4 m stump (`COLUMN_BREAK` uniform,
+  chapel-model.js), a jagged cap closes the stump, and 18 rough lumps in the kit's block stone fall, bounce and
+  lie ~1.6 s before sinking away; stone dust and a crash. The stump keeps its collision. Death/reset stands them up.
+- Check: chain spin 5 m from a column breaks it (and its neighbour), rubble clears ~4 s later, no errors.
+  The columns sit 10.8 m out and the spin reaches ~5.6 m, so it happens when he fights near the edge.
+
 ## 0.44.1 · Dec 9, 2026 (review/chainspin-0441, merged to main)
 Reid on the Tolling chain (0.43.0): pick the chain up and turn once before it's off the ground, two turns that hit
 (barely time to dodge the second after the first), yank it back into his hand. Then (on the 0.43.1 preview): all

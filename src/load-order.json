@@ -6,6 +6,7 @@
   "src/render/mesh-tools.js",
   "src/world/chapel-architecture.js",
   "src/world/breakables.js",
+  "src/world/column-break.js",
   "src/world/chapel-hero-props.js",
   "src/world/chapel-dressing-layout.js",
   "src/world/chapel-dressing.js",

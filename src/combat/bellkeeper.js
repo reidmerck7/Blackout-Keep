@@ -366,6 +366,9 @@ function keeperAI(dt) {
       iven.rig.rotation.y = m.spinBase - a;
     }
     if (m.spinBase !== undefined) m.spinYaw = iven.rig.rotation.y + Math.PI;
+    // 0.44.2: the clapper smashes any ring column it reaches on its hitting turns (column-break.js).
+    if (m.t >= m.wind && m.t < m.wind + m.active && iven.ivenModel)
+      clapperColumnBreaks(clapperState.tip, vec(-Math.cos(m.spinYaw), 0, Math.sin(m.spinYaw)));
   }
   if (m.type !== "skyfall" && m.type !== "punish" && m.t >= m.wind && m.t < m.wind + m.active) {
     let p = (m.t - m.wind) / m.active,

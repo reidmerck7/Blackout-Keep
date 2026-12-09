@@ -286,6 +286,7 @@ const _bq = new T.Quaternion(),
   _bax = new T.Vector3(),
   _bm = new T.Matrix4();
 function updateBreakables(dt) {
+  updateColumnBreaks(dt); // ring columns broken by the chain spin (column-break.js)
   stepBreakFx(dt);
   for (const b of breakables) {
     if (!b.pieces.length || !b.broken) continue;
@@ -425,6 +426,7 @@ function mergePieces(b) {
 }
 // checkpoint.js reset(): every prop whole again.
 function resetBreakables() {
+  resetColumnBreaks();
   for (const b of breakables) {
     if (!b.broken) continue;
     for (const p of b.pieces) scene.remove(p.o);
