@@ -13,6 +13,9 @@ const moves = {
   leap: { label: "Falling bell", wind: 0.75, active: 0.35, recover: 1.4, holdAt: 0.68 },
   // 0.24.0: the long-range leap (iven-skyfall.js); its active time is the flight and varies with the hang.
   skyfall: { label: "Falling sky", wind: 0.8, active: 1.05, recover: 1.8 },
+  // 0.37.0: the answer to three quick cuts (iven-punish.js). Wind = stagger 0.5 + keel 0.95; active = the
+  // snap upright and the wave's run out; the Falling sky follows at its end (recover unused).
+  punish: { label: "The bell's breath", wind: 1.45, active: 0.47, recover: 0.6 },
 };
 // How Iven picks his next move (0.8): by distance and where you stand, with randomness, never the
 // same move three times running. Wind-ups vary in length (and a slam is sometimes held at the top), he
@@ -96,19 +99,25 @@ function startCombo(list) {
   chooseMove(list[0], { noChain: true, scale: 0.85 });
   move.queue = list.slice(1);
 }
-// Called when the officer lands a cut: three within 2.5 s and Iven answers with the yoke.
-function ivenStruck() {
-  const now = elapsed;
-  iven2.hits = iven2.hits.filter((t) => now - t < 2.5);
-  iven2.hits.push(now);
+// Called when the officer lands a cut. Three light cuts in a row (0.37.0, iven-punish.js): he answers
+// with the bell's breath (shockwave, then the Falling sky); inside its cooldown, with the quick yoke check.
+function ivenStruck(heavy) {
   if (guard < 125 / 2 && !iven2.quick) {
     iven2.quick = true;
     announce("The bell's rhythm quickens.", 2.6);
     chime(98);
     event("phase two");
   }
-  const busy = move && !(move.t > move.wind + move.active + 0.15) ;
-  if (iven2.hits.length >= 3 && !busy && !(move && move.stuck)) {
+  // Hyper armour through the punish; the grate catch is the officer's opening, not a flurry.
+  if (move && (move.type === "punish" || move.stuck)) return;
+  if (!punishCount(heavy)) return;
+  const busy = move && !(move.t > move.wind + move.active + 0.15);
+  if (punishReady()) {
+    iven2.hits.length = 0;
+    // Mid-swing: it starts the moment that swing's hit window ends (keeperAI).
+    if (busy) punishState.pending = true;
+    else punishStart();
+  } else if (!busy) {
     iven2.hits.length = 0;
     move = null;
     chooseMove("shoulder", { noChain: true, scale: 0.68 }); // ~0.65 s with the 0.35.0 wind-up
@@ -161,7 +170,12 @@ function keeperAI(dt) {
   if (phase !== "duel") return;
   if (!move || move.type !== "skyfall") ivenAir = 0;
   skyWaveHit(dt);
+  punishWaveHit(dt);
   let d = flatDist(keeper, player);
+  if (!move && punishState.pending && !playerDown()) {
+    punishStart();
+    return;
+  }
   if (!move) {
     cooldown -= dt;
     const a = direction(keeper, player);
@@ -208,6 +222,14 @@ function keeperAI(dt) {
   let m = move;
   const t0 = m.t;
   m.t += dt;
+  // A flurry answered while he was mid-swing (0.37.0): it starts as that swing's hit window ends.
+  if (punishState.pending && m.type !== "punish") {
+    if (m.stuck) punishState.pending = false;
+    else if (m.t >= m.wind + m.active) {
+      punishStart();
+      return;
+    }
+  }
   // The yoke check's stamp as the coil lets go (0.35.0): the tell's last beat.
   if (m.type === "shoulder" && t0 < m.wind - 0.04 && m.t >= m.wind - 0.04) {
     sound(48, 0.2, "triangle", 0.16, 30);
@@ -224,6 +246,13 @@ function keeperAI(dt) {
     }
   }
   if (m.type === "skyfall") skyfallUpdate(m, dt);
+  if (m.type === "punish") {
+    punishUpdate(m, dt);
+    if (m.t >= m.wind + m.active) {
+      punishFollow(m);
+      return;
+    }
+  }
   if (m.t < m.wind * 0.76) {
     m.aim = turn(m.aim, direction(keeper, player), dt * 4);
     m.target.copy(player);
@@ -234,7 +263,7 @@ function keeperAI(dt) {
     const u = (m.t - m.wind) / m.active;
     iven.rig.rotation.y = m.aim - (u - Math.sin(u * Math.PI * 2) / (Math.PI * 2)) * Math.PI * 2;
   }
-  if (m.type !== "skyfall" && m.t >= m.wind && m.t < m.wind + m.active) {
+  if (m.type !== "skyfall" && m.type !== "punish" && m.t >= m.wind && m.t < m.wind + m.active) {
     let p = (m.t - m.wind) / m.active,
       tip = bellSpot(m),
       damage = { sweep: 28, cast: 31, slam: 43, shoulder: 12, hook: 25, upswing: 26, whirl: 30, leap: 40 }[

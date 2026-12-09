@@ -265,6 +265,20 @@ function ivenMovePose(f, m, dt) {
   // Weight over the front or back foot (0.17.0): the pelvis rides forward into a blow, back into a coil.
   const shift = M.shift ? moveAt(M.shift, t)[0] : 0;
   f.body.position.set(0, -drop + air / IVEN_SIZE + 0.06 * heave + (floorHeight(p.z) - p.y) / IVEN_SIZE, shift);
+  // The punish's keel (0.37.0): a tremble that builds as he gathers and shakes out after the release.
+  if (M.keel) {
+    const [k0, k1] = M.keel,
+      amp = t < k1 ? Math.pow(segment(t, k0 + 0.15, k1), 1.5) : Math.exp(-(t - k1) * 9);
+    if (amp > 1e-3) {
+      const w = m.t;
+      f.ctrl.spine.rotateX(0.03 * amp * Math.sin(w * 47));
+      f.ctrl.chest.rotateZ(0.035 * amp * Math.sin(w * 39 + 1.3));
+      f.ctrl.upperChest.rotateX(0.025 * amp * Math.sin(w * 53 + 0.7));
+      f.ctrl.head.rotateY(0.05 * amp * Math.sin(w * 31 + 2.1));
+      f.body.position.y += 0.012 * amp * Math.sin(w * 61);
+      f.body.position.x += 0.01 * amp * Math.sin(w * 43 + 0.4);
+    }
+  }
   f.rig.updateMatrixWorld(true);
   ["R", "L"].forEach((side, i) => {
     const l = f.legs[i],
@@ -291,6 +305,20 @@ function ivenMovePose(f, m, dt) {
     const g = m.flightEnd.grip.clone().lerp(grip, u),
       d = m.flightEnd.aim.clone().lerp(aim, u).normalize();
     ivenHoldClapper(f, g, d);
+  } else if (M.free !== undefined && t >= M.free) {
+    // The punish's release: the clapper stays standing in the floor, his arms are flung wide.
+    if (!m.pin) {
+      m.pin = { grip: clapperState.grip.clone(), aim: new T.Vector3(0, -1, 0).applyQuaternion(clapper.quaternion) };
+      m.handsFrom = [0, 1].map((i) => f.arms[i].hand.getWorldPosition(new T.Vector3()));
+    }
+    placeClapper(m.pin.grip.clone(), m.pin.aim.clone(), new T.Vector3(0, 1, 0).cross(m.pin.aim).normalize());
+    const u = ease(segment(t, M.free, M.free + 0.12));
+    [0, 1].forEach((i) => {
+      const s = i === 0 ? -1 : 1, // arms[0] his right (x is his left)
+        wide = f.rig.localToWorld(new T.Vector3(s * PUNISH_ARMS[0], PUNISH_ARMS[1] - drop, PUNISH_ARMS[2]));
+      handTo(f, i, m.handsFrom[i].clone().lerp(wide, u), new T.Vector3(s * 0.2, -1, -0.3));
+    });
+    ivenAnim.hold = false;
   } else if ((m.type === "slam" || m.type === "skyfall") && t >= M.impact) {
     // From the impact on, the clapper lies where it struck until he lifts it; stuck, it stays.
     if (!m.pin) m.pin = { grip: grip.clone(), aim: aim.clone() };
@@ -304,8 +332,14 @@ function ivenMovePose(f, m, dt) {
       d.lerp(aim, u).normalize();
     }
     ivenHoldClapper(f, g, d);
+  } else if (m.pickup && t < m.pickup.len) {
+    // Out of the punish: he takes the clapper back up out of the floor (0.37.0).
+    const u = ease(t / m.pickup.len);
+    ivenHoldClapper(f, m.pickup.grip.clone().lerp(grip, u), m.pickup.aim.clone().lerp(aim, u).normalize());
   } else ivenHoldClapper(f, grip, aim);
 }
+// Where his hands go when he throws his arms wide (rig space: out, up, forward).
+const PUNISH_ARMS = [1.0, 1.9, -0.22];
 // Out on the chain: a throw toward where the officer stood, a landing, then dragged home.
 function ivenCastFlight(f, m, M, t) {
   if (!m.flight) {

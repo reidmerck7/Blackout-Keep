@@ -1,6 +1,6 @@
 """Contact sheets of Iven on his rigged model. Serve the repo on :8000 first.
 usage: python3 tools/review/iven_sheet.py OUTPREFIX SCENARIO [camera yaw]
-  SCENARIO: seat | ready | walk | sweep | cast | slam | slamstuck | shoulder | hook | upswing | whirl | leap | skyfall
+  SCENARIO: seat | ready | walk | sweep | cast | slam | slamstuck | shoulder | hook | upswing | whirl | leap | skyfall | punish
 Writes OUTPREFIX.png (frames across the move) and prints the clapper's flight height and
 whether each frame's officer was hit."""
 import asyncio, os, sys
@@ -27,6 +27,7 @@ SETUP = """
   window.__force = (type) => { const k = type === 'slamstuck' ? 'slam' : type;
     move = { ...moves[k], type: k, t: 0, aim: direction(keeper, player), target: player.clone(), hits: new Set(), grate: false };
     if (k === 'skyfall') { move = null; chooseMove('skyfall', { noChain: true, scale: 1 }); move.active = 1.25; move.airHold.len = 0.2; move.sky.hang = 0.55; }
+    if (k === 'punish') { move = null; punishReset(); punishStart(); }
     if (type === 'slamstuck') { grate.set(keeper.x, 0, keeper.z + 1.9); } };
 }
 """
@@ -37,9 +38,9 @@ async def main():
         pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html")); await pg.wait_for_function("() => typeof knight !== 'undefined' && !!knight.officerModel && typeof iven !== 'undefined' && !!iven.ivenModel", timeout=60000); await pg.wait_for_timeout(1500)
         await pg.evaluate(SETUP, SC)
-        if SC in ("sweep", "cast", "slam", "slamstuck", "shoulder", "hook", "upswing", "whirl", "leap", "skyfall"):
+        if SC in ("sweep", "cast", "slam", "slamstuck", "shoulder", "hook", "upswing", "whirl", "leap", "skyfall", "punish"):
             await pg.evaluate(f"__force('{SC}')")
-        total = {"seat": 1.5, "ready": 1.5, "walk": 2.0, "sweep": 2.7, "cast": 3.2, "slam": 2.9, "slamstuck": 5.2, "shoulder": 1.8, "hook": 2.3, "upswing": 2.0, "whirl": 3.5, "leap": 2.6, "skyfall": 3.9}[SC]
+        total = {"seat": 1.5, "ready": 1.5, "walk": 2.0, "sweep": 2.7, "cast": 3.2, "slam": 2.9, "slamstuck": 5.2, "shoulder": 1.8, "hook": 2.3, "upswing": 2.0, "whirl": 3.5, "leap": 2.6, "skyfall": 3.9, "punish": 2.0}[SC]
         n = 16 if total < 3 else 20
         dt = total / n
         shots = []

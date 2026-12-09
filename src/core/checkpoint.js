@@ -28,6 +28,7 @@ function reset(near = false, keepKit = false) {
   knockoutView = null;
   hurt = bossHurt = combo = moveIndex = 0;
   if (typeof skyfallReset !== "undefined") skyfallReset();
+  if (typeof punishReset !== "undefined") punishReset();
   if (typeof resetBreakables !== "undefined") resetBreakables();
   if (typeof iven2 !== "undefined") Object.assign(iven2, { last: [], hits: [], quick: false, tolled: false, pace: null, side: 1 });
   clearBuffer();

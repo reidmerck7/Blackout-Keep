@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.35.0 on main (yoke check + player knockdown; 0.34.0 input buffer)
+**Current build:** 0.35.0 on main; 0.37.0 (3-hit shockwave punish) on review/shockwave-punish-0370
 **Main branch:** 0.35.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -43,8 +43,9 @@ the performance pass (0.31.0; F3 / `?perf` readout, `tools/review/perf_probe.py`
    sword.js), held buttons count, earlier roll out of lights. Check `tools/review/input_buffer.py`.
 0. **Yoke check + player knockdown** 0.35.0 merged Dec 9. Tune `KNOCK`
    (knockdown.js), `SKY.afterUp` (iven-skyfall.js), the shoulder keys (iven-moves.js). Next from Luke's playtest
-   (one thread each): Iven damage rebalance; 3-hit punish with the no-damage shockwave (reuse `knockPlayer`,
-   follow with `chooseMove("skyfall", { knockFollow: true })`); agility pass; move-choice AI.
+   (one thread each): agility pass; Iven damage rebalance (after all moves are in); move-choice AI.
+0. **3-hit punish** 0.37.0 on review/shockwave-punish-0370, awaiting Reid. Tune `PUNISH` (iven-punish.js),
+   keys `IVEN_MOVES.punish`, arms `PUNISH_ARMS` (iven-anim.js). Check `tools/review/punish.py`.
 1. **Set dressing**: 0.33.0 merged Dec 9. To change it, edit
    `production/props/chapel/dressing_build.py` (layout tables at the bottom), rerun it (`python3 -I`, ~1 min),
    then `python3 build.py`; check with `tools/review/dressing.py`. Rerun after any chapel rebake.

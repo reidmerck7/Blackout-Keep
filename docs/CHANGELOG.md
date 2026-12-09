@@ -2,6 +2,21 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.37.0 · Dec 9, 2026 (review/shockwave-punish-0370)
+Iven's answer to three quick cuts: "The bell's breath" (Luke's playtest; plan: project files punish/plan.md).
+- Three light cuts that land, each within 1.5 s of the last (a heavy, or Iven hitting the officer, breaks the
+  streak): he is rocked back a step and a half, drives the clapper head-down into the floor and folds over it,
+  trembling harder as he gathers (rumble, grit drawn in along the floor), then snaps upright with both arms flung
+  wide. A dust ring tears out from his feet to 6.5 m in 0.35 s. **No damage**: it throws the officer onto his
+  back with the 0.35.0 knockdown (shield doesn't stop it; a roll's i-frames pass through it).
+- The Falling sky follows out of the release (he takes the clapper back up in its crouch); after a knockdown it
+  lands 0.3 s (0.22 s phase two) after the officer can act, otherwise on its normal timing.
+- 1.6 s from the third cut to the wave (1.4 s phase two). Hyper armour through it. Cooldown 14 s (10 s phase two);
+  inside it three cuts still get the quick yoke check. If he is mid-swing it starts as that swing's hit window ends.
+- New `src/combat/iven-punish.js` (`PUNISH` tunables), move `punish` in iven-moves.js (tremble + free hands in
+  iven-anim.js). Checks: `tools/review/punish.py`, `tools/review/iven_sheet.py OUT punish`.
+- No other damage changed (the rebalance is its own thread).
+
 ## 0.35.0 · Dec 9, 2026 (review/shoulder-knockdown-0350, merged to main)
 Iven's yoke check reworked, and a player knockdown (Luke's playtest; plan: project files shoulder-check/plan.md).
 - Yoke check tell: wind-up 0.58 -> 0.95 s. He folds deep over his knees, turns the yoke end at you, the back foot

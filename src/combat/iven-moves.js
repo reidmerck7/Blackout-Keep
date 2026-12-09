@@ -141,6 +141,29 @@ const IVEN_MOVES = {
     feet: [[0, 0.17, 0.05, -0.17, -0.05], [0.62, 0.17, 0.05, -0.17, -0.05], [1.0, 0.2, 1.85, -0.2, 1.25], [2.1, 0.2, 1.85, -0.2, 1.25],
       [2.45, 0.2, 1.85, -0.17, 1.6], [2.5, 0.2, 1.85, -0.17, 1.6]],
   },
+  // New in 0.37.0: his answer to three quick cuts (Luke's playtest; bellkeeper.js, iven-punish.js).
+  // Rocked back a step and a half, he drives the clapper head-down into the floor and folds over it,
+  // trembling as he gathers (keel 0.5-1.45 s, tremble in iven-anim.js), then snaps upright and throws
+  // both arms wide (hands free from `free`, the clapper left standing in the floor): the shockwave.
+  // The Falling sky follows straight out of the release (he takes the clapper back up in its crouch).
+  punish: {
+    plant: 0.9,
+    free: 1.45,
+    keel: [0.5, 1.45],
+    grip: [[0, 0.05, 1.05, 0.38], [0.2, 0.35, 1.2, 0.2], [0.45, 0.25, 1.15, 0.3], [0.75, 0.0, 1.55, 0.5], [0.9, 0.0, 1.62, 0.48],
+      [1.92, 0.0, 1.62, 0.48]],
+    aim: [[0, 0.15, -0.85, 0.45], [0.2, 0.6, -0.7, 0.2], [0.45, 0.3, -0.85, 0.4], [0.75, 0.0, -0.6, 0.8], [0.9, 0.0, -0.96, 0.28],
+      [1.92, 0.0, -0.96, 0.28]],
+    hips: [[0, 0, 0], [0.15, 0.18, -0.3], [0.45, 0.05, -0.12], [0.8, 0, 0.4], [1.0, 0, 0.55], [1.45, 0, 0.62], [1.55, 0, -0.28],
+      [1.92, 0, -0.2]],
+    chest: [[0, 0, 0.1, 0], [0.12, 0.3, -0.62, 0.12], [0.3, 0.18, -0.45, 0.06], [0.5, 0, -0.05, 0], [0.8, 0, 0.78, 0], [1.0, 0, 1.0, 0],
+      [1.45, 0, 1.1, 0], [1.57, 0, -0.55, 0], [1.92, 0, -0.45, 0]],
+    drop: [[0, 0], [0.15, 0.12], [0.45, 0.08], [0.8, 0.36], [1.0, 0.46], [1.45, 0.52], [1.57, -0.06], [1.92, 0]],
+    shift: [[0, 0], [0.2, -0.2], [0.5, -0.1], [0.9, 0.05], [1.45, 0.08], [1.57, -0.1], [1.92, -0.05]],
+    root: [[0, 0], [0.08, 0], [0.45, -0.6], [1.92, -0.6]],
+    feet: [[0, 0.17, 0.05, -0.17, -0.05], [0.06, 0.17, 0.05, -0.17, -0.05], [0.24, 0.17, 0.05, -0.2, -0.78], [0.28, 0.17, 0.05, -0.2, -0.78],
+      [0.44, 0.24, -0.48, -0.2, -0.78], [0.6, 0.24, -0.48, -0.2, -0.78], [0.75, 0.3, -0.5, -0.28, -0.72], [1.92, 0.3, -0.5, -0.28, -0.72]],
+  },
   // New in 0.24.0: the falling sky. A deep crouch with the clapper swung up over his back, a launch high
   // across the room, a hang under the dome with the clapper raised (airHold stretches the hang, see
   // bellkeeper.js), and a drop that buries it in the floor. Height and flight are bellkeeper.js's (ivenAir);

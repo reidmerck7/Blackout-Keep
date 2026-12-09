@@ -149,7 +149,7 @@ function resolveHit() {
   bloodSpray(c.at, c.toward, exposed ? 1 : heavy ? 0.6 : 0.4);
   if (exposed) cameraKick(direction(player, keeper) + Math.PI, heavy ? 0.06 : 0.04);
   else if (heavy) cameraKick(direction(player, keeper) + Math.PI, 0.03);
-  ivenStruck();
+  ivenStruck(heavy);
   event(exposed ? "opening hit" : "guard hit");
   if (guard <= 0) knockOutIven();
   return true;
@@ -183,6 +183,7 @@ function injure(amount, type) {
   // The flinch, sound, hitstop and camera kick (hit-feedback.js); it cancels his attack.
   travelVelocity.set(0, 0, 0);
   officerFlinch(type);
+  if (typeof iven2 !== "undefined") iven2.hits.length = 0; // struck: his flurry is broken (0.37.0)
   if (hp === 0) {
     totalDeaths++;
     event("death");
