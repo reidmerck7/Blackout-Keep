@@ -2,6 +2,17 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.38.0 · Dec 9, 2026 (review/roll-tuck-0380)
+Roll chin tuck (Noah's playtest: "the chin doesn't tuck until he's already getting up"; plan: project files
+roll-tuck/plan.md; ER reference: aRRBR4JKEBA dodge roll ~300.94-301.64 s, sheet roll-tuck/er-roll-sheet.png).
+- The head has its own key table (`rollHead`, dive-roll.js) instead of riding the arm keys. The chin drops from the
+  launch and is tucked ~63 deg (head vs chest) by phase 0.2, before the hands land; before it the head was thrown
+  back ~36 deg through the dive and tucked only with the head ~0.4 m off the floor.
+- Still bowed (~44-52 deg) through the plant crouch, like ER; eyes come up only at the end of the rise (level by 0.93).
+- Neck curls with the chin (`nod`, 0.05-0.2) instead of with the back.
+- Gameplay unchanged: ROLL_TIME 0.59 s, i-frames, travel 2.59 m, cost 11. `check_roll.py` matches main except
+  stairs-up's biggest per-frame foot step (0.44 -> 0.54 m at f10, same total path). New check `tools/review/roll_tuck.py`.
+
 ## 0.37.0 · Dec 9, 2026 (review/shockwave-punish-0370, merged to main)
 Iven's answer to three quick cuts: "The bell's breath" (Luke's playtest; plan: project files punish/plan.md).
 - Three light cuts that land, each within 1.5 s of the last (a heavy, or Iven hitting the officer, breaks the

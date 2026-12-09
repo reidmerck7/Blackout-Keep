@@ -39,6 +39,8 @@ breakables.js, register with `breakable(...)` in chapel-hero-props.js, tune `BRE
 `tools/review/breakables.py`), stone kit part 2 (0.30.0; plan: project files environment/kit-pieces-plan.md; column damage made readable in 0.32.1, merged) and
 the performance pass (0.31.0; F3 / `?perf` readout, `tools/review/perf_probe.py`).
 
+0. **Roll chin tuck**: 0.38.0 on review/roll-tuck-0380, awaiting Reid. Head keys `rollHead` in
+   dive-roll.js (ER dodge roll ref aRRBR4JKEBA ~301 s); check `tools/review/roll_tuck.py`.
 0. **Input buffer**: 0.34.0 merged Dec 9: presses live 0.2 s (`INPUT.buffer`,
    sword.js), held buttons count, earlier roll out of lights. Check `tools/review/input_buffer.py`.
 0. **Yoke check + player knockdown** 0.35.0 merged Dec 9. Tune `KNOCK`

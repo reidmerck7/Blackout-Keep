@@ -2,7 +2,7 @@
    Phases (fraction of ROLL_TIME):
      0.00-0.12  gather   turn toward the destination, sink into the knees, arms swing back
      0.12-0.25  dive     feet drive off the floor, torso pitches forward, arms reach down
-     0.25-0.40  contact  hands meet the floor and take weight, elbows fold, chin tucks
+     0.25-0.40  contact  hands meet the floor and take weight, elbows fold (chin already tucked)
      0.37-0.76  roll     hands push off to the chest, knees tuck, body rolls across the
                          sword shoulder and down the back
      0.76-0.88  plant    feet come under the hips and take the weight in a crouch
@@ -74,7 +74,26 @@ const rollLegs = [
   [0.86, -1.2, 1.9],
   [1.0, -0.05, 0.1],
 ];
-// [f, upper pitch, upper splay, elbow, head pitch]
+// [f, head pitch] (+ = chin to chest). The chin drops with the dive and is tucked before the
+// hands land, holds through the roll, and the eyes come up only once the feet have the weight
+// (0.38.0, keyed from ER's dodge roll, aRRBR4JKEBA ~300.94-301.64 s: chin down from the launch,
+// tucked by the time the body is level, still bowed over the knees in the crouch, up at the very end.
+// Before it the head stayed thrown back through the dive and tucked only at the floor).
+const rollHead = [
+  [0.0, -0.05],
+  [0.07, 0.25],
+  [0.14, 0.65],
+  [0.2, 0.9],
+  [0.3, 0.98],
+  [0.4, 0.95],
+  [0.6, 0.8],
+  [0.72, 0.72],
+  [0.8, 0.62],
+  [0.87, 0.3],
+  [0.94, 0.03],
+  [1.0, -0.05],
+];
+// [f, upper pitch, upper splay, elbow, head pitch (unused since 0.38.0, see rollHead)]
 const rollArms = [
   [0.0, -0.25, 0.1, -0.35, -0.05],
   [0.09, 0.5, 0.14, -0.35, -0.42],
@@ -225,7 +244,7 @@ function poseDiveRoll(f) {
     l.ankle.quaternion.identity();
     l.ankle.rotation.x = -0.35 * segment(n, 0.14, 0.24) * (1 - segment(n, 0.3, 0.42));
   });
-  const headPitch = rollCurve(n, rollArms)[3];
+  const headPitch = rollCurve(n, rollHead)[0];
   f.arms.forEach((a, i) => {
     const lag = i === 0 ? 0.04 : 0; // torch hand trails the sword hand slightly
     const k = rollCurve(clamp(n - lag, 0, 1), rollArms);
@@ -241,7 +260,9 @@ function poseDiveRoll(f) {
     f.spine.spine.rotation.set(0.34 * curl + 0.12 * lean - 0.08 * reach, 0, 0);
     f.spine.chest.rotation.set(0.32 * curl + 0.08 * lean - 0.06 * reach, 0, 0);
     f.spine.upperChest.rotation.set(0.26 * curl, 0, 0);
-    f.spine.neck.rotation.set(0.22 * curl - 0.1 * lean, 0, 0);
+    // The neck curls with the chin, ahead of the back, and stays curled until the rise.
+    const nod = segment(n, 0.05, 0.2) * (1 - segment(n, 0.82, 0.94));
+    f.spine.neck.rotation.set(0.22 * nod - 0.1 * lean * (1 - nod), 0, 0);
   }
   f.weapon.rotation.set(-0.87 + (typeof SWORD_GRIP !== "undefined" ? SWORD_GRIP.pitch : 0), 0, 0);
 
