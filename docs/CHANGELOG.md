@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.32.0 · Dec 8, 2026 (review/officer-motion-0320, on main 0.31.0)
+## 0.32.0 · Dec 8, 2026 (review/officer-motion-0320, merged to main)
 Officer motion polish: his feet step instead of skating when he turns on the spot and sets off in a new direction
 (plan: project files officer-motion/plan.md). Gameplay is unchanged: speeds, turn rates, attack timings, step-in.
 - Turning in place, in play (`officerStandLag`, `STAND_TURN`): the rig still turns as fast as before, but standing,
