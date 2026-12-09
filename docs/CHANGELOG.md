@@ -2,6 +2,16 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.43.1 · Dec 9, 2026 (review/chainspin-0431, not merged)
+Reid on the chain spin: pick the chain up, one full turn before it's off the ground, then two turns that hit,
+timed so that after dodging the first you barely have time for the second, then yank it back into his hand.
+- Wind 1.3 s: lowers the clapper behind him at 0.3 s (`SPIN.pick`) and turns once, speeding up, dragging it out
+  along the floor and lifting it to 0.72 m (`ORBIT.out` 1.0 s). No hit.
+- Active 1.4 s: two steady turns; the clapper passes your bearing at +0.35 s and +1.05 s (0.7 s apart: one
+  0.59 s roll, then barely time for the next). One hit per turn, 22 each.
+- Then the yank: the clapper flies up and back into his hands in 0.3 s, and he stumbles, dizzy (1.3 s recovery).
+  Sheet (`iven_sheet.py OUT chainspin`): hits at 1.65 s and 2.35 s.
+
 ## 0.43.0 · Dec 9, 2026 (review/iven-ai-0420, merged to main; includes 0.42.1)
 Reid on 0.42.0: "he feels much harder, but I think our damage might just be too high... or maybe his health is
 too low"; then: a sweeping range attack (two full circles on the chain), and "he should be able to dodge our

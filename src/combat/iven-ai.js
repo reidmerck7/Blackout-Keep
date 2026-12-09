@@ -53,7 +53,7 @@ const AI_MOVES = {
   slam: { min: 0, max: 4.5, hit: 1.26, wide: 0.35, guardBreak: 0.8 },
   cast: { min: 1.6, max: 6, hit: 1.2, wide: 0.4, poke: 1 },
   leap: { min: 2.1, max: 5.75, hit: 1.12, wide: 0.7 },
-  chainspin: { min: 1.3, max: 3.7, hit: 1.35, wide: 1, behind: 1 }, // 0.43.0, two turns: two chances
+  chainspin: { min: 1.3, max: 3.7, hit: 1.65, wide: 1, behind: 1 }, // 0.43.1: a free turn, then two that hit
 };
 const ivenAI = {
   seen: { attack: null, attackAt: 0, attackD: 0, heavy: false, missed: false, drink: null, drinkAt: 0, roll: 0, rollAt: 0 },

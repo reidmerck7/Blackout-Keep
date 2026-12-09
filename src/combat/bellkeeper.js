@@ -31,7 +31,9 @@ const moves = {
   upswing: { label: "Rising bell", wind: 0.6, active: 0.3, recover: 0.8 },
   whirl: { label: "Whirling bell", wind: 0.9, active: 0.85, recover: 1.2 },
   // 0.43.0: two turns with the clapper out on the chain (iven-moves.js chainspin); dizzy after.
-  chainspin: { label: "Tolling chain", wind: 0.95, active: 1.7, recover: 1.4 },
+  // 0.43.1 (Reid): he picks the chain up and makes one free turn dragging the clapper off the floor (the wind),
+  // then two turns that hit (~0.7 s apart: one roll, then barely time for the next), then yanks it home.
+  chainspin: { label: "Tolling chain", wind: 1.3, active: 1.4, recover: 1.3 },
   // holdAt: where in the wind-up a held (delayed) attack waits, as a share of it (default 0.85, the slam's top).
   leap: { label: "Falling bell", wind: 0.7, active: 0.5, recover: 1.2, holdAt: 0.68 },
   // 0.24.0: the long-range leap (iven-skyfall.js); its active time is the flight and varies with the hang.
@@ -103,6 +105,7 @@ function chooseMove(forced, opts = {}) {
   // 0.41.1: phase one winds 0.75-1.1x (was 0.8-1.25x); the held tells keep them readable.
   let scale = (opts.scale || (iven2.quick ? 0.7 + 0.25 * ivenRand() : 0.75 + 0.35 * ivenRand())) * (moves[type].heft || 1);
   scale = Math.max(scale, AGILITY.minWind / base.wind); // no wind-up under 0.45 s (0.41.0)
+  if (type === "chainspin") scale = 1; // its wind is a full turn, timed to the spin (0.43.1)
   // Tracking holds (0.41.0; the falling bell since 0.18.1): he holds the tell and keeps turning to you, so a
   // roll on reflex lands in it. Now also short holds on the sweep, upswing and hook, and a rare long hold on
   // the slam (Margit holds his cane 1.5-1.6 s). Not in chains, combos or the Falling sky.
@@ -348,17 +351,22 @@ function keeperAI(dt) {
     const u = (m.t - m.wind) / m.active;
     iven.rig.rotation.y = m.aim - (u - Math.sin(u * Math.PI * 2) / (Math.PI * 2)) * Math.PI * 2;
   }
-  // The chain spin (0.43.0): two turns to his right, speeding up; the clapper trails the turn on the chain.
+  // The chain spin (0.43.1): from SPIN.pick he turns once to his right gathering speed (the wind, no hit), then
+  // two turns at a steady ~0.7 s each with the hit live. The clapper trails half a turn behind his facing, so it
+  // passes your bearing a quarter and three quarters of the way through the active window: one hit per turn.
   if (m.type === "chainspin") {
-    if (m.t >= m.wind && m.t < m.wind + m.active) {
-      const u = (m.t - m.wind) / m.active,
-        f = (u + 0.6 * u * u) / 1.6;
-      m.turns = f * 2;
-      iven.rig.rotation.y = m.aim - f * Math.PI * 4;
+    if (m.t >= SPIN.pick && m.spinBase === undefined) m.spinBase = m.aim;
+    if (m.spinBase !== undefined && m.t < m.wind + m.active) {
+      let a;
+      if (m.t < m.wind) a = 2 * Math.PI * Math.pow((m.t - SPIN.pick) / (m.wind - SPIN.pick), 1.5);
+      else {
+        const u = (m.t - m.wind) / m.active;
+        a = 2 * Math.PI * (1 + 2 * u);
+        m.turns = 2 * u;
+      }
+      iven.rig.rotation.y = m.spinBase - a;
     }
-    // The clapper goes out behind his right shoulder, so it passes your bearing half a turn and a turn and a
-    // half in: one hit per turn.
-    if (m.t >= m.wind) m.spinYaw = iven.rig.rotation.y + ORBIT.lag + Math.PI;
+    if (m.spinBase !== undefined) m.spinYaw = iven.rig.rotation.y + Math.PI;
   }
   if (m.type !== "skyfall" && m.type !== "punish" && m.t >= m.wind && m.t < m.wind + m.active) {
     let p = (m.t - m.wind) / m.active,
@@ -379,7 +387,7 @@ function keeperAI(dt) {
       } else if (m.type === "chainspin") {
         // The clapper or the taut chain passing your bearing; hugging him is under it, far out is clear.
         const off = Math.atan2(Math.sin(direction(keeper, player) - m.spinYaw), Math.cos(direction(keeper, player) - m.spinYaw));
-        hit = p > 0.1 && d > 1.3 && d < ORBIT.r + 0.45 && Math.abs(off) < 0.3;
+        hit = d > 1.3 && d < ORBIT.r + 0.45 && Math.abs(off) < 0.3;
       } else if (m.type === "cast") {
         hit = flatDist(tip, player) < 0.89 * CLAPPER.k;
       } else {

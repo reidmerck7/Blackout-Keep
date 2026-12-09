@@ -40,7 +40,7 @@ async def main():
         await pg.evaluate(SETUP, SC)
         if SC in ("sweep", "cast", "slam", "slamstuck", "shoulder", "hook", "upswing", "whirl", "chainspin", "leap", "skyfall", "punish"):
             await pg.evaluate(f"__force('{SC}')")
-        total = {"seat": 1.5, "ready": 1.5, "walk": 2.0, "sweep": 2.7, "cast": 3.2, "slam": 2.9, "slamstuck": 5.2, "shoulder": 1.8, "hook": 2.3, "upswing": 2.0, "whirl": 3.5, "chainspin": 4.1, "leap": 2.6, "skyfall": 3.9, "punish": 2.0}[SC]
+        total = {"seat": 1.5, "ready": 1.5, "walk": 2.0, "sweep": 2.7, "cast": 3.2, "slam": 2.9, "slamstuck": 5.2, "shoulder": 1.8, "hook": 2.3, "upswing": 2.0, "whirl": 3.5, "chainspin": 4.0, "leap": 2.6, "skyfall": 3.9, "punish": 2.0}[SC]
         n = 16 if total < 3 else 20
         dt = total / n
         shots = []
