@@ -87,6 +87,48 @@ Times are the first-time target at arrival. Rooms are 2 m kit modules; each is i
 Total on the path: about 22 fodder + 2 Gaolers, roughly 1,300 runes before the optional vault, plus Iven.
 Campfires at about 2:30, 7:00 and 11:30. A new player never walks more than about 5 minutes between rest points.
 
+## 3b. Exploration, rewards and puzzles (Reid, Dec 9 night)
+
+Reid: it should feel like exploring deeper, finding things, fighting, and think about navigation and puzzles. Not just a
+corridor with enemies. Since there is no new gear, **yes, we add chests and pickups, but none of them is armour or a weapon.**
+
+**Zone 1 is a hub-and-loops map, not a line.** Critical path stays about 15 minutes (rooms 1-10 above), but it is now the
+shortest way through a map with three branches, so a full explore is about 25-30 minutes:
+- **Hub:** the guardroom (room 2) and campfire A. Three exits: west cellars (room 4 and a wine vault), centre stair and
+  cistern (rooms 3, 5), east ossuary and armoury (rooms 6, 7). They all rejoin at the Gaoler's gate (room 8).
+- **Landmark navigation:** the bell tower shows through windows and gaps from everywhere, so "up and toward the bell" is
+  the goal and the player always knows roughly where they are. Each branch has a different light colour and sound.
+- **Shortcuts:** levers and one-way doors link each branch back to a campfire (rooms 4->3, B->8). Opening the first
+  shortcut should happen about 5 minutes in.
+- **Verticality:** the cistern has two floors and a lower sluice, the armoury stair climbs, the ossuary is below.
+
+**What goes in chests and pickups (in order of how often):**
+1. **Rune caches** (small 50-150): a corpse with a glint, a sealed urn. The most common thing, since levels are the
+   progression.
+2. **Throwables and consumables** (a few per branch): ember jars (fire damage, light a dark room), ward resin (about 20
+   s of Guard), a rope-cutter dart for chandeliers. All capped at about 5 carried.
+3. **Relic shards** (about 3 per zone, hidden or guarded): collect 3 to raise flask potency one step (40% -> 45% -> 50%).
+   This is a permanent reward, a reason to look in corners, and not a stat or gear.
+4. **Keys and tools** (one or two per zone): a gate key, a lever handle, a pry bar. They open the shortcuts and vault.
+5. **Notes and murals** (a few per zone, no plot required): one or two lines about the Keep and the old watch. This is the
+   only place the lore gets used.
+
+**Puzzles (small, 1-2 minutes each, none required to beat a boss):**
+- **Torch and dark:** plant the torch on a bracket to open a light-gated door or reveal an illusory wall; the player must
+  choose between leaving it for the puzzle or carrying it for the next room.
+- **Cistern levers:** raise and lower the water to reach the gallery and the lower sluice (order matters).
+- **Breakable shortcuts:** use the destructible system. An illusory wall that breaks when struck, a rope that drops a
+  chandelier onto a patrol.
+- **Bell rope:** ring it to wake the Gaoler or to open the ossuary shutter.
+- **Pressure plates and columns:** topple a chipped column across a gap (reuses 0.32.1 column damage).
+
+**Fights with variety:** patrols you can pull one at a time, ambushes from the ceiling, a trap room once per zone,
+an optional elite with the big cache, and an enemy carrying a key. Rewards should be mostly runes, plus one clear
+"worth the risk" item per branch.
+
+**Cost note:** chests, urns, levers and plates are cheap Blender props and short code (interactables, a key/inventory
+list in the save). The relic shard count and flask potency are the only new stat-adjacent systems.
+
 ## 4. Levelling
 
 - **Rune cost** to go from level L to L+1: `100 * 1.2^(L-1)`. So 100, 120, 144, 173, 207, 249 and so on.
