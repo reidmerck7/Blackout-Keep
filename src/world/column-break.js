@@ -13,18 +13,18 @@ const COLUMN_FALL = {
   stump: [0.7, 1.4], // m: the stump left standing (random in this range)
   top: 8.6, // the column's top (the shader cuts up to here)
   cut: 1.05, // m: the cut's radius around the column's axis (shaft + capital)
-  chunks: 18,
-  size: [0.2, 0.5],
+  chunks: 11, // 0.44.4 (Reid: "bigger, heavier pieces... not sent as far"; was 18)
+  size: [0.35, 0.75], // was 0.2-0.5
   gravity: 9.8,
-  bounce: 0.25,
-  friction: 5,
+  bounce: 0.1, // was 0.25
+  friction: 10, // was 5
   rest: 1.6, // s on the floor before clearing (Reid: a second or two)
   clear: 0.7, // s to sink and fade
 };
 // x, z, stump height (99 = standing), one per ring column; read by the chapel shader.
 // x, z, stump height (99 = standing), one per ring column; read by the chapel shader.
 const COLUMN_BREAK = RING_COLUMNS.map(([x, z]) => new T.Vector3(x, z, 99));
-const COLUMN_POOL = 44; // two columns' worth of rubble in the air at once, plus spare
+const COLUMN_POOL = 30; // two columns' worth of rubble at once, plus spare
 const columnRubble = { chunks: [], pool: [], caps: [], mat: null, warm: 0 };
 // A rough lump of stone: a low-poly ball or block with its corners knocked about.
 function rubbleGeometry(s) {
@@ -113,9 +113,10 @@ function breakColumn(i, from, dir) {
     c.m.scale.setScalar(1);
     c.m.visible = true;
     // The struck side goes first: pushed along the swing and away from him; higher pieces fall later and further.
-    c.v.copy(out).multiplyScalar(1.5 + 2.5 * rand()).addScaledVector(dir, 2 + 2 * rand());
-    c.v.y = 0.5 + rand() * 1.5;
-    c.spin.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(8);
+    // 0.44.4: heavy, so they mostly drop where they were: a short shove (was 1.5-4 + 2-4 m/s), little lift and spin.
+    c.v.copy(out).multiplyScalar(0.5 + 0.9 * rand()).addScaledVector(dir, 0.7 + 0.8 * rand());
+    c.v.y = 0.1 + rand() * 0.5;
+    c.spin.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(3.5);
     c.floor = 0;
     c.t = 0;
     columnRubble.chunks.push(c);

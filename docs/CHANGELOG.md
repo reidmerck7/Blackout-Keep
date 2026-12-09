@@ -2,6 +2,11 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.44.4 · Dec 9, 2026 (review/rubble-0444, not merged)
+Reid on 0.44.3: "looks great. Perfect. They should break into bigger, heavier pieces though, and not be sent as far."
+- `COLUMN_FALL`: 11 pieces of 0.35-0.75 m (was 18 of 0.2-0.5), shoved 0.5-1.4 m/s out plus 0.7-1.5 along the
+  swing (was 1.5-4 plus 2-4), lift 0.1-0.6 (was 0.5-2), spin less than half, bounce 0.1, friction 10. Pool 30.
+
 ## 0.44.3 · Dec 9, 2026 (review/pillars-0442, merged to main with 0.44.2)
 Reid on 0.44.2: "looks fantastic", but the break froze the screen for a second ("that cannot happen"); and the
 first hitting turn, while the clapper is still coming off the floor, is hard to read ("feels cheap, sharpen the cue").
