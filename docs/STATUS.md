@@ -60,7 +60,7 @@ the performance pass (0.31.0; F3 / `?perf` readout, `tools/review/perf_probe.py`
 5. Officer motion: 0.32.0 merged Dec 8 (turn in place by steps, starts without skating; check
    `tools/review/officer_motion.py`). Left: ER "Sprint to pivot" reference
    (aRRBR4JKEBA 1:31) and a braking step on stops if Reid still sees a slide.
-6. Design bible doc 1: dungeon and bosses (before any second area).
+6. Design bible doc 1: dungeon and bosses, zone 1 draft in `docs/design/dungeon-and-bosses.md` (Dec 9, awaiting Reid's approval; next: systems vertical slice).
 
 Known: Iven's legs can shuffle a little after he lands before going still; his coat stretches between hem and
 boot on long steps; the sweep is his most dangerous move for the bot.
