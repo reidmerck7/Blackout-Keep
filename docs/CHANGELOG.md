@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.38.0 · Dec 9, 2026 (review/roll-tuck-0380)
+## 0.38.0 · Dec 9, 2026 (review/roll-tuck-0380, merged to main)
 Roll chin tuck (Noah's playtest: "the chin doesn't tuck until he's already getting up"; plan: project files
 roll-tuck/plan.md; ER reference: aRRBR4JKEBA dodge roll ~300.94-301.64 s, sheet roll-tuck/er-roll-sheet.png).
 - The head has its own key table (`rollHead`, dive-roll.js) instead of riding the arm keys. The chin drops from the
