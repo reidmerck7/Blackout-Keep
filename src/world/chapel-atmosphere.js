@@ -290,6 +290,7 @@ function updateAtmosphere(dt) {
     ATMOS.rope.rotation.z = film ? 0 : 0.012 * Math.sin(t * 0.7) + 0.006 * Math.sin(t * 1.9);
     ATMOS.rope.rotation.x = film ? 0 : 0.008 * Math.sin(t * 0.53 + 1);
   }
+  if (typeof dressingSway === "function") dressingSway(t, mode === "film"); // banners and chains (chapel-dressing.js)
 }
 
 // Quality setting (Esc menu): fewer ray-march steps on low.

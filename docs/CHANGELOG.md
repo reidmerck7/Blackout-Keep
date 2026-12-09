@@ -2,6 +2,24 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.33.0 · Dec 9, 2026 (review/set-dressing-0330, merged to main)
+Set dressing in the chapel (plan: project files set-dressing/plan.md). Built in Blender from code
+(`production/props/chapel/dressing_build.py`, no Rodin), one glb `assets/props/chapel/chapel_dressing.glb`.
+Lighting untouched; the fight floor (r < 10 m) and the entrance lane stay clear.
+- Two dead pilgrims seated against the ring wall: one at the statue's feet with a staff, one by the sealed door
+  with his helm, a rusted sword driven into the floor and an open book. Rotted cloth over their laps.
+- Bone piles round the room's edge, wall shackles by the door, books and loose pages, a rag heap.
+- Four torn banners (faded red, tarnished bell) over the pews and a torn altar cloth in the same weave.
+- Hanging chains in the ambulatory and two under the dome; banners and chains sway a little (still in cutscenes).
+- Roots through the apse and ring wall and hanging from the oculus rim; cobwebs where the columns meet the vault,
+  at the door, the statue, the apse corners and under Iven's bench; wax pools under candle stubs.
+- Breakable: 5 skulls, 5 pots, 4 clusters of candle stubs (two on the altar). New breakables kinds `bone`,
+  `clay`, `wax` (own sounds); per-prop shard size `BREAK.minSizeOf`.
+- Cost: the static set is one node (one draw per material); nothing in the set casts shadows (soft contact
+  shade quads under the dead instead). Balanced +32 draws, +80k triangles; render time within noise
+  (SwiftShader). New check `tools/review/dressing.py` (placement rule, cost, breaks, reset; `OUT.png view` for a frame).
+- Layout comes from ray casts against chapel.glb and the hero props: rerun the build script after a rebake.
+
 ## 0.32.2 · Dec 9, 2026 (review/keep-kit-0322, merged to main)
 What he holds survives a death (Noah's playtest: "player status on what they're holding and where the torch is
 should save between deaths").

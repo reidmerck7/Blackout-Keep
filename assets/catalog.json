@@ -46,5 +46,6 @@
   "brazier.glb": "assets/props/chapel/brazier.glb",
   "statue.glb": "assets/props/chapel/statue.glb",
   "double_door.glb": "assets/props/chapel/double_door.glb",
-  "chapel_furniture.glb": "assets/props/chapel/chapel_furniture.glb"
+  "chapel_furniture.glb": "assets/props/chapel/chapel_furniture.glb",
+  "chapel_dressing.glb": "assets/props/chapel/chapel_dressing.glb"
 }

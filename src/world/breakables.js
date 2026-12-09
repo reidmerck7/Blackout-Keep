@@ -13,6 +13,7 @@
 const BREAK = {
   maxLen: 0.72, // m: longer boards are cut
   minSize: 0.1, // m: parts smaller than this join their nearest piece (chain links, nails)
+  minSizeOf: { skull: 0.03, pot_a: 0.04, pot_b: 0.04, stubs: 0.015 }, // small set dressing (0.33.0) keeps its shards
   maxPieces: 16,
   gravity: 9.8,
   bounce: 0.28,
@@ -26,7 +27,8 @@ const breakables = [];
 const breakTemplates = {};
 const breakFx = { dust: null, splinters: null };
 
-// Register a placed prop. circles: [x, z, r] entries (pushed into obstacles here). kind: "wood" | "iron".
+// Register a placed prop. circles: [x, z, r] entries (pushed into obstacles here).
+// kind: "wood" | "iron" | "bone" | "clay" | "wax" (dust, splinters and sound).
 function breakable(g, file, node, circles, kind = "wood") {
   const b = { g, node, circles, kind, broken: false, pieces: [], merged: [], template: null };
   for (const c of circles) {
@@ -136,7 +138,7 @@ function buildBreakTemplate(root) {
     pieces.splice(i, 1);
     return true;
   };
-  for (let i = pieces.length - 1; i >= 0; i--) if (pieces.length > 1 && pieces[i].s < BREAK.minSize) absorb(i);
+  for (let i = pieces.length - 1; i >= 0; i--) if (pieces.length > 1 && pieces[i].s < (BREAK.minSizeOf[root.name] ?? BREAK.minSize)) absorb(i);
   while (pieces.length > BREAK.maxPieces) {
     let si = 0;
     pieces.forEach((p, i) => p.s < pieces[si].s && (si = i));
@@ -453,6 +455,7 @@ function breakDust(at, dir, power, kind) {
   const i = breakFx.next++ % 3;
   fireBurst(breakFx.dust[i], at, dir.clone().multiplyScalar(0.4), power, [0.4, 1.2], 1.4);
   if (kind === "wood") fireBurst(breakFx.splinters[i], at, dir.clone().add(vec(0, 0.6, 0)), power, [2.0, 3.0], 1.1);
+  else if (kind === "wax") return;
   else fireBurst(breakFx.splinters[i], at, dir.clone().add(vec(0, 0.4, 0)), power * 0.5, [1.2, 2.0], 1.0);
 }
 function stepBreakFx(dt) {
@@ -491,6 +494,16 @@ function breakSound(kind, power) {
     sfxTone({ f0: 140, f1: 70, type: "triangle", dur: 0.16, gain: 0.35 * g });
     for (let i = 0; i < 4; i++)
       sfxNoise({ type: "bandpass", f0: rnd(500, 900), f1: rnd(250, 400), q: 1.2, dur: 0.06, gain: 0.16 * g, delay: rnd(0.25, 0.9) });
+  } else if (kind === "clay" || kind === "bone") {
+    // A dry crack, then shards clicking on the stone (pottery rings higher than bone).
+    const f = kind === "clay" ? 3400 : 2100;
+    sfxNoise({ type: "bandpass", f0: f, f1: f * 0.55, q: 2.2, dur: 0.05, gain: 0.45 * g });
+    if (kind === "clay") sfxTone({ f0: 1250, f1: 1100, type: "sine", dur: 0.09, gain: 0.08 * g });
+    for (let i = 0; i < 5; i++)
+      sfxNoise({ type: "bandpass", f0: rnd(f * 0.8, f * 1.3), f1: rnd(f * 0.5, f * 0.7), q: 3, dur: 0.025, gain: 0.12 * g, delay: rnd(0.12, 0.7) });
+  } else if (kind === "wax") {
+    sfxNoise({ type: "lowpass", f0: 700, f1: 300, q: 0.7, dur: 0.08, gain: 0.25 * g });
+    for (let i = 0; i < 3; i++) sfxNoise({ type: "bandpass", f0: rnd(900, 1300), f1: 500, q: 1.5, dur: 0.03, gain: 0.07 * g, delay: rnd(0.15, 0.5) });
   } else {
     sfxMetal(rnd(190, 240), 0.5, 0.22 * g);
     sfxMetal(rnd(300, 380), 0.3, 0.12 * g, rnd(0.2, 0.5));

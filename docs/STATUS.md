@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.32.1 on main (readable damaged column; 0.32.0 officer motion polish)
-**Main branch:** 0.32.1, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.33.0 on main (chapel set dressing; 0.32.2 keeps the torch/shield state across deaths)
+**Main branch:** 0.33.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -39,8 +39,9 @@ breakables.js, register with `breakable(...)` in chapel-hero-props.js, tune `BRE
 `tools/review/breakables.py`), stone kit part 2 (0.30.0; plan: project files environment/kit-pieces-plan.md; column damage made readable in 0.32.1, merged) and
 the performance pass (0.31.0; F3 / `?perf` readout, `tools/review/perf_probe.py`).
 
-1. **Set dressing** (environment plan, project files environment/environment-plan.md): bones, cloth, chains,
-   roots, cobwebs, wax as its own build. Lighting stays as is.
+1. **Set dressing**: 0.33.0 merged Dec 9. To change it, edit
+   `production/props/chapel/dressing_build.py` (layout tables at the bottom), rerun it (`python3 -I`, ~1 min),
+   then `python3 build.py`; check with `tools/review/dressing.py`. Rerun after any chapel rebake.
 2. **Destructibles follow-ups** (optional): settled debris that can be kicked again, stone props (closed
    chunks), more breakable props from set dressing.
 3. **Performance follow-ups** (optional, if Balanced/High still dip on the M2): low-poly shadow stand-ins for

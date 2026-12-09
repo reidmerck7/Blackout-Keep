@@ -65,7 +65,8 @@ the chapel (a head over the officer), is the tutorial boss. Current sprint (wint
   arms converted from A-pose to down), `iven-model.js` (Iven model, coat spring chains, yoke hoop anchor).
 - `src/world/` chapel layout (`chapel-architecture.js`, collision in `obstacles`/`floorHeight`), `chapel-model.js`
   (Blender-built shell + kit materials + lightmap/grime shader), `chapel-atmosphere.js` (moon shafts, dust,
-  drips, fog, rope sway), `chapel-hero-props.js` (Rodin/Blender prop loader), `chapel-fight-light.js` (duel
+  drips, fog, rope sway), `chapel-hero-props.js` (Rodin/Blender prop loader), `chapel-dressing.js` (set dressing from
+  `dressing_build.py`: static node + generated `chapel-dressing-layout.js` for banners, chains, breakables), `chapel-fight-light.js` (duel
   lighting; the torch is for exploration, arenas light themselves).
 - `src/audio/score.js` music director (rest = chapel theme on title/pause, explore "Undercroft", boss "The
   Bellkeeper" + phase-two stem). Scores are code: `production/score.py` (theme) and `production/score_tracks.py`.
@@ -104,7 +105,7 @@ the entrance lane (both in `chapel-architecture.js`). The Blender shell (`chapel
   Until its glb loads a character is an invisible joint frame (`figure-rig.js`); there is no stand-in model.
 - **Motion** (`motion/officer`): CMU mocap BVH → `retarget.py` / `build_clips.py` → `src/animation/officer-clips.js`.
 - **Environments** (`environments/chapel`, README there): layers 1 layout (from the game's code), 2 kit
-  (`chapel_build.py`), 3 materials (8 CC0 Poly Haven sets in `assets/chapel/kit`), 4 props (`chapel_props.py`),
+  (`chapel_build.py`), 3 materials (8 CC0 Poly Haven sets in `assets/chapel/kit`), 4 props (`chapel_props.py`; set dressing in `production/props/chapel/dressing_build.py`),
   5 baked light (`chapel_bake.py`, Cycles, ~5 min, writes `chapel-light.png`: RGB bounce, A grime),
   6 atmosphere (in game code). Run build → props → bake.
 

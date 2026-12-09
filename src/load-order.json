@@ -7,6 +7,8 @@
   "src/world/chapel-architecture.js",
   "src/world/breakables.js",
   "src/world/chapel-hero-props.js",
+  "src/world/chapel-dressing-layout.js",
+  "src/world/chapel-dressing.js",
   "src/world/chapel-lighting.js",
   "src/world/chapel-model.js",
   "src/world/chapel-decals.js",
