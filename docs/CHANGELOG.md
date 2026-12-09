@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.37.0 · Dec 9, 2026 (review/shockwave-punish-0370)
+## 0.37.0 · Dec 9, 2026 (review/shockwave-punish-0370, merged to main)
 Iven's answer to three quick cuts: "The bell's breath" (Luke's playtest; plan: project files punish/plan.md).
 - Three light cuts that land, each within 1.5 s of the last (a heavy, or Iven hitting the officer, breaks the
   streak): he is rocked back a step and a half, drives the clapper head-down into the floor and folds over it,
