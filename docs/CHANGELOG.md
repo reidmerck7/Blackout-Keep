@@ -2,6 +2,20 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.44.1 · Dec 9, 2026 (review/chainspin-0441, not merged)
+Reid on the Tolling chain (0.43.0): pick the chain up and turn once before it's off the ground, two turns that hit
+(barely time to dodge the second after the first), yank it back into his hand. Then (on the 0.43.1 preview): all
+three turns hit, the chain fully taut at shoulder height on turns 2-3, chain contact does small damage, and use it
+much more often.
+- Wind 0.45 s (the pick-up at `SPIN.pick` 0.3 s). Active 2.25 s: a first turn gathering speed (`SPIN.first` 1.0 s,
+  dragging the clapper off the floor and up), then two steady turns (`SPIN.turn` 0.7 s). Hits at ~0.95, 1.75 and
+  2.4 s: one per turn.
+- Taut chain: each frame the radius is solved so the clapper's eye sits a chain's length from the yoke hoop, at
+  `ORBIT.y` 1.4 m (the officer's shoulder): ~5.6 m out. `ORBIT.live` feeds the hit test.
+- Damage: the clapper's end (outer ~1 m) 22, the chain inside it `IVEN_DAMAGE.spinchain` 8; inside 1 m of him is
+  safe. Then the yank (0.3 s, the clapper arcs up into his hands) and the dizzy stumble (1.3 s).
+- AI: `AI_MOVES.chainspin` reach 1-5.5 m and `favour` 2.2 (Reid: much more often).
+
 ## 0.44.0 · Dec 9, 2026 (review/campfire-music-0440, merged to main)
 Campfire music (queue item 1 of the music plan): resting no longer borrows the chapel/title theme.
 - New track "Ember" (production/score_rest.py, assets/audio/ember.ogg, ~69 s loop, D minor like the rest of

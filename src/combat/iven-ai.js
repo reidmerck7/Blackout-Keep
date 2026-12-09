@@ -53,7 +53,7 @@ const AI_MOVES = {
   slam: { min: 0, max: 4.5, hit: 1.26, wide: 0.35, guardBreak: 0.8 },
   cast: { min: 1.6, max: 6, hit: 1.2, wide: 0.4, poke: 1 },
   leap: { min: 2.1, max: 5.75, hit: 1.12, wide: 0.7 },
-  chainspin: { min: 1.3, max: 3.7, hit: 1.35, wide: 1, behind: 1 }, // 0.43.0, two turns: two chances
+  chainspin: { min: 1.0, max: 5.5, hit: 1.1, wide: 1, behind: 1, favour: 2.2 }, // 0.43.2: three hitting turns; Reid: much more often
 };
 const ivenAI = {
   seen: { attack: null, attackAt: 0, attackD: 0, heavy: false, missed: false, drink: null, drinkAt: 0, roll: 0, rollAt: 0 },
@@ -251,7 +251,7 @@ function aiScore(type, d, behind, opts = {}) {
   if (aiLow()) risk *= 1.6; // careful when hurt
   // A slow wind-up point-blank while he's being cut is the worst choice there is.
   if (attack && d < 2.2 && tHit > 0.95) risk += 15;
-  return Math.max(0.5, p * dmg - risk + 18);
+  return Math.max(0.5, (p * dmg - risk + 18) * (A.favour || 1));
 }
 function aiBest(d, opts = {}) {
   const behind = Math.cos(direction(keeper, player) - iven.rig.rotation.y) < -0.15;
