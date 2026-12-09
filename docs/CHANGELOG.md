@@ -2,6 +2,17 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.45.0 · Dec 9, 2026 (review/slim-chest-0450, awaiting Reid)
+Reid: the officer reads a bit bulky from the front and side; keep the design, slim the chest so he looks like a
+dexterous armored fighter. No new Rodin model and no animation changes.
+- `production/characters/officer/slim/chest_slim.py` patches assets/characters/officer.glb in place (bind-pose
+  positions and normals only; bones, weights, UVs and inverse binds untouched): the chest/belly front pulled back
+  26% toward the spine line (front plate ~6 cm, depth at the chest 0.50 -> 0.43 m), the back 8%, the central chest
+  13% narrower; fades out by the collar and below the belt. Arm, hand and finger verts are pinned and the field is
+  smoothed over the mesh so the armpit/pauldron seam ramps instead of stretching (largest edge change 1.3 cm).
+- Checks: grip_drift.py identical to main (grips untouched); the torso only moves inward, so arm/hand, shield
+  and sword clearance can only grow; capelet back capsule (backR 0.2) unchanged and still outside the back.
+
 ## 0.44.5 · Dec 9, 2026 (review/rubble-0444, merged to main; Reid pre-approved)
 Reid: the pillar break "still sounds like a cowbell", make it a thud; and Elden Ring's gold defeat banner with its
 sound whenever Iven is defeated (Elden Ring shows "GREAT ENEMY FELLED" for bosses, "ENEMY FELLED" for lesser ones).
