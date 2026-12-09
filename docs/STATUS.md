@@ -39,8 +39,8 @@ breakables.js, register with `breakable(...)` in chapel-hero-props.js, tune `BRE
 `tools/review/breakables.py`), stone kit part 2 (0.30.0; plan: project files environment/kit-pieces-plan.md; column damage made readable in 0.32.1, merged) and
 the performance pass (0.31.0; F3 / `?perf` readout, `tools/review/perf_probe.py`).
 
-0. **Iven damage rebalance** 0.39.0 on review/iven-damage-0390, awaiting Reid's "merge it". Tune
-   `IVEN_DAMAGE` (bellkeeper.js). Next from Luke's playtest: Iven agility/drama pass, then move-choice AI.
+0. **Iven damage rebalance** 0.39.0 merged Dec 9. Tune `IVEN_DAMAGE` (bellkeeper.js). Reid: "a bit too
+   easy" after it; he expects the agility/drama pass and the move-choice AI (next, in that order) to fix that.
 0. **Roll chin tuck**: 0.38.0 merged Dec 9. Head keys `rollHead` in
    dive-roll.js (ER dodge roll ref aRRBR4JKEBA ~301 s); check `tools/review/roll_tuck.py`.
 0. **Input buffer**: 0.34.0 merged Dec 9: presses live 0.2 s (`INPUT.buffer`,

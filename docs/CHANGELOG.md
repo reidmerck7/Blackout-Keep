@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.39.0 · Dec 9, 2026 (review/iven-damage-0390)
+## 0.39.0 · Dec 9, 2026 (review/iven-damage-0390, merged to main)
 Iven damage rebalance (Luke's playtest: "his biggest impacts should do the most damage, smaller attacks less";
 plan: project files damage/plan.md, approved by Reid). Damage only: timings, hit windows, AI, flinch sizes and
 shield stamina costs unchanged.
