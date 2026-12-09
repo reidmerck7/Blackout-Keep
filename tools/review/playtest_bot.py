@@ -2,6 +2,9 @@
 The bot locks on, keeps the clapper's reach in mind, rolls when it sees an attack coming (after a human-ish
 reaction delay), and cuts during Iven's recovery or when the slam is stuck in the grate (heavy, torch
 planted). It is not a good player; it is a consistent one, so the numbers compare between builds.
+0.42.0: like a person, it can't see a tracking hold coming: it rolls on the unheld timing 60% of the time
+(so it rolls early into holds), drinks a flask when low, and throws a heavy into some openings, so Iven's
+reads (iven-ai.js) get something to read. AI=old compares against the 0.41.1 AI (?iven=old).
 usage: python3 tools/review/playtest_bot.py [rounds] [reaction seconds]"""
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
@@ -30,13 +33,13 @@ BOT = r"""
     log.time = f * dt;
     // What is Iven doing, as the player would see it (after the reaction delay)?
     const m = move, d = flatDist(player, keeper);
-    if (m && seen !== m) { seen = m; dodgedThis = false; m.__seenAt = log.time; lastMoveHits = 0; }
+    if (m && seen !== m) { seen = m; dodgedThis = false; m.__seenAt = log.time; lastMoveHits = 0; m.__fooled = rnd() < 0.6; }
     moveKeys.forEach((k) => hold(k, false));
     if (!planted && !plantedOnce && d > 3) { plantTorch(); plantedOnce = true; }
     let wantDist = 2.4;
     if (m) {
       const react_ok = log.time - m.__seenAt > react;
-      const strikeAt = m.wind; // the strike begins here
+      const strikeAt = m.wind - (m.__fooled ? m.hold || 0 : 0); // where it looks like the strike begins
       const stuck = m.stuck && m.t > m.wind + m.active;
       const recovering = m.t > m.wind + m.active + 0.05;
       if (react_ok && !dodgedThis && !recovering && m.t > strikeAt - 0.16 - rnd() * 0.08 && stamina >= 22) {
@@ -47,11 +50,13 @@ BOT = r"""
         wantDist = 1.6;
         if (d < 2.0 && !attack && stamina > 40) {
           if (stuck && planted && flatDist(player, plant) < 9) { swing(true); log.heavies++; }
+          else if (rnd() < 0.15 && stamina > 60) { swing(true); log.heavies++; }
           else { swing(false); log.cuts++; }
         }
       } else if (m.type === 'sweep' && dodgedThis && m.t < m.wind + m.active) {
         hold('KeyS', true); // the sweep's second pass: keep backing off
       }
+    } else if (hp < 50 && PROG.flasks > 0 && !drinkAct && !attack && !roll && (d > 3.2 || rnd() < 0.01)) { drinkFlask(); log.drinks = (log.drinks || 0) + 1;
     } else if (cooldown < 0.4 && d < 2.1 && !attack && stamina > 55 && rnd() < 0.04) { swing(false); log.cuts++; }
     // Keep the chosen distance when not rolling or attacking.
     if (!roll && !attack && !keys.has('KeyA') && !keys.has('KeyD') && !keys.has('KeyS')) {
@@ -70,6 +75,7 @@ BOT = r"""
     if (mode === 'film' || hp <= 0) { log.result = 'died'; break; }
   }
   log.pinned = +log.pinned.toFixed(1); log.grate = grateBreaks; log.hp = Math.round(hp); log.guard = Math.round(guard); log.moves = moveIndex;
+  if (typeof ivenAI !== 'undefined') { const S = ivenAI.stats; log.ai = { ev: S.evades, fl: S.flask, wh: S.whiff, rr: S.rollReads, re: S.retreats, st: S.strings, th: S.thirds }; }
   return log;
 }
 """
@@ -77,7 +83,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
         for r in range(ROUNDS):
-            pg = await b.new_page(); await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html")); await pg.wait_for_function("() => typeof knight !== 'undefined' && !!knight.officerModel && typeof iven !== 'undefined' && !!iven.ivenModel", timeout=60000); await pg.wait_for_timeout(1500)
+            pg = await b.new_page(); await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html") + ("?iven=" + os.environ["AI"] if os.environ.get("AI") else "")); await pg.wait_for_function("() => typeof knight !== 'undefined' && !!knight.officerModel && typeof iven !== 'undefined' && !!iven.ivenModel", timeout=60000); await pg.wait_for_timeout(1500)
             res = await pg.evaluate(BOT, [r * 977 + 13, REACT])
             print(json.dumps(res))
             await pg.close()

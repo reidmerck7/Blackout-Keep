@@ -44,7 +44,7 @@ async def main():
         pg = await b.new_page(viewport={"width": 480, "height": 360})
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
-        await pg.goto("http://localhost:8000/index.html")
+        await pg.goto(os.environ.get("URL", "http://localhost:8000/index.html?iven=old"))  # 0.42.0: the punish mechanic on its own (the AI evades scripted cuts)
         await pg.wait_for_function("() => typeof knight !== 'undefined' && !!knight.officerModel && typeof iven !== 'undefined' && !!iven.ivenModel", timeout=90000)
         await pg.wait_for_timeout(1000)
         await pg.evaluate(SETUP, "duel")

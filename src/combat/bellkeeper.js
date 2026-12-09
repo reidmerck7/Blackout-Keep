@@ -79,7 +79,10 @@ function chooseMove(forced, opts = {}) {
           : { shoulder: 3, hook: 2, sweep: 2, slam: 1, upswing: 2.5 };
     // Reid (Dec 7): the falling bell in both phases, and more often once he quickens.
     if (!behind && d > 1.8 * IVEN_SIZE) w.leap = (d > 3.25 * IVEN_SIZE ? 3 : 2) * (iven2.quick ? 1.5 : 1);
-    type = pickWeighted(w);
+    // 0.42.0 (iven-ai.js): the moves scored against what the officer is doing; the table above is the fallback.
+    const scored = IVEN_AI.on && ivenAIWeights(d, behind);
+    if (scored) ivenAI.stats.picks.scored = (ivenAI.stats.picks.scored || 0) + 1;
+    type = pickWeighted(scored || w);
   }
   // 0.41.0: from close in, a slam or a cast sometimes opens with a back-hop (ER colossal backstep attack:
   // hop, catch, and straight back in); the blow starts AGILITY.followAfterLand after he lands.
@@ -106,6 +109,8 @@ function chooseMove(forced, opts = {}) {
     const [a, b] = HD.long && ivenRand() < HD.long ? HD.longLen : HD.len;
     hold = a + (b - a) * ivenRand();
   }
+  // 0.42.0: an officer who keeps rolling early gets a hold timed to land just after his roll (iven-ai.js).
+  if (!opts.scale) hold = Math.max(hold, ivenAIRollHold(type));
   move = {
     ...base,
     wind: base.wind * scale + hold,
@@ -125,7 +130,15 @@ function chooseMove(forced, opts = {}) {
   move.trackUntil = ivenTrackUntil(move);
   // Sometimes the momentum carries straight into a second move.
   const chainChance = iven2.quick ? 0.7 : 0.55; // 0.41.1 (Reid: "much too easy"), was 0.6 / 0.42 // was 0.55 / 0.3 (Reid: too easy after 0.17.0)
-  if (!opts.noChain && !move.queue && ivenRand() < chainChance) {
+  if (IVEN_AI.on && type !== "skyfall") {
+    // 0.42.0: the follow-up scored among the moves that flow out of this one; a third in phase two.
+    const depth = opts.depth || 0;
+    if (!move.queue && ((depth === 0 && !opts.noChain && ivenRand() < chainChance) || depth === 1)) {
+      const f = ivenAIFollow(type, depth);
+      if (f) move.queue = f;
+    }
+    move.depth = depth;
+  } else if (!opts.noChain && !move.queue && ivenRand() < chainChance) {
     const follow = { sweep: "slam", hook: "sweep", shoulder: "sweep", slam: null, cast: null, upswing: "slam", whirl: null, leap: "sweep",
       skyfall: iven2.quick ? "sweep" : null }[type];
     if (follow) move.queue = [follow];
@@ -139,6 +152,7 @@ function startCombo(list) {
 // Called when the officer lands a cut. Three light cuts in a row (0.37.0, iven-punish.js): he answers
 // with the bell's breath (shockwave, then the Falling sky); inside its cooldown, with the quick yoke check.
 function ivenStruck(heavy) {
+  ivenAIStruck(); // 0.42.0: he remembers being cut (iven-ai.js)
   if (guard < 125 / 2 && !iven2.quick) {
     iven2.quick = true;
     announce("The bell's rhythm quickens.", 2.6);
@@ -147,7 +161,10 @@ function ivenStruck(heavy) {
   }
   // Hyper armour through the punish; the grate catch is the officer's opening, not a flurry.
   if (move && (move.type === "punish" || move.stuck)) return;
-  if (!punishCount(heavy)) return;
+  if (!punishCount(heavy)) {
+    ivenAIRetreat(); // two quick cuts: he leaves rather than trade (0.42.0)
+    return;
+  }
   const busy = move && !(move.t > move.wind + move.active + 0.15);
   if (punishReady()) {
     iven2.hits.length = 0;
@@ -208,6 +225,7 @@ function keeperAI(dt) {
   if (!move || move.type !== "skyfall") ivenAir = 0;
   skyWaveHit(dt);
   punishWaveHit(dt);
+  ivenAIWatch(dt); // 0.42.0: reads the officer a reaction time late (iven-ai.js)
   let d = flatDist(keeper, player);
   if (!move && punishState.pending && !playerDown()) {
     punishStart();
@@ -262,7 +280,14 @@ function keeperAI(dt) {
     if (playerDown()) return;
     const sky = skyfallWanted(dt, d);
     const G = AGILITY.glide;
-    if (sky && !(P && P.t > 0)) chooseMove("skyfall");
+    // 0.42.0: the officer hanging back (far, drinking, standing still) brings him in hard.
+    const passive = IVEN_AI.on && ivenAI.passive > IVEN_AI.passive.full && cooldown <= 0;
+    if (passive) ivenAI.passive = 0;
+    if (passive && d >= SKY.far && skyState.ready < SKY.every[iven2.quick ? 1 : 0] - 3) {
+      skyState.ready = SKY.every[iven2.quick ? 1 : 0];
+      chooseMove("skyfall");
+    } else if (passive && d > G.from * IVEN_SIZE * 0.7) startStep("glide", "*", { carry: G.carry });
+    else if (sky && !(P && P.t > 0)) chooseMove("skyfall");
     // 0.41.0: far out he sometimes glides in low and attacks straight out of it, carrying its momentum.
     else if (cooldown <= 0 && !(P && P.t > 0) && d > G.from * IVEN_SIZE && d < G.to * IVEN_SIZE && ivenRand() < G.chance) {
       cooldown = 0.6;
@@ -380,10 +405,16 @@ function keeperAI(dt) {
   }
   // A chained move begins out of this one's follow-through instead of its full recovery.
   if (m.queue && m.queue.length && !m.stuck && m.t >= m.wind + m.active + (m.knockFollow ? 0.1 : AGILITY.chainGap)) {
-    const next = m.queue;
+    const next = m.queue,
+      o = { noChain: true, scale: iven2.quick ? 0.75 : 0.85, knockFollow: m.knockFollow, depth: (m.depth || 0) + 1 };
     move = null;
-    chooseMove(next[0], { noChain: true, scale: iven2.quick ? 0.75 : 0.85, knockFollow: m.knockFollow });
-    move.queue = next.slice(1);
+    // A step inside a string (0.42.0): the blow after it starts out of its landing.
+    if (IVEN_STEPS[next[0]]) {
+      startStep(next[0], next[1] || "*", o);
+      return;
+    }
+    chooseMove(next[0], o);
+    if (next.length > 1) move.queue = next.slice(1);
     return;
   }
   if (m.t >= m.wind + m.active + m.recover) {

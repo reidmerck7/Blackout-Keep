@@ -2,6 +2,28 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.42.0 · Dec 9, 2026 (review/iven-ai-0420, not merged)
+Reid on 0.41.0: "He still feels too easy. much too easy." Luke's playtest: he should pick moves for damage and
+self-preservation. Plan: project files iven-ai/plan.md; timings from Astra's boss reaction PDF (uploads 1be3c715).
+New src/combat/iven-ai.js (tune `IVEN_AI`; `?iven=easy|hard` scales it, `?iven=old` = the 0.41.1 AI):
+- Reads the officer 0.18 s late (0.14 s phase two; Isshin leans away 0.17-0.33 s after a swing, Godfrey answers a
+  flask in 0.05-0.15 s): flasks, swings started in his reach, swings that whiff, rolls during his wind-ups.
+- Moves are scored (`aiScore`): reach and time to contact (`AI_MOVES`, measured with `iven_ai.py reach`) against
+  what the officer is doing (mid-swing, rolling, drinking, low stamina, shield up) times `IVEN_DAMAGE`, minus how
+  long he's open after a miss with the officer close; soft pick, still never three of a kind.
+- Punishes: flask (75/90%: snap blow close, glide in mid, Falling sky far; drops a wind-up < 0.3 s old to do it),
+  whiffed cut (65/85%: quickest blow that reaches, no cooldown), the rolled-early habit (after 3 samples, a hold
+  timed so contact comes 0.68 s after the officer's usual roll; cap 0.55 s), hanging back (glide or Falling sky).
+- Self-preservation: hops or skips clear of swings (35/50%, +25% vs heavies, more as he gets cut, out of the
+  back of his recovery at 70%) with i-frames until he lands, and counters 0.13 s after landing; after two cuts
+  in 2.2 s (when the 3-hit punish isn't ready) he hops out instead of trading; more of both under 30% guard.
+- Strings: follow-ups scored from the moves that flow out of each one (`AI_FLOWS`), a third 15/40%, some through a
+  step (skip into the cast, back-hop into the slam).
+- Checks: `tools/review/iven_ai.py` (flask near/mid/far, whiff, heavy evade, roll habit, nothing while down,
+  wind-ups >= 0.45 s: all pass). Bot (now drinks, throws heavies, falls for 60% of holds): old AI 6/6 bot wins,
+  14 hits taken; new AI 2/10 wins, 40 hits in 10 rounds, Iven's guard left avg ~22. `punish.py` now runs with
+  `?iven=old` (identical to main); with the AI on he evades some scripted cuts so the punish fires less often.
+
 ## 0.41.1 · Dec 9, 2026 (review/iven-agility-0410, merged to main)
 Reid on 0.41.0: "I love it", but use the Falling sky from closer and he's still "much too easy". Quick knobs only;
 the move-choice AI rework is its own thread (0.42.0).

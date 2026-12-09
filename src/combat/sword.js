@@ -125,6 +125,8 @@ function resolveHit() {
   const M = attackMove();
   // He is bigger than the reach was tuned for (0.12): his body starts further from his centre.
   // In the air (the falling sky) he is out of reach.
+  // 0.42.0: he is out of reach while he hops or skips clear of a swing (iven-ai.js evade).
+  if (move && move.evade && move.step && move.t < IVEN_STEPS[move.type].land) return false;
   if (phase !== "duel" || ivenAir > 0.8 || flatDist(player, keeper) > M.reach + 0.78 * (IVEN_SIZE - 1)) return false;
   let delta = direction(player, keeper) - knight.rig.rotation.y;
   if (Math.cos(delta) < 0.32) return false;

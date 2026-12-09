@@ -37,6 +37,7 @@ function reset(near = false, keepKit = false) {
   if (typeof punishReset !== "undefined") punishReset();
   if (typeof resetBreakables !== "undefined") resetBreakables();
   if (typeof iven2 !== "undefined") Object.assign(iven2, { last: [], hits: [], quick: false, tolled: false, pace: null, side: 1 });
+  if (typeof ivenAIReset !== "undefined") ivenAIReset();
   clearBuffer();
   queuedAttack = false;
   ropeWait = 0;
