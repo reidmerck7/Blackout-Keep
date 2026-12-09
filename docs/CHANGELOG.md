@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.44.0 · Dec 9, 2026 (review/campfire-music-0440)
+## 0.44.0 · Dec 9, 2026 (review/campfire-music-0440, merged to main)
 Campfire music (queue item 1 of the music plan): resting no longer borrows the chapel/title theme.
 - New track "Ember" (production/score_rest.py, assets/audio/ember.ogg, ~69 s loop, D minor like the rest of
   the score): harp arpeggios over a warm string bed, the cello sings the chapel theme's rising third and its

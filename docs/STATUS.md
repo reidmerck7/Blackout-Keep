@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.43.0 on main (Iven AI, damage balance, chain spin); 0.44.0 campfire music on review/campfire-music-0440
+**Current build:** 0.44.0 on main (campfire music)
 **Main branch:** 0.40.4, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -30,7 +30,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-0. **Campfire music** 0.44.0 on review/campfire-music-0440, awaiting Reid: "Ember" rest loop + kindle/rise veil stings
+0. **Campfire music** 0.44.0 merged Dec 9: "Ember" rest loop + kindle/rise veil stings
    (production/score_rest.py; score.js `SCORE.ember`, `scoreSting`). Music queue after it: none open.
 0. **Systems slice** 0.40.4 merged Dec 9: runes, levels, campfire rest behind an ER-style transition screen
    (seated on the log, leaning on his knees, an occasional stretch; `SIT`/`FIDGETS` in officer-rest.js, check `rest_joints.py`),
