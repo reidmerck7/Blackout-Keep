@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.32.1 · Dec 9, 2026 (review/column-damage-0321)
+## 0.32.1 · Dec 9, 2026 (review/column-damage-0321, merged to main)
 Column damage readable in the dark (Reid on 0.30.0: "the column damage isn't very visible in the dark").
 - The south-west column's break now runs across two drums and cuts its outline as seen from the fight floor
   (a second scoop toward the side), three colonnettes are snapped (one lost its middle length too), and two
