@@ -124,7 +124,7 @@ and about 3 authored attacks (about 20-35 animation-hours total, the same method
 3. Killing the marked enemy returns every rune.
 4. **Die again before recovery and the runes are gone for good**; the mark clears and the enemy resets.
 5. Resting without dying changes nothing. Level-ups spend runes safely, so the habit is: rest, level, then push.
-6. Open edge cases (the decision card): boss deaths, falls and traps (no enemy to kill).
+6. **Decided (Reid, Dec 9):** boss deaths drop runes at the arena door, falls and traps at the last safe floor; they are recovered by touch. A second death before recovery still loses them.
 
 ## 7. Flasks
 
@@ -168,7 +168,7 @@ pass and move-choice AI. Rune rewards and the "recommended level" should be re-c
 
 ## 9. Open questions (defaults chosen; the card asks the biggest)
 
-1. Boss deaths, falls and traps: where do runes go when no enemy killed the player? (card)
+1. ~~Boss deaths, falls and traps~~ decided: recoverable by touch (section 6).
 2. Do the four stats feel right, or should Guard be folded into Vigor?
 3. Is zone 1 allowed to be the shortest zone, with later zones 20-30 minutes?
 4. Is the first campfire given at 1:45 or right at the start?
