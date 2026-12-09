@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.43.0 · Dec 9, 2026 (review/iven-ai-0420, not merged; includes 0.42.1)
+## 0.43.0 · Dec 9, 2026 (review/iven-ai-0420, merged to main; includes 0.42.1)
 Reid on 0.42.0: "he feels much harder, but I think our damage might just be too high... or maybe his health is
 too low"; then: a sweeping range attack (two full circles on the chain), and "he should be able to dodge our
 attacks more consistently, especially if the officer is linking multiple attacks". Plans: project files
@@ -21,7 +21,7 @@ iven-ai/balance-plan.md, iven-ai/spin-dodge-plan.md.
   evaded, a lone peck into his recovery lands 14/20; all checks pass. Bot: 0/10 wins (0.42.0: 2/10), Iven left
   with ~60/125 guard on average; the chain spin landed 7 of the bot's 43 hits taken.
 
-## 0.42.0 · Dec 9, 2026 (review/iven-ai-0420, not merged)
+## 0.42.0 · Dec 9, 2026 (review/iven-ai-0420, merged to main with 0.43.0)
 Reid on 0.41.0: "He still feels too easy. much too easy." Luke's playtest: he should pick moves for damage and
 self-preservation. Plan: project files iven-ai/plan.md; timings from Astra's boss reaction PDF (uploads 1be3c715).
 New src/combat/iven-ai.js (tune `IVEN_AI`; `?iven=easy|hard` scales it, `?iven=old` = the 0.41.1 AI):

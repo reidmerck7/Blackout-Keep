@@ -139,6 +139,16 @@ list in the save). The relic shard count and flask potency are the only new stat
   (stamina), **Might** (sword damage), **Guard** (damage reduction and poise, the old armour job). Roughly +5-6%
   effective survivability or damage per level, so level 6 is about +30%. Skill still beats levels: Iven at level 1
   must stay winnable.
+- **Boss tuning holds at the recommended level (Reid, Dec 9, planned, not built).** 0.43.0's numbers (Iven 125 guard,
+  officer cuts 5 / opening 7, heavies 10 / 14, Iven's blows 12-52 of 100 HP) were tuned and play-tested at level 1,
+  and that is the difficulty Reid wants *at each boss's recommended level*. So each boss is authored against a
+  typical build at its recommended level R: his health is scaled up by that build's Might multiplier and his damage
+  by the inverse of its Guard and Vigor, so at R the fight feels exactly like 0.43.0 at level 1. Below R the
+  officer takes more and deals less, about 5-6% per level from the stats he hasn't bought, plus an extra
+  under-level factor (starting point: +4% damage taken and -3% damage dealt per level under R, capped at 8 levels);
+  above R the stats make it easier with no extra bonus. Open: Iven's recommended level (7 in the sketch below,
+  or 1 if he stays the tutorial boss, in which case his numbers don't change). Build this with the zone-1 rune
+  tuning, after the rooms exist, and check it with the bot at R-3, R and R+3.
 - Levelling happens only at a campfire. The screen shows current runes, cost, and the stat preview.
 - No respec at first. Respec and extra stats are a zone 2+ question.
 - **Farming** a campfire loop (zone 1, about 800 runes in 4 minutes) is allowed but pays about one level at the start

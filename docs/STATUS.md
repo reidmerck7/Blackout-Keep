@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.43.0 on review/iven-ai-0420 (main 0.41.1: agility pass)
+**Current build:** 0.43.0 on main (Iven AI, damage balance, chain spin)
 **Main branch:** 0.40.4, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -44,7 +44,7 @@ breakables.js, register with `breakable(...)` in chapel-hero-props.js, tune `BRE
 `tools/review/breakables.py`), stone kit part 2 (0.30.0; plan: project files environment/kit-pieces-plan.md; column damage made readable in 0.32.1, merged) and
 the performance pass (0.31.0; F3 / `?perf` readout, `tools/review/perf_probe.py`).
 
-0. **Iven move-choice AI** 0.43.0 on review/iven-ai-0420 (AI 0.42.0 + damage balance 0.42.1 + chain spin and more dodging), awaiting Reid's playtest (no merge until he says). Officer damage: `opening` in officer-moves.js; spin: `ORBIT` (iven-anim.js), `moves.chainspin`; dodging: `IVEN_AI.evade`.
+0. **Iven move-choice AI** 0.43.0 merged Dec 9 (AI 0.42.0 + damage balance 0.42.1 + chain spin and more dodging; Reid: "that feels incredible"). Planned, not built: boss numbers hold at each boss's recommended level, with an under-level penalty (design bible section 4). Officer damage: `opening` in officer-moves.js; spin: `ORBIT` (iven-anim.js), `moves.chainspin`; dodging: `IVEN_AI.evade`.
    src/combat/iven-ai.js: tune `IVEN_AI` (react, evade, flask, whiff, rollRead, retreat, passive, temperature,
    risk), reach table `AI_MOVES`, follow-ups `AI_FLOWS`. `?iven=easy|hard|old`. Checks: `tools/review/iven_ai.py`,
    bot `playtest_bot.py` (AI=old to compare). Plan: project files iven-ai/plan.md.
