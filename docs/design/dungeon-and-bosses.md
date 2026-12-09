@@ -146,8 +146,9 @@ list in the save). The relic shard count and flask potency are the only new stat
   by the inverse of its Guard and Vigor, so at R the fight feels exactly like 0.43.0 at level 1. Below R the
   officer takes more and deals less, about 5-6% per level from the stats he hasn't bought, plus an extra
   under-level factor (starting point: +4% damage taken and -3% damage dealt per level under R, capped at 8 levels);
-  above R the stats make it easier with no extra bonus. Open: Iven's recommended level (7 in the sketch below,
-  or 1 if he stays the tutorial boss, in which case his numbers don't change). Build this with the zone-1 rune
+  above R the stats make it easier with no extra bonus. Decided (Reid, Dec 9): Iven's recommended level is 7,
+  reached about 15 minutes in, as in the room sketch; so his health and damage scale up from 0.43.0 to hold that
+  feel at level 7. Build this with the zone-1 rune
   tuning, after the rooms exist, and check it with the bot at R-3, R and R+3.
 - Levelling happens only at a campfire. The screen shows current runes, cost, and the stat preview.
 - No respec at first. Respec and extra stats are a zone 2+ question.
