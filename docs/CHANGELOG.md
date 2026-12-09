@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.44.1 · Dec 9, 2026 (review/chainspin-0441, not merged)
+## 0.44.1 · Dec 9, 2026 (review/chainspin-0441, merged to main)
 Reid on the Tolling chain (0.43.0): pick the chain up and turn once before it's off the ground, two turns that hit
 (barely time to dodge the second after the first), yank it back into his hand. Then (on the 0.43.1 preview): all
 three turns hit, the chain fully taut at shoulder height on turns 2-3, chain contact does small damage, and use it
@@ -14,7 +14,7 @@ much more often.
   `ORBIT.y` 1.4 m (the officer's shoulder): ~5.6 m out. `ORBIT.live` feeds the hit test.
 - Damage: the clapper's end (outer ~1 m) 22, the chain inside it `IVEN_DAMAGE.spinchain` 8; inside 1 m of him is
   safe. Then the yank (0.3 s, the clapper arcs up into his hands) and the dizzy stumble (1.3 s).
-- AI: `AI_MOVES.chainspin` reach 1-5.5 m and `favour` 2.2 (Reid: much more often).
+- AI: picked as often as in 0.43.1 (a 2.2x favour was "waaay too much", Reid); `AI_MOVES.favour` stays available.
 
 ## 0.44.0 · Dec 9, 2026 (review/campfire-music-0440, merged to main)
 Campfire music (queue item 1 of the music plan): resting no longer borrows the chapel/title theme.
