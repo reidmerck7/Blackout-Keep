@@ -54,6 +54,7 @@ function sfxNoise({ type = "bandpass", f0 = 1000, f1 = f0, q = 1, dur = 0.1, gai
     filt = ctx.createBiquadFilter(),
     amp = ctx.createGain();
   src.buffer = SFX.noise;
+  src.loop = dur > 0.45; // long swells run past the 1 s buffer (0.44.5)
   filt.type = type;
   filt.Q.value = q;
   filt.frequency.setValueAtTime(f0, t);

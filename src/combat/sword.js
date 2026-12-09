@@ -174,6 +174,7 @@ function knockOutIven() {
   el("boss").hidden = true;
   el("objective").textContent = "Return to the bell rope.";
   announce("Iven falls senseless. The rope is yours.", 4);
+  showFelled(); // the gold banner and its swell (menu.js, 0.44.5)
   event("yield");
   if (!PROG.ivenPaid) {
     PROG.ivenPaid = true; // once per watch; placeholder amount until the damage and AI passes (progress.js)

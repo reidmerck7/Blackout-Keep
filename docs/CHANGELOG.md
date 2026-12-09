@@ -2,7 +2,16 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.44.4 · Dec 9, 2026 (review/rubble-0444, not merged)
+## 0.44.5 · Dec 9, 2026 (review/rubble-0444, merged to main; Reid pre-approved)
+Reid: the pillar break "still sounds like a cowbell", make it a thud; and Elden Ring's gold defeat banner with its
+sound whenever Iven is defeated (Elden Ring shows "GREAT ENEMY FELLED" for bosses, "ENEMY FELLED" for lesser ones).
+- Pillar break sound (column-break.js): a dropping 62 -> 30 Hz sub thump, a low noise body, settling gravel, and a
+  second thump as the shaft lands (sfxTone / sfxNoise; long noise now loops its 1 s buffer).
+- `showFelled()` (menu.js) from `knockOutIven` (sword.js): 1.4 s after the knockout (`FELLED.delay`), "GREAT ENEMY
+  FELLED" in gold Georgia across a dark band (#felled, style.css) swells in from 106% over 0.7 s, holds, fades by
+  4.6 s; with a deep swell (a low sine rising a fifth, a dark noise wash, soft high air).
+
+## 0.44.4 · Dec 9, 2026 (review/rubble-0444, merged to main with 0.44.5)
 Reid on 0.44.3: "looks great. Perfect. They should break into bigger, heavier pieces though, and not be sent as far."
 - `COLUMN_FALL`: 11 pieces of 0.35-0.75 m (was 18 of 0.2-0.5), shoved 0.5-1.4 m/s out plus 0.7-1.5 along the
   swing (was 1.5-4 plus 2-4), lift 0.1-0.6 (was 0.5-2), spin less than half, bounce 0.1, friction 10. Pool 30.

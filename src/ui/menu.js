@@ -61,3 +61,27 @@ el("settings").onclick = () => {
     true,
   );
 };
+
+// Iven beaten (0.44.5, Reid: Elden Ring's gold "GREAT ENEMY FELLED" with its deep swell): shown once the
+// knockout's slow motion has played out. The swell: a low sine rising a fifth, a darker noise wash, a soft high air.
+const FELLED = { delay: 1.4 };
+function showFelled() {
+  const e = el("felled");
+  setTimeout(() => {
+    e.hidden = false;
+    // Swell in (0.7 s, settling from 106% size), hold, fade (1.3 s): driven here, not by a CSS animation.
+    const t0 = performance.now(),
+      tick = setInterval(() => {
+        const t = (performance.now() - t0) / 1000,
+          a = t < 0.7 ? t / 0.7 : t < 3.3 ? 1 : Math.max(0, 1 - (t - 3.3) / 1.3);
+        e.style.opacity = a.toFixed(3);
+        e.style.transform = `scale(${(1 + 0.06 * Math.max(0, 1 - t / 0.7)).toFixed(3)})`;
+        if (t > 4.6) clearInterval(tick);
+      }, 30);
+    sfxTone({ f0: 49, f1: 73.5, dur: 3.6, gain: 0.5, attack: 0.5 });
+    sfxTone({ f0: 98, f1: 110, type: "triangle", dur: 2.8, gain: 0.12, attack: 0.7 });
+    sfxNoise({ type: "lowpass", f0: 320, f1: 90, q: 0.7, dur: 3.2, gain: 0.35, attack: 0.6 });
+    sfxNoise({ type: "bandpass", f0: 2400, f1: 1600, q: 0.8, dur: 2.4, gain: 0.05, attack: 0.9 });
+    setTimeout(() => (e.hidden = true), 4800);
+  }, FELLED.delay * 1000);
+}

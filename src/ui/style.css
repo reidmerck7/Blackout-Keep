@@ -574,3 +574,24 @@ summary {
   15% { opacity: 0.9; }
   100% { transform: translate(28px, -46vh); opacity: 0; }
 }
+
+/* The boss-defeat banner (0.44.5, Reid: like Elden Ring's): gold serif across a dark band, swelling in. */
+#felled {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 41%;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.62) 22%, rgba(0, 0, 0, 0.62) 78%, transparent);
+  opacity: 0;
+}
+#felled span {
+  font: 46px Georgia, "Times New Roman", serif;
+  letter-spacing: 0.16em;
+  color: #e4c77a;
+  text-shadow: 0 0 18px rgba(226, 180, 90, 0.55), 0 0 2px rgba(255, 230, 170, 0.9);
+}

@@ -123,8 +123,12 @@ function breakColumn(i, from, dir) {
   }
   breakDust(vec(C.x, floorHeight(C.y) + h + 0.5, C.y), out, 1.0, "stone");
   breakDust(vec(C.x, floorHeight(C.y) + 0.3, C.y), out, 0.8, "stone");
-  sound(55, 0.5, "sawtooth", 0.22, 25);
-  sound(90, 0.35, "triangle", 0.14, 40);
+  // A heavy stone thud, not a ring (0.44.5, Reid: "still sounds like a cowbell"): a dropping sub thump, a low
+  // noise body, then the gravel of the rubble settling.
+  sfxTone({ f0: 62, f1: 30, dur: 0.55, gain: 0.7, attack: 0.004 });
+  sfxNoise({ type: "lowpass", f0: 520, f1: 70, q: 0.8, dur: 0.7, gain: 0.6, attack: 0.003 });
+  sfxNoise({ type: "bandpass", f0: 900, f1: 380, q: 0.9, dur: 0.9, gain: 0.12, delay: 0.12, attack: 0.05 });
+  sfxTone({ f0: 44, f1: 28, dur: 0.4, gain: 0.45, delay: 0.55, attack: 0.004 }); // the shaft lands
   event("column breaks");
 }
 // The clapper at `tip` (and moving along `dir`): any standing column it reaches breaks.
