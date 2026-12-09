@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.32.2 · Dec 9, 2026 (review/keep-kit-0322)
+## 0.32.2 · Dec 9, 2026 (review/keep-kit-0322, merged to main)
 What he holds survives a death (Noah's playtest: "player status on what they're holding and where the torch is
 should save between deaths").
 - Retrying after a death (the "fall" film) keeps the torch in hand, or left standing where it was planted (it
