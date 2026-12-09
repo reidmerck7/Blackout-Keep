@@ -29,8 +29,8 @@ function reset(near = false, keepKit = false) {
   if (typeof skyfallReset !== "undefined") skyfallReset();
   if (typeof resetBreakables !== "undefined") resetBreakables();
   if (typeof iven2 !== "undefined") Object.assign(iven2, { last: [], hits: [], quick: false, tolled: false, pace: null, side: 1 });
+  clearBuffer();
   queuedAttack = false;
-  dodgeBuffer = 0;
   ropeWait = 0;
   travelVelocity.set(0, 0, 0);
   cameraRailY = null;

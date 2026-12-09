@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.33.0 on main (chapel set dressing; 0.32.2 keeps the torch/shield state across deaths)
+**Current build:** 0.33.0 on main (chapel set dressing); 0.34.0 input buffer on review/input-buffer-0340, awaiting Reid
 **Main branch:** 0.33.0, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -39,6 +39,8 @@ breakables.js, register with `breakable(...)` in chapel-hero-props.js, tune `BRE
 `tools/review/breakables.py`), stone kit part 2 (0.30.0; plan: project files environment/kit-pieces-plan.md; column damage made readable in 0.32.1, merged) and
 the performance pass (0.31.0; F3 / `?perf` readout, `tools/review/perf_probe.py`).
 
+0. **Input buffer** (0.34.0, review/input-buffer-0340, awaiting "merge it"): presses live 0.2 s (`INPUT.buffer`,
+   sword.js), held buttons count, earlier roll out of lights. Check `tools/review/input_buffer.py`.
 1. **Set dressing**: 0.33.0 merged Dec 9. To change it, edit
    `production/props/chapel/dressing_build.py` (layout tables at the bottom), rerun it (`python3 -I`, ~1 min),
    then `python3 build.py`; check with `tools/review/dressing.py`. Rerun after any chapel rebake.

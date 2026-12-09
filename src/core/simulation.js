@@ -10,16 +10,13 @@ function update(dt) {
   updateFlinch(dt);
   bossHurt = Math.max(0, bossHurt - dt);
   ropeWait = Math.max(0, ropeWait - dt);
+  expireBuffer();
   if (attack && attack.dodgeQueued && attack.time >= attackMove().dodgeAt) dodge();
   if (!roll && rollQueued) {
     const q = rollQueued;
     rollQueued = null;
     if (q === "dodge") dodge();
     else swing(q === "heavy");
-  }
-  if (dodgeBuffer > 0) {
-    dodgeBuffer = Math.max(0, dodgeBuffer - dt);
-    if (!attack || attack.time >= attackMove().dodgeAt) dodge();
   }
   if (keys.has("ArrowLeft")) cameraYaw += dt * 1.85;
   if (keys.has("ArrowRight")) cameraYaw -= dt * 1.85;

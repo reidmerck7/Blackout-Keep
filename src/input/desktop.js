@@ -92,6 +92,7 @@ addEventListener("keydown", (e) => {
 addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => {
   keys.clear();
+  mouseHeld.clear();
   guardHeld = false;
   if (mode === "play") pause();
 });
@@ -102,6 +103,7 @@ renderer.domElement.addEventListener("mousedown", (e) => {
   if (mode !== "play") return;
   if (!document.pointerLockElement) capture();
   drag = true;
+  mouseHeld.add(e.button);
   if (e.button === 0) swing(false);
   if (e.button === 2) {
     if (shieldOut) guardHeld = true;
@@ -110,6 +112,7 @@ renderer.domElement.addEventListener("mousedown", (e) => {
 });
 addEventListener("mouseup", (e) => {
   drag = false;
+  mouseHeld.delete(e.button);
   if (e.button === 2) guardHeld = false;
 });
 renderer.domElement.oncontextmenu = (e) => e.preventDefault();

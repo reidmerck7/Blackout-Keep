@@ -27,9 +27,9 @@ let shieldOut = false,
   shieldJoltSize = 0,
   guardBroken = 0;
 const shieldPush = vec();
-// Block pressed during a swing is buffered, as in Elden Ring: the swing keeps its commitment (wind-up and
-// hit play out) and the shield comes up at the move's recovery cancel point (dodgeAt). A tap that was let
-// go by then still raises it briefly (GUARD_TAP s).
+// Block pressed during a swing is buffered (sword.js INPUT.buffer): the swing keeps its commitment (wind-up
+// and hit play out) and the shield comes up at the move's recovery cancel point (dodgeAt) if block is still
+// held then, or was tapped within the buffer; that tap raises it briefly (GUARD_TAP s).
 let guardQueued = false,
   guardWasDown = false,
   guardTap = 0;

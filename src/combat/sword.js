@@ -1,17 +1,46 @@
-// Light presses chain through the combo (cut1 -> cut2 -> cut3 -> cut1; a sprint attack counts as cut1); a press during a
-// move is kept and plays at that move's chain point. A heavy needs the torch planted.
-// Input buffer (Reid, Elden Ring style): attack, block and dodge pressed during a swing or a roll are kept
-// and play at its recovery point; the latest press wins. During a swing, attacks use queuedAttack
-// (chainAt), dodges attack.dodgeQueued (dodgeAt) and blocks guardQueued (dodgeAt, shield.js). During a roll,
-// rollQueued holds "light", "heavy" or "dodge" and plays when the roll ends (simulation.js).
-let rollQueued = null;
+// Light presses chain through the combo (cut1 -> cut2 -> cut3 -> cut1; a sprint attack counts as cut1); a press late in
+// a move is kept and plays at that move's chain point (see the input buffer below). A heavy needs the torch planted.
+// Input buffer (0.34.0, Noah's playtest: "animation lock is annoying"). Attack, block and dodge pressed during a
+// swing, a roll or a torch plant are kept and play at that move's cancel point, but only for INPUT.buffer
+// seconds: an early press is dropped instead of firing half a second later. A button still held when its
+// press runs out stays kept (Smash-style), so pressing early and holding is never ignored. The latest press
+// wins. Slots: queuedAttack (chainAt), attack.dodgeQueued (dodgeAt), guardQueued (dodgeAt, shield.js),
+// rollQueued ("light", "heavy" or "dodge", plays when the roll ends), torchAct.queued (interaction.js).
+const INPUT = { buffer: 0.2 };
+let rollQueued = null,
+  bufferAt = -1;
+const mouseHeld = new Set();
+// Is the button for this buffered kind still down? (Dodge is a press only.)
+function inputHeld(kind) {
+  if (kind === "light") return keys.has("KeyJ") || mouseHeld.has(0);
+  if (kind === "heavy") return !shieldOut && (keys.has("KeyK") || mouseHeld.has(2));
+  if (kind === "guard") return guardInput();
+  return false;
+}
 function bufferPress(kind) {
+  bufferAt = elapsed;
   if (kind !== "guard") guardQueued = false;
   if (roll > 0) rollQueued = kind === "guard" ? null : kind;
   if (attack) {
     if (kind !== "dodge") attack.dodgeQueued = false;
     if (kind === "guard" || kind === "dodge") queuedAttack = false;
   }
+}
+function clearBuffer() {
+  queuedAttack = false;
+  rollQueued = null;
+  guardQueued = false;
+  if (attack) attack.dodgeQueued = false;
+  if (torchAct) torchAct.queued = null;
+}
+// Called at the top of update(): drop whatever was pressed too long ago and is no longer held.
+function expireBuffer() {
+  if (elapsed - bufferAt <= INPUT.buffer) return;
+  if (queuedAttack && !inputHeld(queuedAttack)) queuedAttack = false;
+  if (rollQueued && !inputHeld(rollQueued)) rollQueued = null;
+  if (guardQueued && !inputHeld("guard")) guardQueued = false;
+  if (attack && attack.dodgeQueued) attack.dodgeQueued = false;
+  if (torchAct && torchAct.queued && !inputHeld(torchAct.queued)) torchAct.queued = null;
 }
 function swing(heavy, chained = false) {
   if (roll > 0 && mode === "play" && !chained) {
@@ -21,6 +50,7 @@ function swing(heavy, chained = false) {
   // Pressed while planting or lifting the torch: play it when the hand is free.
   if (torchAct && mode === "play" && !roll) {
     torchAct.queued = heavy ? "heavy" : "light";
+    bufferAt = elapsed;
     return;
   }
   if (attack && !roll && mode === "play") {

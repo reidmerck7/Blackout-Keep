@@ -13,14 +13,15 @@
      feet   [t, leftX, leftZ, rightX, rightZ]     where each foot stands, in the frame the move
                                                   started in; a foot that moves is lifted
    Markers: hit [start, end] when the blade can hurt; chainAt when a press kept from earlier
-   in the move starts the next cut; dodgeAt when a dodge may cut the recovery;
+   in the move starts the next cut; dodgeAt when a dodge (or a block) may cut the recovery (0.34.0: just
+   after the hit window on lights); moveAt when pressing a direction walks out (default dodgeAt + 0.06);
    steerUntil while the officer can still turn toward the target. */
 const OFFICER_MOVES = {
   // Descending diagonal (forehand, high right to low left). Elden Ring R1 body: coil onto the back foot,
   // lunge the right foot ~1 m, hips drop ~0.25 m, torso pitched ~35 degrees, arm fully extended and held,
   // the torch arm flung back; the back foot drags up in the recovery so a chained cut starts low.
   cut1: {
-    duration: 0.86, cost: 15, damage: 5, opening: 16, reach: 2.18, chainAt: 0.56, dodgeAt: 0.62, steerUntil: 0.16,
+    duration: 0.86, cost: 15, damage: 5, opening: 16, reach: 2.18, chainAt: 0.56, dodgeAt: 0.5, moveAt: 0.68, steerUntil: 0.16,
     hit: [0.31, 0.41],
     hand: [[0, -0.24, 0.98, 0.3], [0.1, -0.42, 1.3, 0.12], [0.24, -0.52, 1.66, -0.06], [0.31, -0.34, 1.52, 0.3], [0.36, -0.02, 1.12, 0.6], [0.43, 0.22, 0.86, 0.66], [0.6, 0.3, 0.8, 0.58], [0.86, -0.2, 0.98, 0.3]],
     blade: [[0, 0.05, -0.3, 1], [0.1, 0.05, 0.8, 0.1], [0.24, 0.2, 0.8, -0.55], [0.31, 0.2, 0.95, 0.15], [0.36, 0.55, -0.1, 0.82], [0.43, 0.75, -0.5, 0.42], [0.6, 0.62, -0.7, 0.35], [0.86, 0.05, -0.3, 1]],
@@ -34,7 +35,7 @@ const OFFICER_MOVES = {
   },
   // Rising backhand (low left to high right): the left foot passes into a lunge, the hips turn the other way.
   cut2: {
-    duration: 0.8, cost: 15, damage: 5, opening: 16, reach: 2.13, chainAt: 0.5, dodgeAt: 0.56, steerUntil: 0.12,
+    duration: 0.8, cost: 15, damage: 5, opening: 16, reach: 2.13, chainAt: 0.5, dodgeAt: 0.44, moveAt: 0.62, steerUntil: 0.12,
     hit: [0.24, 0.35],
     hand: [[0, 0.3, 0.8, 0.58], [0.16, 0.38, 0.72, 0.06], [0.24, 0.14, 0.96, 0.52], [0.29, -0.08, 1.24, 0.64], [0.36, -0.4, 1.42, 0.5], [0.5, -0.48, 1.46, 0.32], [0.8, -0.2, 0.98, 0.3]],
     blade: [[0, 0.62, -0.7, 0.35], [0.16, 0.75, -0.5, -0.4], [0.24, 0.45, -0.35, 0.82], [0.29, -0.3, 0.2, 0.93], [0.36, -0.78, 0.56, 0.3], [0.5, -0.72, 0.66, -0.08], [0.8, 0.05, -0.3, 1]],
@@ -49,7 +50,7 @@ const OFFICER_MOVES = {
   // Horizontal finisher: chamber high right, sweep across at chest height, the right foot passes into the
   // deepest lunge of the chain and the whole body turns through.
   cut3: {
-    duration: 1, cost: 15, damage: 7, opening: 20, reach: 2.28, chainAt: 0.8, dodgeAt: 0.8, steerUntil: 0.22,
+    duration: 1, cost: 15, damage: 7, opening: 20, reach: 2.28, chainAt: 0.8, dodgeAt: 0.64, moveAt: 0.86, steerUntil: 0.22,
     hit: [0.4, 0.52],
     hand: [[0, -0.48, 1.46, 0.32], [0.18, -0.5, 1.5, -0.04], [0.32, -0.54, 1.38, -0.14], [0.4, -0.24, 1.2, 0.5], [0.45, 0.06, 1.16, 0.66], [0.52, 0.36, 1.1, 0.56], [0.7, 0.42, 1.08, 0.56], [1, -0.2, 0.98, 0.3]],
     blade: [[0, -0.72, 0.66, -0.08], [0.18, -0.75, 0.4, -0.5], [0.32, -0.82, 0.2, -0.52], [0.4, -0.4, 0.05, 0.92], [0.45, 0.55, 0, 0.84], [0.52, 0.92, -0.12, 0.36], [0.7, 0.45, -0.45, 0.77], [1, 0.05, -0.3, 1]],
@@ -82,7 +83,7 @@ const OFFICER_MOVES = {
   // 0.18.6, from Elden Ring's running light (1WO0ynl4EpI ~174.3-175.3 s): leans into the coil, then strikes
   // nearly upright from the knees and holds the arm out level at chest height while the run skids out.
   sprint: {
-    duration: 0.92, cost: 15, damage: 5, opening: 16, reach: 2.2, chainAt: 0.6, dodgeAt: 0.64, steerUntil: 0.1,
+    duration: 0.92, cost: 15, damage: 5, opening: 16, reach: 2.2, chainAt: 0.6, dodgeAt: 0.48, moveAt: 0.7, steerUntil: 0.1,
     hit: [0.22, 0.34],
     hand: [[0, -0.3, 0.95, 0.1], [0.08, -0.48, 1.36, 0.02], [0.17, -0.5, 1.5, 0.08], [0.24, -0.16, 1.22, 0.58], [0.3, 0.12, 1.1, 0.72], [0.38, 0.34, 1.06, 0.66], [0.6, 0.36, 0.96, 0.58], [0.92, -0.2, 0.98, 0.3]],
     blade: [[0, 0.05, -0.5, 0.85], [0.08, 0.05, 0.8, 0.15], [0.17, 0.2, 0.8, -0.5], [0.24, 0.5, 0.05, 0.86], [0.3, 0.78, -0.15, 0.6], [0.38, 0.86, -0.2, 0.46], [0.6, 0.72, -0.45, 0.4], [0.92, 0.05, -0.3, 1]],

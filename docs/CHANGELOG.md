@@ -2,6 +2,17 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.34.0 · Dec 9, 2026 (review/input-buffer-0340)
+Input buffer redesign (Noah's playtest: "animation lock is annoying"; plan: project files input-buffer/plan.md).
+- A press during a swing, roll or torch plant is kept for 0.2 s (`INPUT.buffer`, sword.js), not until the move
+  ends: early presses are dropped instead of firing half a second later. A button still held when its press
+  runs out stays kept, so press-early-and-hold still works. Latest press still wins.
+- Block during a swing comes up at the cancel point only if held (or tapped within 0.2 s).
+- Getting hit drops everything buffered (`clearBuffer()`), including rolls and torch plants.
+- Light attacks can roll (or block) out just after the hit window: dodgeAt cut1 0.62->0.50, cut2 0.56->0.44,
+  cut3 0.80->0.64, sprint 0.64->0.48. Walk-out (`moveAt`), chain points, damage, stamina and heavies unchanged.
+- Removed the dead `dodgeBuffer`. New check `tools/review/input_buffer.py` (14 scripted cases).
+
 ## 0.33.0 · Dec 9, 2026 (review/set-dressing-0330, merged to main)
 Set dressing in the chapel (plan: project files set-dressing/plan.md). Built in Blender from code
 (`production/props/chapel/dressing_build.py`, no Rodin), one glb `assets/props/chapel/chapel_dressing.glb`.

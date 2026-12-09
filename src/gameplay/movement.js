@@ -26,20 +26,17 @@ function dodge() {
   }
   if (mode !== "play" || roll || flinchLocked() || guardBroken > 0) return;
   if (stamina < DODGE_COST) {
-    dodgeBuffer = 0;
     announce("Not enough stamina to dodge", 1.3);
     return;
   }
   if (attack && attack.time < attackMove().dodgeAt) {
-    // Buffered for the rest of the swing (Reid, as with the block): it fires at the recovery cancel
-    // point. The latest press wins: a dodge drops a queued attack, an attack press drops the dodge.
+    // Buffered (sword.js INPUT.buffer): it fires at the recovery cancel point if that comes soon enough.
+    // The latest press wins: a dodge drops a queued attack, an attack press drops the dodge.
     bufferPress("dodge");
     attack.dodgeQueued = true;
-    dodgeBuffer = 0;
     return;
   }
   if (attack) { attack = null; queuedAttack = false; }
-  dodgeBuffer = 0;
   roll = ROLL_TIME;
   stamina -= DODGE_COST;
   rollDir = movement();

@@ -29,11 +29,9 @@ function officerFlinch(type) {
   hurt = H.time;
   // Knocked back along the blow (spent over the first part of the flinch, see updateFlinch).
   hurtState.push.set(-Math.sin(from) * H.push, 0, -Math.cos(from) * H.push);
-  // Getting hit interrupts an attack (and anything queued behind it).
-  if (attack) {
-    attack = null;
-    queuedAttack = false;
-  }
+  // Getting hit interrupts an attack and drops everything buffered (sword.js clearBuffer).
+  clearBuffer();
+  attack = null;
   freezeHit(H.stop);
   cameraKick(from, H.kick);
   hurtTint.v = size === "large" ? 1 : 0.75;
