@@ -30,7 +30,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-0. **Slimmer officer chest** 0.45.0 on review/slim-chest-0450, awaiting Reid (re-run
+0. **Slimmer officer chest + V taper** 0.45.1 on review/slim-chest-0450, awaiting Reid (re-run
    production/characters/officer/slim/chest_slim.py with new SZ/SX on the main-0.44.5 officer.glb to tune; never run it twice on the same file).
 
 0. **Campfire music** 0.44.0 merged Dec 9: "Ember" rest loop + kindle/rise veil stings
