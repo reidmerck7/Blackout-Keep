@@ -2,6 +2,14 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.46.1 · Dec 14, 2026 (review/zone1-greybox-0460)
+Reid on 0.46.0: "looks good", the spiral stair bugged out, wants roofs, feels sparse ("fight for each step").
+- Spiral rebuilt as true curved solids (zoneSector): one per tread, landings in short pieces, the core parapet,
+  the outer wall and a 4.2 m soffit, nothing overlapping (0.46.0's straight boxes overlapped and flickered).
+- Roofs: every plate gets a ceiling at its room's clear height, every stair a soffit at 4.2 m; the camera stays
+  under the stair soffits. zone_route.py still all pass.
+- Density ("fight for each step") is planned for the enemies thread: see STATUS.
+
 ## 0.46.0 · Dec 14, 2026 (review/zone1-greybox-0460)
 Zone 1, "The Gatehouse Descent": the whole crawl from a new gatehouse start to Iven's stair as a playable greybox.
 Layout: Astra's package (project files zone1/), checked and fixed (zone1/layout-review.md; Reid approved A-D).

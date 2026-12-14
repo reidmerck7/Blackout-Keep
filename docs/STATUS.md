@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.46.0 on review/zone1-greybox-0460 (zone 1 greybox); main is 0.45.1
+**Current build:** 0.46.1 on review/zone1-greybox-0460 (zone 1 greybox); main is 0.45.1
 **Main branch:** 0.45.1, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -30,7 +30,10 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-0. **Zone 1 greybox** 0.46.0 on review/zone1-greybox-0460, awaiting Reid. Layout data and fixes:
+0. **Zone 1 greybox** 0.46.1 on review/zone1-greybox-0460, awaiting Reid (0.46.0: "looks good", spiral fixed and roofs added in 0.46.1).
+   Reid: it must not feel like a walking simulator, "exploration where you have to fight for each step forward".
+   Density rule for the enemies thread: an encounter, pickup or hazard every ~15-20 m of path; ~35-40 fodder on
+   the critical+branch paths instead of 22 (ambushes, drop-ins, archers covering approaches, pairs at doors). Layout data and fixes:
    production/environments/zone1/zone1_layout.py (rerun with `python3 -I`, then `python3 build.py`); runtime
    src/world/zone.js + zone-interact.js; check tools/review/zone_route.py. Then: enemies (framework + Watchman,
    Crawler, Thrower, Gaoler; markers already placed), then art per branch (0.47.0 rooms 1-3 + bell tower,

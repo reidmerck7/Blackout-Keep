@@ -210,7 +210,7 @@ function zoneCamera(focus, desired) {
   }
   const s = zonePick(desired.x, desired.z - ZONE.oy, Zf);
   if (s) {
-    const clear = (ZONE1.rooms[s.room] || {}).clear || 5.6;
+    const clear = s.stair ? 4.2 : (ZONE1.rooms[s.room] || {}).clear || 5.6;
     desired.y = Math.min(desired.y, zgy(s.Z) + clear - 0.35);
   }
 }
@@ -239,7 +239,7 @@ const zoneGrid = (() => {
   if ("colorSpace" in t) t.colorSpace = T.SRGBColorSpace;
   return t;
 })();
-const zoneMat = new T.MeshStandardMaterial({ map: zoneGrid, vertexColors: true, roughness: 0.92, metalness: 0 });
+const zoneMat = new T.MeshStandardMaterial({ map: zoneGrid, vertexColors: true, roughness: 0.92, metalness: 0, side: T.DoubleSide });
 function zoneBuilder() {
   return { p: [], n: [], uv: [], c: [] };
 }
@@ -268,6 +268,35 @@ function zoneBox(B, cx, cy, cz, sx, sy, sz, yaw, col) {
     }
   }
 }
+// A solid annular sector round centre c (plan X, Y): radii r0..r1, angles a0..a1 (from +Y toward +X), Z lo..hi.
+function zoneSector(B, c, r0, r1, a0, a1, lo, hi, col) {
+  const n = Math.max(1, Math.ceil((a1 - a0) / 0.08));
+  const P = (r, a, Z) => [c[0] + r * Math.sin(a), zgy(Z), zgz(c[1] + r * Math.cos(a))];
+  const quad = (v, nn, w, h) => {
+    const u = [[0, 0], [w / 2, 0], [w / 2, h / 2], [0, h / 2]];
+    for (const i of [0, 1, 2, 0, 2, 3]) {
+      B.p.push(...v[i]);
+      B.n.push(...nn);
+      B.uv.push(...u[i]);
+      B.c.push(...col);
+    }
+  };
+  for (let i = 0; i < n; i++) {
+    const t0 = a0 + ((a1 - a0) * i) / n, t1 = a0 + ((a1 - a0) * (i + 1)) / n, tm = (t0 + t1) / 2;
+    const out = [Math.sin(tm), 0, Math.cos(tm)], w = (r1 - r0), arc = r1 * (t1 - t0);
+    quad([P(r0, t1, hi), P(r1, t1, hi), P(r1, t0, hi), P(r0, t0, hi)], [0, 1, 0], w, arc); // top
+    quad([P(r0, t0, lo), P(r1, t0, lo), P(r1, t1, lo), P(r0, t1, lo)], [0, -1, 0], w, arc); // bottom
+    quad([P(r1, t0, lo), P(r1, t0, hi), P(r1, t1, hi), P(r1, t1, lo)], out, arc, hi - lo); // outer face
+    quad([P(r0, t1, lo), P(r0, t1, hi), P(r0, t0, hi), P(r0, t0, lo)], out.map((v) => -v), arc, hi - lo); // inner face
+  }
+  const end = (t, sgn) => {
+    const nn = [Math.cos(t) * sgn, 0, -Math.sin(t) * sgn];
+    const v = sgn > 0 ? [P(r0, t, lo), P(r0, t, hi), P(r1, t, hi), P(r1, t, lo)] : [P(r1, t, lo), P(r1, t, hi), P(r0, t, hi), P(r0, t, lo)];
+    quad(v, nn, r1 - r0, hi - lo);
+  };
+  end(a0, 1);
+  end(a1, -1);
+}
 function zoneMesh(B, parent) {
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(B.p, 3));
@@ -294,6 +323,9 @@ function zoneTint(room, k) {
   for (const [room, Z, x0, x1, y0, y1] of ZONE1.plates) {
     if (room === 10) continue; // the existing landing: the chapel draws it
     zoneBox(of(room), (x0 + x1) / 2, zgy(Z) - slab / 2, zgz((y0 + y1) / 2), x1 - x0, slab, y1 - y0, 0, zoneTint(room, 1));
+    // Roofs (0.46.1, Reid): a ceiling slab at the room's clear height.
+    const clear = ZONE1.rooms[room].clear;
+    zoneBox(of(room), (x0 + x1) / 2, zgy(Z + clear) + 0.15, zgz((y0 + y1) / 2), x1 - x0, 0.3, y1 - y0, 0, zoneTint(room, 0.55));
   }
   for (const s of ZONE1.stairs) {
     if (s[1] === 10) continue;
@@ -303,26 +335,36 @@ function zoneTint(room, k) {
       const step = Math.min(0.48, s.len - d), Z = zoneStairZ(s, d + step / 2), lo = Math.min(z0, z1) - slab;
       const cx = ax + s.u[0] * (d + step / 2), cy = ay + s.u[1] * (d + step / 2);
       zoneBox(of(room), cx, zgy((Z + Math.max(lo, Z - 1.2)) / 2), zgz(cy), w, Z - Math.max(lo, Z - 1.2), step, yaw, zoneTint(room, 1.05));
+      zoneBox(of(room), cx, zgy(Z + 4.2) + 0.15, zgz(cy), w, 0.3, step + 0.01, yaw, zoneTint(room, 0.55)); // the stair's soffit
     }
   }
   {
-    const S = ZONE1.spiral, room = S.room;
-    for (let s = 0; s < S.end; s += 0.24) {
-      const t = (s + 0.12) / S.walk, Z = zoneSpiralZ(s + 0.12);
-      zoneBox(of(room), S.c[0] + S.walk * Math.sin(t), zgy(Z - 0.4), zgz(S.c[1] + S.walk * Math.cos(t)), 0.36, 0.8, S.r1 - S.r0, t + Math.PI / 2, zoneTint(room, 1.05));
+    // The spiral as true annular sectors (0.46.1): one solid per tread, landings in short pieces, the core's
+    // parapet and the outer wall as curved bands, so nothing overlaps (the 0.46.0 boxes overlapped and flickered).
+    const S = ZONE1.spiral, room = S.room, Bs = of(room);
+    const pieces = [];
+    let s0 = 0;
+    for (const [a, b, top] of S.flights) {
+      for (let x = s0; x < a - 1e-6; x += 0.4) pieces.push([x, Math.min(a, x + 0.4)]);
+      for (let k = 0; k < 18; k++) pieces.push([a + k * 0.48, a + (k + 1) * 0.48]);
+      s0 = b;
     }
-    // The core's parapet (the 1.2 m rim of the open well) and the outer wall.
-    for (let s = 0; s < S.end; s += 0.6) {
-      const t = (s + 0.3) / S.walk, Z = zoneSpiralZ(s + 0.3, true);
-      zoneBox(of(room), S.c[0] + S.r0 * Math.sin(t), zgy(Z + 0.6), zgz(S.c[1] + S.r0 * Math.cos(t)), 0.2, 1.2, 0.8, t, zoneTint(room, 0.8));
+    for (let x = s0; x < S.end - 1e-6; x += 0.4) pieces.push([x, Math.min(S.end, x + 0.4)]);
+    // the doubled south landings: past the ends by the landing width (Astra S1)
+    pieces.unshift([-1.963, 0]);
+    pieces.push([S.end, S.end + 1.963]);
+    const gap = Math.asin((S.neck[1] - S.neck[0]) / 2 / S.r1) + 0.02;
+    for (const [p0, p1] of pieces) {
+      const Z = zoneSpiralZ(Math.min(Math.max((p0 + p1) / 2, 0), S.end)), a0 = p0 / S.walk, a1 = p1 / S.walk;
+      zoneSector(Bs, S.c, S.r0, S.r1, a0, a1, Z - 0.45, Z, zoneTint(room, 1.05));
+      zoneSector(Bs, S.c, S.r0 - 0.25, S.r0, a0, a1, Z - 0.45, Z + 1.2, zoneTint(room, 0.8)); // parapet
+      zoneSector(Bs, S.c, S.r0 - 0.25, S.r1 + 0.6, a0, a1, Z + 4.2, Z + 4.56, zoneTint(room, 0.6)); // soffit
+      const mid = ((a0 + a1) / 2 + Math.PI * 4) % (Math.PI * 2);
+      if (mid > gap && mid < Math.PI * 2 - gap) zoneSector(Bs, S.c, S.r1, S.r1 + 0.6, a0, a1, Z - 0.45, Z + 4.2, zoneTint(room, 0.72));
     }
-    const segs = 48, gap = Math.asin((S.neck[1] - S.neck[0]) / 2 / S.r1) + 0.02;
-    for (let i = 0; i < segs; i++) {
-      const t = ((i + 0.5) / segs) * Math.PI * 2;
-      if (t < gap || t > Math.PI * 2 - gap) continue;
-      const lo = zoneSpiralZ(t * S.walk) - 0.4, hi = 11.04;
-      zoneBox(of(room), S.c[0] + (S.r1 + 0.3) * Math.sin(t), zgy((lo + hi) / 2), zgz(S.c[1] + (S.r1 + 0.3) * Math.cos(t)), 0.6, hi - lo, 2 * Math.PI * (S.r1 + 0.3) / segs + 0.05, t, zoneTint(room, 0.72));
-    }
+    // the neck's walls over the outer gap, above the two landings' doorways
+    for (const Z of [S.top, S.flights[S.flights.length - 1][3]])
+      zoneSector(Bs, S.c, S.r1, S.r1 + 0.6, -gap, gap, Z + 4.0, Z + 4.56, zoneTint(room, 0.72));
   }
   let wi = 0;
   for (const [x0, y0, x1, y1, Z, h, room, fixed] of ZONE1.walls) {
