@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.45.1 · Dec 9, 2026 (review/slim-chest-0450, awaiting Reid)
+## 0.45.1 · Dec 9, 2026 (review/slim-chest-0450, merged to main Dec 14)
 Reid on 0.45.0: "fantastic", keep a mild athletic V taper.
 - chest_slim.py now tapers with height: the upper chest keeps nearly its full width (SX_CHEST 0.97) and a fuller
   front (SZ_CHEST 0.80), the waist narrows (SX_WAIST 0.84, SZ_WAIST 0.72), smoothstep between y 1.10 and 1.34;
@@ -10,7 +10,7 @@ Reid on 0.45.0: "fantastic", keep a mild athletic V taper.
   0.53 -> 0.47 m just above it; chest 0.48 m unchanged; chest depth still ~4-6 cm shallower in front.
 - Largest edge change 1.5 cm (compression at the flanks); grip_drift.py still identical to main.
 
-## 0.45.0 · Dec 9, 2026 (review/slim-chest-0450, awaiting Reid)
+## 0.45.0 · Dec 9, 2026 (review/slim-chest-0450, merged to main Dec 14)
 Reid: the officer reads a bit bulky from the front and side; keep the design, slim the chest so he looks like a
 dexterous armored fighter. No new Rodin model and no animation changes.
 - `production/characters/officer/slim/chest_slim.py` patches assets/characters/officer.glb in place (bind-pose
