@@ -2,6 +2,22 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.46.2 · Dec 14, 2026 (review/zone1-greybox-0460)
+Reid on 0.46.1: lag in the zone, a few-second freeze entering Iven's room, spiral ends still flicker, gaps.
+- Freeze: the stand-in bell tower carried a point light that was shown/hidden at the chapel edge; changing the
+  number of lights recompiles every material. Lights are never hidden now: the tower and the brazier are emissive
+  only, and the four campfires share one light that sits at the nearest fire (campfire.js).
+- Lag: deep in the zone the chapel is no longer drawn (zoneChapelCull: its top-level objects without lights are
+  hidden and restored to their own visibility; the moon's shadow map stops updating; the half-res shafts skip).
+  Headless counts at the spawn: 108 draws / 1.0M tris -> 54 / 0.42M; hub 43 / 0.42M; cistern 80 / 0.43M
+  (the rotunda itself is unchanged, 454 / 2.8M on High). From room 9 the chapel shows again.
+- Spiral: its curved pieces had inverted faces (drawn dark, and double-sided to show at all, so touching faces
+  fought); winding fixed, single-sided again, and the neck plates sit 3 cm under the landing sectors.
+- Gaps between walls (spiral corners, wall ends): planned for the art pass, which builds each room in Blender
+  as one closed shell (kit walls with corner and junction pieces, the spiral as one lathed tower), plus a leak
+  check in tools/review (camera rays from the route that must hit geometry). Hallways get shape there too (not
+  square tubes: arches, ribs, uneven widths).
+
 ## 0.46.1 · Dec 14, 2026 (review/zone1-greybox-0460)
 Reid on 0.46.0: "looks good", the spiral stair bugged out, wants roofs, feels sparse ("fight for each step").
 - Spiral rebuilt as true curved solids (zoneSector): one per tread, landings in short pieces, the core parapet,

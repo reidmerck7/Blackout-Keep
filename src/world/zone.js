@@ -239,7 +239,7 @@ const zoneGrid = (() => {
   if ("colorSpace" in t) t.colorSpace = T.SRGBColorSpace;
   return t;
 })();
-const zoneMat = new T.MeshStandardMaterial({ map: zoneGrid, vertexColors: true, roughness: 0.92, metalness: 0, side: T.DoubleSide });
+const zoneMat = new T.MeshStandardMaterial({ map: zoneGrid, vertexColors: true, roughness: 0.92, metalness: 0 });
 function zoneBuilder() {
   return { p: [], n: [], uv: [], c: [] };
 }
@@ -274,7 +274,7 @@ function zoneSector(B, c, r0, r1, a0, a1, lo, hi, col) {
   const P = (r, a, Z) => [c[0] + r * Math.sin(a), zgy(Z), zgz(c[1] + r * Math.cos(a))];
   const quad = (v, nn, w, h) => {
     const u = [[0, 0], [w / 2, 0], [w / 2, h / 2], [0, h / 2]];
-    for (const i of [0, 1, 2, 0, 2, 3]) {
+    for (const i of [0, 2, 1, 0, 3, 2]) {
       B.p.push(...v[i]);
       B.n.push(...nn);
       B.uv.push(...u[i]);
@@ -290,7 +290,7 @@ function zoneSector(B, c, r0, r1, a0, a1, lo, hi, col) {
     quad([P(r0, t1, lo), P(r0, t1, hi), P(r0, t0, hi), P(r0, t0, lo)], out.map((v) => -v), arc, hi - lo); // inner face
   }
   const end = (t, sgn) => {
-    const nn = [Math.cos(t) * sgn, 0, -Math.sin(t) * sgn];
+    const nn = [-Math.cos(t) * sgn, 0, Math.sin(t) * sgn];
     const v = sgn > 0 ? [P(r0, t, lo), P(r0, t, hi), P(r1, t, hi), P(r1, t, lo)] : [P(r1, t, lo), P(r1, t, hi), P(r0, t, hi), P(r0, t, lo)];
     quad(v, nn, r1 - r0, hi - lo);
   };
@@ -322,7 +322,9 @@ function zoneTint(room, k) {
   const slab = 0.36;
   for (const [room, Z, x0, x1, y0, y1] of ZONE1.plates) {
     if (room === 10) continue; // the existing landing: the chapel draws it
-    zoneBox(of(room), (x0 + x1) / 2, zgy(Z) - slab / 2, zgz((y0 + y1) / 2), x1 - x0, slab, y1 - y0, 0, zoneTint(room, 1));
+    // The spiral's neck plates sit a hair under the landing sectors they overlap, so the two never fight.
+    const under = room === ZONE1.spiral.room && y1 - y0 <= 2.01 ? 0.03 : 0;
+    zoneBox(of(room), (x0 + x1) / 2, zgy(Z) - slab / 2 - under, zgz((y0 + y1) / 2), x1 - x0, slab, y1 - y0, 0, zoneTint(room, 1));
     // Roofs (0.46.1, Reid): a ceiling slab at the room's clear height.
     const clear = ZONE1.rooms[room].clear;
     zoneBox(of(room), (x0 + x1) / 2, zgy(Z + clear) + 0.15, zgz((y0 + y1) / 2), x1 - x0, 0.3, y1 - y0, 0, zoneTint(room, 0.55));

@@ -122,11 +122,7 @@ const zoneControls = ZONE1.controls.map(([id, kind, X, Y, Z, target]) => {
   lab.position.y = 1.5;
   g.add(lab);
   zoneMarkRoot.add(g);
-  if (kind === "brazier") {
-    const l = new T.PointLight(0xff8a3a, 2.2, 9, 2);
-    l.position.y = 1.4;
-    g.add(l);
-  }
+
   return { id, kind, X, Y, Z, target, g };
 });
 // P5: the chipped column on the west bank, standing until pushed; it falls along +X to bridge 16..22.
@@ -149,9 +145,6 @@ const zoneTower = (() => {
   const bell = new T.Mesh(new T.ConeGeometry(1.6, 2.4, 16, 1, true), new T.MeshStandardMaterial({ color: 0xc09040, metalness: 0.7, roughness: 0.35, emissive: 0x402a10, emissiveIntensity: 0.6, side: T.DoubleSide }));
   bell.position.set(0, zgy(19.2), zgz(-25.3));
   g.add(bell);
-  const glow = new T.PointLight(0xffc070, 6, 30, 2);
-  glow.position.set(0, zgy(19), zgz(-25.3));
-  g.add(glow);
   scene.add(g);
   return g;
 })();
@@ -301,7 +294,43 @@ function zoneInteract() {
       p.m.visible = !PROG.zone.taken.includes(p.id);
       p.m.rotation.y += dt * 1.5;
     }
-    zoneTower.visible = ZONE.inside;
+    zoneTower.visible = ZONE.inside; // meshes only: no light in it, so showing it never recompiles shaders
+    zoneChapelCull();
     zoneMarkRoot.visible = ZONE.inside;
+  };
+}
+
+// Deep in the zone the chapel is not drawn (0.46.2): it was the zone's lag (its ~300k triangles in the main and
+// shadow passes, and the half-res moon shafts, every frame). Lights are never hidden (that would recompile every
+// shader); the moon's shadow map just stops updating. It shows again from room 9, before the stair.
+let zoneChapelSet = null, zoneChapelHidden = false;
+function zoneChapelCull() {
+  const hide = ZONE.inside && ZONE.room !== 9 && ZONE.room !== 10 && ZONE.room !== 0;
+  if (hide === zoneChapelHidden) return;
+  if (!zoneChapelSet) {
+    zoneChapelSet = [];
+    const hasLight = (o) => { let l = false; o.traverse((c) => (l = l || c.isLight)); return l; };
+    const take = (o) => {
+      if (o.isLight || o.isCamera || o === zoneRoot || o === zoneTower || o === knight.rig) return;
+      if (!hasLight(o)) return zoneChapelSet.push(o);
+      for (const c of o.children) take(c);
+    };
+    for (const o of scene.children) {
+      const p = o.getWorldPosition(new T.Vector3());
+      if (o === knight.rig || (p.z > ZONE_EDGE && o !== root)) continue; // zone fires and flames stay
+      take(o);
+    }
+  }
+  zoneChapelHidden = hide;
+  for (const o of zoneChapelSet) {
+    if (hide) (o.userData.zoneWas = o.visible), (o.visible = false);
+    else o.visible = o.userData.zoneWas ?? true; // what it was (the rough shell stays hidden, and so on)
+  }
+  scene.traverse((o) => o.isDirectionalLight && o.castShadow && (o.shadow.autoUpdate = !hide));
+}
+{
+  const shafts = shaftsRender;
+  shaftsRender = function () {
+    if (!zoneChapelHidden) shafts();
   };
 }
