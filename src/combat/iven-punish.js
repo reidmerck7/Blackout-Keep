@@ -82,7 +82,7 @@ function punishUpdate(m, dt) {
       const a = Math.random() * Math.PI * 2,
         r = 2.2 + 1.6 * Math.random(),
         at = vec(keeper.x + Math.sin(a) * r, 0, keeper.z + Math.cos(a) * r);
-      at.y = floorHeight(at.z) + 0.04;
+      at.y = floorHeight(at.z, at.x) + 0.04;
       fireBurst(punishGrit, at, vec(0, 0.5, 0), 0.5 + 0.5 * u, [0.4, 0.4], 0.6);
       // Drawn inward and lifted, light enough to hang.
       const inward = vec(keeper.x - at.x, 0, keeper.z - at.z).normalize();
@@ -103,7 +103,7 @@ function punishUpdate(m, dt) {
     chime(49);
     skyCrack(keeper, 2.2);
     skyDustAt(keeper, 1, true);
-    const at = vec(keeper.x, floorHeight(keeper.z) + 0.05, keeper.z);
+    const at = vec(keeper.x, floorHeight(keeper.z, keeper.x) + 0.05, keeper.z);
     fireBurst(punishDust, at, vec(0, 0.1, 0), 1, [5, 5], 2.4);
     punishDust.vel.forEach((v) => {
       const h = Math.hypot(v.x, v.z) || 1;
@@ -162,7 +162,7 @@ function punishFxUpdate(dt) {
   if (W && phase === "duel") {
     const [r0, r1, dur] = PUNISH.wave,
       x = clamp(W.t / dur, 0, 1),
-      y = floorHeight(W.at.z) + 0.035,
+      y = floorHeight(W.at.z, W.at.x) + 0.035,
       r = r0 + (r1 - r0) * (1 - Math.pow(1 - x, 1.6));
     m.visible = n.visible = true;
     m.position.set(W.at.x, y, W.at.z);

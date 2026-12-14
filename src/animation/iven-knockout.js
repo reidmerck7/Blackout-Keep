@@ -85,7 +85,7 @@ function ivenStruckPose(f, t, fallAt) {
     hangGrip = shoulder.clone().add(vec(0, -0.66 * IVEN_SIZE, 0)).addScaledVector(fwd, 0.1),
     grip = readyGrip.lerp(hangGrip, ease(sag)),
     L = -CLAPPER.tip * CLAPPER.k,
-    drop = clamp((grip.y - floorHeight(grip.z) - 0.08) / L, 0, 0.98),
+    drop = clamp((grip.y - floorHeight(grip.z, grip.x) - 0.08) / L, 0, 0.98),
     out = vec(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(0.25), // a little out to his left
     rest = fwd.clone().add(out).normalize().multiplyScalar(Math.sqrt(1 - drop * drop)).addScaledVector(up, -drop),
     aim = readyAim.lerp(rest, ease(sag)).normalize();

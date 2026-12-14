@@ -14,6 +14,7 @@ function interact() {
   if (mode !== "play" || roll || attack || restActive()) return;
   if (progressInteract()) return; // rune finds (progress.js)
   if (nearCampfire() && startRest()) return; // the campfire (rest.js)
+  if (zoneInteract()) return; // zone 1 doors, levers, pickups, puzzles (zone-interact.js)
   if (phase === "walk" && flatDist(player, rope) < 2.25) {
     startFilm("rope");
   } else if (phase === "choice" && flatDist(player, rope) < 2.3 && !ivenKnockoutPending()) {
@@ -58,7 +59,7 @@ function plantTorch() {
     if (!lift) {
       const a = knight.rig.rotation.y;
       plant.copy(player).add(vec(Math.sin(a + 0.55) * 0.45, 0, Math.cos(a + 0.55) * 0.45));
-      plant.y = floorHeight(plant.z);
+      plant.y = floorHeight(plant.z, plant.x);
     }
     torchAct = { lift, t: 0, flipped: false };
     return;
@@ -73,7 +74,7 @@ function plantTorch() {
     plant
       .copy(player)
       .add(vec(Math.sin(a + 0.7) * 0.6, 0, Math.cos(a + 0.7) * 0.6));
-    plant.y = floorHeight(plant.z);
+    plant.y = floorHeight(plant.z, plant.x);
   }
   torchContactSound();
 }
@@ -97,7 +98,7 @@ function advanceTorchAct(dt) {
     if (!a.lift && !cut) {
       plant.x = torch.position.x;
       plant.z = torch.position.z;
-      plant.y = floorHeight(plant.z);
+      plant.y = floorHeight(plant.z, plant.x);
     }
     planted = !a.lift;
     torchContactSound();

@@ -406,7 +406,7 @@ function collapseStep(f, S) {
   // Down: hips and chest both on the floor (not sitting or kneeling on it).
   const hp = P[CP.hips],
     cp = P[CP.upperChest],
-    down = hp.y - floorHeight(hp.z) < 2.2 * S.rad[CP.hips] && cp.y - floorHeight(cp.z) < 2.5 * S.rad[CP.upperChest];
+    down = hp.y - floorHeight(hp.z, hp.x) < 2.2 * S.rad[CP.hips] && cp.y - floorHeight(cp.z, cp.x) < 2.5 * S.rad[CP.upperChest];
   S.downT = down && t > sc.settle - 0.7 ? (S.downT || 0) + h : 0;
   const settle = clamp(S.downT / 0.25, 0, 1);
   S.limitK = 1;
@@ -462,7 +462,7 @@ function collapseStep(f, S) {
   if (sup && !COLLAPSE_DEBUG.noSupport) {
     const frac = sup[1] === "kneel" ? R.kneelH / R.hipH + sup[0] * (1 - R.kneelH / R.hipH) : sup[0];
     if (sup[1] === "kneel") sup.splice(1, 1);
-    const want = floorHeight(hips.z) + frac * R.hipH * R.s;
+    const want = floorHeight(hips.z, hips.x) + frac * R.hipH * R.s;
     const dy = want - hips.y;
     // A damped spring that only pushes up (a body held up, never pulled down).
     const ks = 260 * sup[1],
@@ -509,7 +509,7 @@ function collapseStep(f, S) {
   for (let i = 0; i < n; i++) {
     const v = P[i].clone().sub(Q[i]);
     if (v.lengthSq() > (5 * h) ** 2) Q[i].copy(P[i]).addScaledVector(v.setLength(5 * h), -1);
-    const fl = floorHeight(P[i].z) + S.rad[i];
+    const fl = floorHeight(P[i].z, P[i].x) + S.rad[i];
     const touching = P[i].y <= fl + 0.004;
     if (touching) {
       const speed = (Q[i].y - P[i].y) / h;
@@ -649,7 +649,7 @@ function collapseWorld(S) {
         p.z = oz + (dz / l) * m;
       }
     }
-    const fl = floorHeight(p.z) + r;
+    const fl = floorHeight(p.z, p.x) + r;
     if (p.y < fl) p.y = fl;
   }
 }
@@ -920,7 +920,7 @@ function collapsePropStep(f, S, p, dt) {
       p.b.add(v);
       p.b.y -= 9.8 * COLLAPSE_H * COLLAPSE_H;
       p.b.sub(p.a).setLength(p.len).add(p.a);
-      const fl = floorHeight(p.b.z) + p.radius[1];
+      const fl = floorHeight(p.b.z, p.b.x) + p.radius[1];
       if (p.b.y < fl) p.b.y = fl;
       return;
     }
@@ -954,14 +954,14 @@ function collapsePropStep(f, S, p, dt) {
         r = p.radius[i];
       e.x = clamp(e.x, -5.7 + r, 5.7 - r);
       e.z = clamp(e.z, -9.45 + r, 17.75 - r);
-      const fl = floorHeight(e.z) + r;
+      const fl = floorHeight(e.z, e.x) + r;
       if (e.y < fl) e.y = fl;
     }
   }
   for (let i = 0; i < 2; i++) {
     const e = ends[i],
       q = prev[i],
-      fl = floorHeight(e.z) + p.radius[i] + 0.003;
+      fl = floorHeight(e.z, e.x) + p.radius[i] + 0.003;
     if (e.y <= fl) {
       const speed = (q.y - e.y) / h;
       if (!p.contact[i] && speed > 0.8 && typeof sound === "function") {
@@ -1020,7 +1020,7 @@ function collapseUpdate(f, dt) {
   // falling I want them to be still").
   const hipsP = S.p[CP.hips],
     chestP = S.p[CP.upperChest],
-    landed = hipsP.y - floorHeight(hipsP.z) < 2.2 * S.rad[CP.hips] && chestP.y - floorHeight(chestP.z) < 2.5 * S.rad[CP.upperChest];
+    landed = hipsP.y - floorHeight(hipsP.z, hipsP.x) < 2.2 * S.rad[CP.hips] && chestP.y - floorHeight(chestP.z, chestP.x) < 2.5 * S.rad[CP.upperChest];
   if (!S.asleep && landed && S.t > S.script.settle - 0.7) {
     let e = 0;
     for (let i = 0; i < S.p.length; i++) e = Math.max(e, S.p[i].distanceTo(S.q[i]) / COLLAPSE_H);

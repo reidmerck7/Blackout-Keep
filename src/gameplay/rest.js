@@ -7,8 +7,11 @@
 const REST = { fadeIn: 0.35, hold: 1.25, fadeOut: 0.45, leaveHold: 0.8, reach: 1.9 };
 let restAct = null; // { stage: "in" | "menu" | "out", t, from: { x, z, yaw, cameraYaw, pitch } }
 const restActive = () => !!restAct;
+// The nearest fire in reach (same floor) becomes CAMPFIRE, the one rested at and respawned at (0.46.0).
 function nearCampfire() {
-  return Math.hypot(player.x - CAMPFIRE.x, player.z - CAMPFIRE.z) < REST.reach;
+  const F = CAMPFIRES.find((f) => Math.hypot(player.x - f.x, player.z - f.z) < REST.reach && Math.abs(player.y - f.y) < 1.2);
+  if (F && !restAct) CAMPFIRE = F;
+  return !!F;
 }
 function restPrompt() {
   return nearCampfire() && !restAct ? "E   ·   Rest at the fire" : "";
@@ -42,6 +45,7 @@ function startRest() {
     announce("You cannot rest while Iven hunts you.", 2);
     return true;
   }
+  PROG.fire = CAMPFIRE.id;
   restAct = { stage: "in", t: 0, restored: false,
     from: { x: player.x, z: player.z, yaw: knight.rig.rotation.y, cameraYaw, pitch } };
   locked = false;
@@ -77,7 +81,7 @@ function advanceRest(dt) {
       saveProgress();
       // He is seated on the log when the screen lifts (officer-rest.js), facing the fire.
       player.set(CAMPFIRE.seat.x, 0, CAMPFIRE.seat.z);
-      player.y = floorHeight(player.z);
+      player.y = floorHeight(player.z, player.x);
       knight.rig.rotation.y = CAMPFIRE.seat.yaw;
     }
     if (R.t >= REST.fadeIn + REST.hold) {
@@ -91,7 +95,7 @@ function advanceRest(dt) {
       R.back = true;
       const f = R.from;
       player.set(f.x, 0, f.z);
-      player.y = floorHeight(f.z);
+      player.y = floorHeight(f.z, f.x);
       knight.rig.rotation.y = f.yaw;
       cameraYaw = f.cameraYaw;
       pitch = f.pitch;
@@ -201,10 +205,8 @@ addEventListener("keydown", (e) => {
 // keep what he had, as before: keepKit).
 function respawnAtCampfire() {
   reset(false, true);
-  player.set(CAMPFIRE.spawn.x, 0, CAMPFIRE.spawn.z);
-  player.y = floorHeight(player.z);
-  knight.rig.rotation.set(0, Math.PI, 0);
-  cameraYaw = 0;
+  const F = campfireById(PROG.fire); // the last fire rested at; never rested: the gatehouse (zoneStart in reset)
+  if (F) zonePlaceAtFire((CAMPFIRE = F));
   cameraSnap = true;
   PROG.flasks = flaskMax();
   saveProgress();

@@ -2,8 +2,8 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.44.5 on main (heavier column rubble, stone thud, GREAT ENEMY FELLED banner)
-**Main branch:** 0.40.4, live at https://reidmerck7.github.io/Blackout-Keep/
+**Current build:** 0.46.0 on review/zone1-greybox-0460 (zone 1 greybox); main is 0.45.1
+**Main branch:** 0.45.1, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
 **Plan:** Blackout Keep — Project Plan and Workflow (Claude doc, link in the Claude project)
@@ -29,6 +29,12 @@ with the officer and Iven rebuilt on real skeletons.
 | Performance pass for High on Reid's M2 (plan: project files perf/perf-plan.md) | Claude | Done, on main (0.31.0) |
 
 ## Next
+
+0. **Zone 1 greybox** 0.46.0 on review/zone1-greybox-0460, awaiting Reid. Layout data and fixes:
+   production/environments/zone1/zone1_layout.py (rerun with `python3 -I`, then `python3 build.py`); runtime
+   src/world/zone.js + zone-interact.js; check tools/review/zone_route.py. Then: enemies (framework + Watchman,
+   Crawler, Thrower, Gaoler; markers already placed), then art per branch (0.47.0 rooms 1-3 + bell tower,
+   0.48.0 rooms 4-5, 0.49.0 rooms 6-9), then level scaling / rune tuning. Plan: project files zone1/plan.md.
 
 0. **Slimmer officer chest + V taper** 0.45.1 merged Dec 14 (to tune, re-run
    production/characters/officer/slim/chest_slim.py with new SZ/SX on the main-0.44.5 officer.glb to tune; never run it twice on the same file).

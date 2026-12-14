@@ -91,13 +91,13 @@ const skyDust = makeBurst(60, 0x6e665c, 0.09, 1.1, false);
 function skyCrack(at, size) {
   const c = skyState.cracks.reduce((a, b) => (a.t > b.t ? a : b));
   c.t = 0;
-  c.mesh.position.set(at.x, floorHeight(at.z) + 0.012, at.z);
+  c.mesh.position.set(at.x, floorHeight(at.z, at.x) + 0.012, at.z);
   c.mesh.scale.setScalar(size);
   c.mesh.rotation.z = Math.random() * Math.PI * 2;
   c.mesh.visible = true;
 }
 function skyDustAt(at, strength, ring) {
-  const p = vec(at.x, floorHeight(at.z) + 0.05, at.z);
+  const p = vec(at.x, floorHeight(at.z, at.x) + 0.05, at.z);
   fireBurst(skyDust, p, vec(0, ring ? 0.15 : 0.6, 0), strength, ring ? [2.5, 2.5] : [1.0, 1.6], ring ? 2.2 : 1.2);
   if (ring) {
     // Flatten the spray into a ring along the floor.
@@ -291,7 +291,7 @@ function skyFxUpdate(dt) {
   if (S && S.spot && !S.landed) {
     const u = m.t - m.wind,
       grow = clamp((u - 0.15) / (SKY.rise + S.hang - SKY.lock - 0.15), 0, 1),
-      y = floorHeight(S.spot.z) + 0.02;
+      y = floorHeight(S.spot.z, S.spot.x) + 0.02;
     disc.visible = true;
     disc.position.set(S.spot.x, y, S.spot.z);
     disc.scale.setScalar(SKY.core * (0.45 + 0.55 * grow));
@@ -311,7 +311,7 @@ function skyFxUpdate(dt) {
     const [r0, r1, dur] = SKY.wave,
       x = clamp(W.t / dur, 0, 1);
     wm.visible = true;
-    wm.position.set(W.at.x, floorHeight(W.at.z) + 0.03, W.at.z);
+    wm.position.set(W.at.x, floorHeight(W.at.z, W.at.x) + 0.03, W.at.z);
     wm.scale.setScalar(r0 + (r1 - r0) * x);
     wm.material.opacity = 0.45 * (1 - x);
   } else wm.visible = false;

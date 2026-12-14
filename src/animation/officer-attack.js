@@ -197,7 +197,7 @@ function officerAttackPose(f, dt) {
   // and has to be caught. See officerCommit().
   const C = officerCommit(f, a, M, t);
   const drop = moveAt(M.drop, t)[0] + C.drop,
-    lift = stairPitch(p.z) - p.y - drop;
+    lift = stairPitch(p.z, p.x) - p.y - drop;
   const [hy0, hp0, hr0] = moveAt(M.hips, Math.min(t + COMMIT.hipLead, M.duration)),
     [cy0, cp0, cr0] = moveAt(M.chest, Math.min(t + COMMIT.chestLead, M.duration));
   const hy = hy0 * COMMIT.turn + C.yaw * 0.6,
@@ -222,7 +222,7 @@ function officerAttackPose(f, dt) {
     const l = f.legs[i],
       foot = moveFoot(a, M, side, t),
       w = moveToWorld(a, foot.x, foot.z);
-    w.y = floorHeight(w.z) + 0.1 + foot.lift;
+    w.y = floorHeight(w.z, w.x) + 0.1 + foot.lift;
     // The back leg of a deep lunge runs out of length: the heel comes up (the ball of the foot stays
     // planted) instead of the ankle being dragged toward the hips, which slid the foot.
     const hip = l.thigh.getWorldPosition(new T.Vector3()),

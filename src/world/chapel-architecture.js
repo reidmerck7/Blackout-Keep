@@ -19,11 +19,23 @@ function arenaClamp(x, z, inset, zMax) {
   return r > R ? [RING.x + (dx / r) * R, RING.z + (dz / r) * R] : [x, z];
 }
 // Body and camera follow the stair pitch. Soles still sample individual treads.
-function stairPitch(z) {
+function chapelPitch(z) {
   return T.MathUtils.clamp((z - 8 + 0.24) * (0.19 / 0.48), 0, 3.42);
 }
-function floorHeight(z) {
+function chapelFloor(z) {
   return z > 8 ? Math.min(3.42, Math.floor((z - 8) / 0.48 + 1) * 0.19) : 0;
+}
+// Zone 1 (0.46.0) starts at the top landing: south of ZONE_EDGE the zone's walk surfaces answer (world/zone.js),
+// with x and a reference height (default: the officer's) to pick the floor where levels stack. The chapel
+// and its stair keep their exact functions, so everything in the rotunda behaves as before.
+const ZONE_EDGE = 16.6;
+function floorHeight(z, x, yRef) {
+  if (z > ZONE_EDGE && typeof zoneFloor === "function") return zoneFloor(x ?? player.x, z, yRef ?? player.y, false);
+  return chapelFloor(z);
+}
+function stairPitch(z, x, yRef) {
+  if (z > ZONE_EDGE && typeof zoneFloor === "function") return zoneFloor(x ?? player.x, z, yRef ?? player.y, true);
+  return chapelPitch(z);
 }
 // The rough procedural shell (hidden when chapel.glb loads): floor, stairs, ring wall, columns.
 cyl(root, floorMat, RING.x, -0.2, RING.z, RING.wall + 0.4, RING.wall + 0.4, 0.4, 48);

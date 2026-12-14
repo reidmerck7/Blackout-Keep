@@ -1,4 +1,5 @@
 function blockMove(p, delta, avoid = true) {
+  if (p.z + delta.z > ZONE_EDGE || p.z > ZONE_EDGE) return zoneBlock(p, delta); // zone 1 (zone.js)
   let [x, z] = arenaClamp(p.x + delta.x, p.z + delta.z, 0.48, 17.6); // the ring wall or the entrance lane
   let hit = null;
   for (const ob of obstacles) {

@@ -192,7 +192,7 @@ function poseKnockdown(f) {
     K.feetCount = K.count;
     K.feet = f.legs.map((l) => {
       const d = f.rig.position.clone().add(vec(l.s * 0.155, 0.109, 0.03).applyQuaternion(o));
-      d.y = floorUnder(d.z + 0.05, 0.12) + 0.109;
+      d.y = floorUnder(d.z + 0.05, 0.12, d.x) + 0.109;
       return d;
     });
   }
@@ -202,7 +202,7 @@ function poseKnockdown(f) {
   // Fit to the floor: in contact while he is down, never through it.
   f.rig.updateMatrixWorld(true);
   const fit = segment(t, 0.34, 0.44) * (1 - segment(t, 1.6, 1.8));
-  f.body.position.y += (stairPitch(f.rig.position.z) - f.rig.position.y) * (1 - fit);
+  f.body.position.y += (stairPitch(f.rig.position.z, f.rig.position.x) - f.rig.position.y) * (1 - fit);
   f.rig.updateMatrixWorld(true);
   const low = lowestClearance(f, { foot: feet });
   f.body.position.y -= low < 0 ? low : low * fit;
@@ -218,7 +218,7 @@ function poseKnockdown(f) {
   f.rig.updateMatrixWorld(true);
   f.arms.forEach((a, i) => {
     const h = a.hand.getWorldPosition(vec()),
-      floor = floorUnder(h.z, 0.1) + (i === 0 ? 0.13 : 0.14);
+      floor = floorUnder(h.z, 0.1, h.x) + (i === 0 ? 0.13 : 0.14);
     if (h.y < floor) {
       h.y = floor;
       handTo(f, i, withinReach(a, h), vec(a.s * 1.0, -0.25, -0.35));

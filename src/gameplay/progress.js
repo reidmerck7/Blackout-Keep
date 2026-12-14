@@ -29,7 +29,7 @@ const SAVE_KEY = "blackoutKeep.save";
 function saveProgress() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, level: PROG.level, stats: PROG.stats, runes: PROG.runes,
-      flasks: PROG.flasks, campfire: "stair", drop: PROG.drop, taken: PROG.taken, deaths: PROG.deaths }));
+      flasks: PROG.flasks, campfire: PROG.fire || "", drop: PROG.drop, taken: PROG.taken, deaths: PROG.deaths, zone: PROG.zone }));
   } catch (e) {}
 }
 function hasSave() {
@@ -46,7 +46,9 @@ function loadProgress() {
   } catch (e) {}
   if (!s || s.v !== 1) return false;
   Object.assign(PROG, { level: s.level || 1, runes: s.runes || 0, flasks: s.flasks ?? 2, drop: s.drop || null,
-    taken: s.taken || [], deaths: s.deaths || 0, ivenPaid: false });
+    taken: s.taken || [], deaths: s.deaths || 0, ivenPaid: false, fire: s.campfire && s.campfire !== "stair" ? s.campfire : "",
+    zone: Object.assign(newZoneProgress(), s.zone) });
+  zoneLoadState();
   PROG.stats = Object.assign({ vigor: 0, endurance: 0, might: 0, guard: 0 }, s.stats);
   return true;
 }
@@ -55,7 +57,8 @@ function newProgress() {
     localStorage.removeItem(SAVE_KEY);
   } catch (e) {}
   Object.assign(PROG, { level: 1, stats: { vigor: 0, endurance: 0, might: 0, guard: 0 }, runes: 0, flasks: 2,
-    drop: null, taken: [], deaths: 0, ivenPaid: false });
+    drop: null, taken: [], deaths: 0, ivenPaid: false, fire: "", zone: newZoneProgress() });
+  zoneLoadState();
 }
 // ?runes=N gives N runes once per page load (testing).
 let testRunesGiven = false;
@@ -136,7 +139,7 @@ function runeMarker(scale) {
 const dropMarker = runeMarker(1.4),
   findMarkers = RUNE_FINDS.map(() => runeMarker(0.45));
 function animateMarker(g, x, z, t) {
-  const y = floorHeight(z);
+  const y = floorHeight(z, x);
   g.position.set(x, y, z);
   g.children.forEach((s, i) => {
     if (s.userData.beam) return (s.material.opacity = 0.28 + 0.08 * Math.sin(t * 1.7));

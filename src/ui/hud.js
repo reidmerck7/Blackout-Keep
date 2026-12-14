@@ -14,8 +14,8 @@ function updateHud() {
     ? "Two-handed  ·  torch planted  ·  X for the shield"
     : "Watch sword  ·  torch carried";
   el("reticle").hidden = true;
-  el("place").textContent = player.z > 7 ? "GATEHOUSE STAIR" : "BELL CHAPEL";
-  let s = progressPrompt() || (mode === "play" ? restPrompt() : "");
+  el("place").textContent = player.z > ZONE_EDGE ? zonePlace() : player.z > 7 ? "GATEHOUSE STAIR" : "BELL CHAPEL";
+  let s = progressPrompt() || (mode === "play" ? restPrompt() || zonePrompt() : "");
   if (s);
   else if (phase === "walk" && flatDist(player, rope) < 2.25)
     s = "E   ·   Take the bell rope";

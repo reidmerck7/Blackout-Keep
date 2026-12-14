@@ -45,12 +45,13 @@ function reset(near = false, keepKit = false) {
   cameraRailY = null;
   sideReview = false;
   player.set(near ? -0.5 : 0, 0, near ? -4.4 : 15.5);
-  player.y = floorHeight(player.z);
+  player.y = floorHeight(player.z, player.x);
   keeper.set(-3, 0, -8.45);
   knight.rig.rotation.set(0, Math.PI, 0);
   iven.rig.rotation.set(0, 0.18, 0);
   cameraYaw = pitch = 0;
   cameraSnap = true;
+  if (!near) zoneStart(); // zone 1 (0.46.0): the gatehouse spawn, the last fire rested at, or ?at=
   keys.clear();
   el("hud").hidden = false;
   el("boss").hidden = true;

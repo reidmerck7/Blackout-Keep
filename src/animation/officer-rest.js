@@ -69,7 +69,7 @@ function officerSitLog(f, v0, fid) {
     yaw = f.rig.rotation.y,
     fwd = vec(Math.sin(yaw), 0, Math.cos(yaw)),
     left = vec(Math.cos(yaw), 0, -Math.sin(yaw)), // +x of the rig
-    floorY = floorHeight(f.rig.position.z),
+    floorY = floorHeight(f.rig.position.z, f.rig.position.x),
     K = (kind) => (fid && fid.kind === kind ? fid.k : 0),
     side = fid ? fid.side : 1;
   f.rig.updateMatrixWorld(true);
@@ -185,7 +185,7 @@ function officerRestProps() {
       fwd = vec(Math.sin(y), 0, Math.cos(y)),
       foot = f.rig.position.clone().addScaledVector(out, 0.55).addScaledVector(fwd, -0.18),
       lean = out.clone().multiplyScalar(0.12).addScaledVector(fwd, -0.22).add(vec(0, 1, 0)).normalize(); // its head back against the log
-    foot.y = floorHeight(foot.z);
+    foot.y = floorHeight(foot.z, foot.x);
     torch.position.copy(foot.addScaledVector(lean, 0.41));
     torch.quaternion.setFromUnitVectors(vec(0, 1, 0), lean);
   }

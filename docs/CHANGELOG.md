@@ -2,6 +2,28 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.46.0 · Dec 14, 2026 (review/zone1-greybox-0460)
+Zone 1, "The Gatehouse Descent": the whole crawl from a new gatehouse start to Iven's stair as a playable greybox.
+Layout: Astra's package (project files zone1/), checked and fixed (zone1/layout-review.md; Reid approved A-D).
+- Layout data: production/environments/zone1/zone1_layout.py holds Astra's tables (plates, stairs, spiral,
+  partitions, openings, markers, route) plus fixes A (48 m start with a dog-leg, narrower hub, fire A central),
+  B (room 9 one climb, run-back 126 m / 32 s), C (door 05 is the cellars' one-way, gate 06 gone), D (fire B2 at
+  the top of the armoury stair, brazier at door 11). It derives walls (plate edges, shared room boundaries,
+  partitions, openings cut), checks stairs/openings/markers and writes src/world/zone1-layout.js.
+- src/world/zone.js: walk surfaces (plates, straight stairs, the open-core spiral; stacked floors picked by
+  height), collision against walls and doors (no stepping through walls, 0.55 m step up, falls off the 1.9 m lip),
+  camera pulled in front of walls and kept under ceilings, greybox meshes per room (2 m grid, branch tints),
+  room visibility (current + linked rooms), doors/gates that slide or lift. floorHeight/stairPitch take (z, x,
+  yRef) and hand over to the zone south of ZONE_EDGE (16.6); the chapel keeps its exact functions.
+- src/world/zone-interact.js: doors (E), levers X1/X2, kick X3, locked gate 23 (key K2), P1 torch bracket (gate
+  09 open while the torch burns there), P2 valves (handle K1, west then east), P3 hidden wall (strike it), P4 bell
+  rope, P5 column bridge, Gaoler stand-in (E opens the portcullis until enemies exist), rune caches, 3 relic
+  shards, 2 keys, 2 notes; enemy markers with patrol loops, bell views, a stand-in bell tower. Saved in PROG.zone.
+- Campfires A, B, B2, C (campfire.js makes any number; the landing fire moved to C). Rest/respawn at the last fire
+  rested at; a new game starts at the gatehouse. Review starts: ?at=A|B|B2|C|landing.
+- tools/review/zone_route.py: route walk through the real collision, spiral, 1 m reachability flood, run-backs,
+  13 mechanics. Now: first pass 11:13 (15 s per fodder), fires A 1:37, B 5:03, C 9:13; all pass.
+
 ## 0.45.1 · Dec 9, 2026 (review/slim-chest-0450, merged to main Dec 14)
 Reid on 0.45.0: "fantastic", keep a mild athletic V taper.
 - chest_slim.py now tapers with height: the upper chest keeps nearly its full width (SX_CHEST 0.97) and a fuller

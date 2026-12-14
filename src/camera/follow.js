@@ -22,7 +22,7 @@ function view(dt) {
     camera.lookAt(-1.4, 3.0, -8.2);
     return;
   }
-  const height = stairPitch(player.z);
+  const height = stairPitch(player.z, player.x);
   cameraRailY =
     cameraSnap || cameraRailY === null
       ? height
@@ -58,9 +58,14 @@ function view(dt) {
     locked ? 0.62 : 0.5,
   );
   let desired = focus.clone().addScaledVector(behind, dist).add(side);
+  if (player.z > ZONE_EDGE) {
+    desired.y = Math.max(stairPitch(desired.z, desired.x) + 1.3, focus.y + 1.25 + pitch - 1.1 * camAir);
+    zoneCamera(focus, desired); // walls and ceilings of zone 1 (zone.js)
+  } else {
   [desired.x, desired.z] = arenaClamp(desired.x, desired.z, 0.22, 18.8);
   // High enough to see over the officer's shoulders and helmet (raised 0.65 m in 0.6.1).
-  desired.y = Math.max(stairPitch(desired.z) + 1.3, focus.y + 1.25 + pitch - 1.1 * camAir);
+  desired.y = Math.max(stairPitch(desired.z, desired.x) + 1.3, focus.y + 1.25 + pitch - 1.1 * camAir);
+  }
   // Shorten the camera arm at props so the view stays on the player. Columns don't pull it in any more
   // (0.24.1): they fade out instead (fadeColumns below).
   for (const [x, z, r] of obstacles) {
@@ -149,7 +154,7 @@ function knockoutCamera(dt, aim) {
     K.side = across.dot(camera.position.clone().sub(player)) >= 0 ? 1 : -1;
   }
   const eye = player.clone().addScaledVector(from, 1.5).addScaledVector(across, 0.95 * K.side);
-  eye.y = floorHeight(player.z) + 1.85 - 0.25 * segment(K.t, KO_VIEW.lowFrom, KO_VIEW.lowTo);
+  eye.y = floorHeight(player.z, player.x) + 1.85 - 0.25 * segment(K.t, KO_VIEW.lowFrom, KO_VIEW.lowTo);
   K.eye = eye;
   camera.position.lerp(eye, w);
   aim.lerp(K.aim, w);

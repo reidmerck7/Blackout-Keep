@@ -343,7 +343,7 @@ function filmCamera() {
     const F = film.S.fallAt;
     const a = film.fallYaw + 0.12 * segment(t, 0, F + 3);
     const d = 3.1 - 0.75 * segment(t, F - 1.0, F + 3.0);
-    pos = vec(player.x + Math.sin(a) * d, floorHeight(player.z) + 1.55 - 0.5 * segment(t, F - 0.3, F + 2.6), player.z + Math.cos(a) * d);
+    pos = vec(player.x + Math.sin(a) * d, floorHeight(player.z, player.x) + 1.55 - 0.5 * segment(t, F - 0.3, F + 2.6), player.z + Math.cos(a) * d);
     aim = film.fallAim.clone();
   } else if (film.S.up && t >= film.S.rollAt - 0.4 && t < film.S.home.start + 1.2) {
     // Iven getting up, from low on the officer's side of him, rising with him.
@@ -420,8 +420,8 @@ function ivenSit(f, v) {
   for (const l of f.legs) {
     const stand = ankles[f.legs.indexOf(l)],
       foot = f.rig.localToWorld(vec(l.s * 0.2, 0, sitAt.z + 0.5));
-    foot.y = floorHeight(foot.z) + IVEN_ANKLE;
-    stand.y = Math.max(stand.y, floorHeight(stand.z) + IVEN_ANKLE);
+    foot.y = floorHeight(foot.z, foot.x) + IVEN_ANKLE;
+    stand.y = Math.max(stand.y, floorHeight(stand.z, stand.x) + IVEN_ANKLE);
     limb(l.thigh, l.shin, l.ankle.position, stand.lerp(foot, v), vec(l.s * 0.1, 0.1, 1));
     f.rig.updateMatrixWorld(true);
     const flat = new T.Quaternion().setFromAxisAngle(vec(0, 1, 0), f.rig.rotation.y + l.s * 0.15);

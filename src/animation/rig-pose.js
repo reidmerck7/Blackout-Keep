@@ -126,7 +126,7 @@ function pose(dt) {
       if (away.lengthSq() < 1e-4) away.set(0, 1, 0);
       fireLight.position.copy(chest).addScaledVector(away.normalize(), 0.95);
     }
-    fireLight.position.y = Math.max(fireLight.position.y, floorHeight(fireLight.position.z) + 0.85);
+    fireLight.position.y = Math.max(fireLight.position.y, floorHeight(fireLight.position.z, fireLight.position.x) + 0.85);
   }
   officerHands(knight, dt); // fingers close on the sword grip and the torch shaft (officer-hands.js)
   collapseLate(knight); // a dropped torch lies where it fell

@@ -44,7 +44,7 @@ function poseOfficerFeet(dt, enabled) {
   const air = Math.sin(clock * 1.54),
     shift = Math.sin(clock * 0.71 + 0.2);
   b.position.y =
-    stairPitch(p.z) - p.y - 0.061 - 0.035 * w + w * channels[0] * 0.76 + idle * air * 0.008;
+    stairPitch(p.z, p.x) - p.y - 0.061 - 0.035 * w + w * channels[0] * 0.76 + idle * air * 0.008;
   b.position.x = channels[1] * w * 0.65 + 0.014 * shift * idle;
   b.rotation.z += 0.019 * shift * idle + 0.028 * Math.cos(s.phase * TAU) * w;
   b.rotation.x += 0.016 * air * idle;
@@ -89,7 +89,7 @@ function poseOfficerFeet(dt, enabled) {
       .addScaledVector(s.direction, z * w);
     const solePitch =
       clamp(-channels[j + 2], -0.48, 0.91) * w * (backwards ? -1 : 1);
-    dest.y = floorHeight(dest.z) + 0.109 + lift;
+    dest.y = floorHeight(dest.z, dest.x) + 0.109 + lift;
     rig.updateMatrixWorld(true);
     limb(l.thigh, l.shin, l.ankle.position, dest, vec(l.s * 0.12, 0.04, 1));
     rig.updateMatrixWorld(true);

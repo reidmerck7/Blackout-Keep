@@ -30,7 +30,7 @@ CHECKS = [
     ("empty flask does nothing", "() => { reset(); PROG.flasks = 0; hp = 40; drinkFlask(); __step(1.5); return [Math.round(hp), !!drinkAct]; }", lambda r: r == [40, False]),
     ("death drops runes at the door, wakes at the fire", """() => { reset(true); PROG.runes = 500; PROG.drop = null; phase = 'duel'; hurt = 0; roll = 0; hp = 5; injure(50, 'heavy');
         const d = PROG.drop && [PROG.drop.runes, PROG.drop.z]; finishFilm(); return [d, PROG.runes, +player.z.toFixed(2), PROG.flasks === flaskMax(), hp === maxHp()]; }""",
-     lambda r: r[0] == [500, 7.4] and r[1] == 0 and r[2] == 16.3 and r[3] and r[4]),
+     lambda r: r[0] == [500, 7.4] and r[1] == 0 and r[2] == 135.2 and r[3] and r[4]),  # 0.46.0: never rested -> the gatehouse start
     ("touching the drop recovers it", """() => { player.set(0.3, 0, 9.0); __step(0.1); const far = !!PROG.drop; player.set(0.2, 0, 7.5); __step(0.1); return [far, PROG.drop, PROG.runes]; }""",
      lambda r: r == [True, None, 500]),
     ("dying again before recovery loses them", """() => { PROG.runes = 300; const die = () => { phase = 'duel'; hurt = 0; roll = 0; hp = 1; injure(50, 'heavy'); finishFilm(); };

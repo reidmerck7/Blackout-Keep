@@ -88,7 +88,7 @@ function ivenLoco(f, dt, gait) {
   }
   joints.forEach((j, i) => j.quaternion.copy(acc[i].normalize()));
   f.body.position.copy(offset);
-  f.body.position.y += (ground + floorHeight(p.z) - p.y) / IVEN_SIZE;
+  f.body.position.y += (ground + floorHeight(p.z, p.x) - p.y) / IVEN_SIZE;
   // An old man's carriage: stooped at the chest, chin up to see past the yoke, slow breath.
   f.ctrl.chest.rotation.x += 0.16 + 0.012 * Math.sin(clock * 1.1);
   f.ctrl.upperChest.rotation.x += 0.08;
@@ -183,7 +183,7 @@ function ivenPlantFeet(f, dt) {
         k.step = null;
       }
     }
-    target.y = Math.max(target.y, floorHeight(target.z) + IVEN_ANKLE);
+    target.y = Math.max(target.y, floorHeight(target.z, target.x) + IVEN_ANKLE);
     limb(l.thigh, l.shin, l.ankle.position, target, new T.Vector3(l.s * 0.15, 0.05, 1));
     f.rig.updateMatrixWorld(true);
     const flat = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), footYaw + l.s * 0.22);
@@ -316,7 +316,7 @@ function ivenMovePose(f, m, dt) {
   f.ctrl.head.rotation.set(-cp * 0.3, -cy * 0.4, 0, "YXZ");
   // Weight over the front or back foot (0.17.0): the pelvis rides forward into a blow, back into a coil.
   const shift = M.shift ? moveAt(M.shift, t)[0] : 0;
-  f.body.position.set(0, -drop + air / IVEN_SIZE + 0.06 * heave + (floorHeight(p.z) - p.y) / IVEN_SIZE, shift);
+  f.body.position.set(0, -drop + air / IVEN_SIZE + 0.06 * heave + (floorHeight(p.z, p.x) - p.y) / IVEN_SIZE, shift);
   // The punish's keel (0.37.0): a tremble that builds as he gathers and shakes out after the release.
   if (M.keel) {
     const [k0, k1] = M.keel,
@@ -336,7 +336,7 @@ function ivenMovePose(f, m, dt) {
     const l = f.legs[i],
       foot = moveFoot(aLocal, D, side, Math.min(t, D.duration)),
       w = moveToWorld(a, foot.x * IVEN_SIZE, foot.z * IVEN_SIZE);
-    w.y = floorHeight(w.z) + IVEN_ANKLE + (foot.lift + tuck) * IVEN_SIZE + air;
+    w.y = floorHeight(w.z, w.x) + IVEN_ANKLE + (foot.lift + tuck) * IVEN_SIZE + air;
     limb(l.thigh, l.shin, l.ankle.position, w, new T.Vector3(l.s * 0.15, 0.05, 1));
     f.rig.updateMatrixWorld(true);
     const flat = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), a.yaw + l.s * 0.22);
@@ -408,14 +408,14 @@ function ivenOrbit(f, m, M, t, grip, aim) {
     home = ease(segment(t, o1, o2)),
     hoop = f.hoop.getWorldPosition(new T.Vector3()),
     eyeBack = (CLAPPER.eye - CLAPPER.flight) * CLAPPER.k, // eye to the flight's centre
-    dy = hoop.y - (floorHeight(keeper.z) + ORBIT.y + 0.1),
+    dy = hoop.y - (floorHeight(keeper.z, keeper.x) + ORBIT.y + 0.1),
     taut = Math.sqrt(Math.max(1, (CLAPPER.chain * 0.97) ** 2 - dy * dy)) + eyeBack - 0.15,
     r = T.MathUtils.lerp(ORBIT.start, taut, ease(out)) * (1 - home),
     dir = new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw)),
     pos = keeper.clone().addScaledVector(dir, r);
   ORBIT.live = r;
   // Dragged on the floor, lifting as it comes round; a high arc as it is yanked home.
-  pos.y = floorHeight(pos.z) + T.MathUtils.lerp(0.14, ORBIT.y, Math.pow(out, 1.4)) + 0.04 * Math.sin(t * 9) * out * (1 - home) +
+  pos.y = floorHeight(pos.z, pos.x) + T.MathUtils.lerp(0.14, ORBIT.y, Math.pow(out, 1.4)) + 0.04 * Math.sin(t * 9) * out * (1 - home) +
     home * 1.0 + 0.9 * Math.sin(Math.PI * home);
   const flightAim = dir.clone().add(new T.Vector3(0, -0.12, 0)).normalize();
   let g = pos.clone().addScaledVector(flightAim, -CLAPPER.flight * CLAPPER.k),
@@ -444,9 +444,9 @@ function ivenCastFlight(f, m, M, t) {
     const reach = Math.sqrt(Math.max(0.5, clapperReach() ** 2 - hoop.y ** 2)) - 0.2;
     to.setLength(Math.min(reach, Math.max(1.6 * IVEN_SIZE, to.length())));
     const land = hoop.clone().add(to);
-    land.y = floorHeight(land.z) + 0.14 * IVEN_SIZE;
+    land.y = floorHeight(land.z, land.x) + 0.14 * IVEN_SIZE;
     const home = f.rig.localToWorld(new T.Vector3(0.1, 0, 1.25));
-    home.y = floorHeight(home.z) + 0.14 * IVEN_SIZE;
+    home.y = floorHeight(home.z, home.x) + 0.14 * IVEN_SIZE;
     m.flight = { start, land, home, dir: to.clone().normalize() };
   }
   const F = m.flight;
@@ -499,7 +499,7 @@ function ivenDragClapper(f, dt) {
     D.grip.lerp(rest, 1 - Math.exp(-dt * 0.6));
     D.aim.lerp(restAim, 1 - Math.exp(-dt * 0.6)).normalize();
   }
-  D.grip.y = floorHeight(D.grip.z) + 0.06;
+  D.grip.y = floorHeight(D.grip.z, D.grip.x) + 0.06;
   D.aim.y = 0;
   D.aim.normalize();
   placeClapper(D.grip.clone(), D.aim.clone(), new T.Vector3(0, 1, 0).cross(D.aim).normalize());

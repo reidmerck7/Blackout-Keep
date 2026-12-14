@@ -145,7 +145,7 @@ function updateColumnBreaks(dt) {
   for (let i = R.length - 1; i >= 0; i--) {
     const c = R[i],
       p = c.m.position,
-      f = floorHeight(p.z) + c.r * 0.6;
+      f = floorHeight(p.z, p.x) + c.r * 0.6;
     c.t += dt;
     if (c.floor > COLUMN_FALL.rest) {
       // Clearing: shrink and sink into the floor.

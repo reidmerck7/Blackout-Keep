@@ -162,7 +162,7 @@ function filmStepFeet(f, A, dt) {
         k.step = null;
       }
     }
-    target.y = Math.max(target.y, want[i].y, floorHeight(target.z) + 0.1);
+    target.y = Math.max(target.y, want[i].y, floorHeight(target.z, target.x) + 0.1);
     k.cur = target.clone();
     const footQ = l.ankle.getWorldQuaternion(new T.Quaternion()),
       turnQ = new T.Quaternion().setFromAxisAngle(vec(0, 1, 0), Math.atan2(Math.sin(footYaw - yaw - lag), Math.cos(footYaw - yaw - lag)));
@@ -196,7 +196,7 @@ function officerSit(f, v) {
   f.rig.updateMatrixWorld(true);
   f.legs.forEach((l, i) => {
     const foot = f.rig.localToWorld(vec(l.s * 0.17, 0, sitAt.z + 0.47));
-    foot.y = floorHeight(foot.z) + 0.1;
+    foot.y = floorHeight(foot.z, foot.x) + 0.1;
     const footQ = l.ankle.getWorldQuaternion(new T.Quaternion());
     limb(l.thigh, l.shin, l.ankle.position, ankles[i].clone().lerp(foot, v), vec(l.s * 0.1, 0.1, 1));
     f.rig.updateMatrixWorld(true);
@@ -276,7 +276,7 @@ function ivenGetUp(f, u, G, dt) {
   f.rig.updateMatrixWorld(true);
   // Legs. 0 (right) is the lead: knee down behind -> boot forward (lifted) -> planted while he rises.
   // 1 (left) stays kneeling, toes on the stone, then comes in beside the front boot.
-  const floorY = floorHeight(G.p0.z) + 0.1;
+  const floorY = floorHeight(G.p0.z, G.p0.x) + 0.1;
   const kneeDown = (l) => {
     const at = G.p0.clone().addScaledVector(side, l.s * 0.17 * IVEN_SIZE).addScaledVector(G.fwd, -0.06);
     return at.addScaledVector(G.fwd, -shin * 0.92).setY(floorY + 0.02);
@@ -305,7 +305,7 @@ function ivenGetUp(f, u, G, dt) {
   // and pushes off it as he rises; the left hangs.
   f.arms.forEach((a, i) => {
     const shoulder = a.upper.getWorldPosition(vec()),
-      floorHand = shoulder.clone().addScaledVector(G.fwd, 0.06).setY(floorHeight(shoulder.z) + 0.07),
+      floorHand = shoulder.clone().addScaledVector(G.fwd, 0.06).setY(floorHeight(shoulder.z, shoulder.x) + 0.07),
       knee = f.legs[0].shin.getWorldPosition(vec()).add(vec(0, 0.1, 0)).addScaledVector(side, -f.legs[0].s * 0.04);
     let goal, w;
     if (i === 0) {

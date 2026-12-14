@@ -343,7 +343,7 @@ function stepPiece(p, h, force) {
   }
   // The floor: the lowest corner of the piece's box.
   const reachDown = Math.abs(e[1]) * half.x + Math.abs(e[5]) * half.y + Math.abs(e[9]) * half.z,
-    floor = floorHeight(o.position.z);
+    floor = floorHeight(o.position.z, o.position.x);
   let ground = false;
   if (o.position.y - reachDown <= floor + 0.002) {
     ground = true;
@@ -374,7 +374,7 @@ function stepPiece(p, h, force) {
     if (force) {
       _bm.makeRotationFromQuaternion(q);
       const r = Math.abs(_bm.elements[1]) * half.x + Math.abs(_bm.elements[5]) * half.y + Math.abs(_bm.elements[9]) * half.z;
-      o.position.y = floorHeight(o.position.z) + r;
+      o.position.y = floorHeight(o.position.z, o.position.x) + r;
     }
     p.rest = true;
     return false;

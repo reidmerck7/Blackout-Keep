@@ -8,6 +8,7 @@ function update(dt) {
   advanceDrink(dt); // flask (progress.js)
   advanceRest(dt); // sitting down / getting up at the campfire (rest.js)
   progressUpdate(dt); // dropped runes and rune finds
+  zoneUpdate(dt); // zone 1 rooms, doors and puzzles (zone.js, zone-interact.js)
   campfireFlicker();
   updateGuard(dt);
   hurt = Math.max(0, hurt - dt);

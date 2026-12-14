@@ -12,8 +12,11 @@
    while they bear weight. */
 const ROLL_TIME = 0.59;
 // Highest tread within r of z, so a point beside a stair riser counts the step above it.
-const floorUnder = (z, r = 0) =>
-  Math.max(floorHeight(z - r), floorHeight(z), floorHeight(z + r));
+// In zone 1 stairs also run east-west, so the zone samples across x as well (0.46.0).
+const floorUnder = (z, r = 0, x) =>
+  z > ZONE_EDGE
+    ? Math.max(floorHeight(z - r, x), floorHeight(z, x), floorHeight(z + r, x), floorHeight(z, x - r), floorHeight(z, x + r))
+    : Math.max(floorHeight(z - r), floorHeight(z), floorHeight(z + r));
 
 // Cubic Hermite through the keys with finite-difference tangents. Unlike easing each
 // segment, velocity carries through a key, so the rotation does not stutter at keys.
@@ -163,7 +166,7 @@ function lowestClearance(f, held = {}) {
   let low = Infinity;
   for (const [bone, local, r, tag] of diveRoll.probes) {
     const w = bone.localToWorld(local.clone());
-    const c = w.y - r - floorUnder(w.z, r);
+    const c = w.y - r - floorUnder(w.z, r, w.x);
     low = Math.min(low, c + (tag ? (held[tag] || 0) * 4 : 0));
   }
   return low;
@@ -179,9 +182,9 @@ function plantFeet(f, weight, crouchForward, anchors) {
     const dest = anchors
       ? anchors[f.legs.indexOf(l)].clone()
       : f.rig.position.clone().add(vec(l.s * 0.155, 0.109, 0.03 + crouchForward).applyQuaternion(orient));
-    if (!anchors) dest.y = floorUnder(dest.z + 0.05, 0.12) + 0.109;
+    if (!anchors) dest.y = floorUnder(dest.z + 0.05, 0.12, dest.x) + 0.109;
     const target = carried.lerp(dest, weight);
-    target.y = Math.max(target.y, floorUnder(target.z + 0.05, 0.12) + 0.109);
+    target.y = Math.max(target.y, floorUnder(target.z + 0.05, 0.12, target.x) + 0.109);
     limb(l.thigh, l.shin, l.ankle.position, target, vec(l.s * 0.12, 0.04, 1));
     f.rig.updateMatrixWorld(true);
     // Level the sole as it reaches the floor, and at least enough that the toe stays on it.
@@ -194,7 +197,7 @@ function plantFeet(f, weight, crouchForward, anchors) {
       l.ankle.quaternion.slerpQuaternions(free, flat, k);
       l.ankle.updateMatrixWorld(true);
       const w = l.ankle.localToWorld(toe.clone());
-      return w.y - floorHeight(w.z) - 0.04;
+      return w.y - floorHeight(w.z, w.x) - 0.04;
     };
     if (toeAt(level) < 0) {
       let lo = level,
@@ -277,7 +280,7 @@ function poseDiveRoll(f) {
     const o = f.rig.quaternion;
     diveRoll.gatherFeet = f.legs.map((l) => {
       const d = f.rig.position.clone().add(vec(l.s * 0.155, 0.109, 0.03).applyQuaternion(o));
-      d.y = floorUnder(d.z + 0.05, 0.12) + 0.109;
+      d.y = floorUnder(d.z + 0.05, 0.12, d.x) + 0.109;
       return d;
     });
   }
@@ -299,7 +302,7 @@ function poseDiveRoll(f) {
         .addScaledVector(forward, 0.32)
         .addScaledVector(right, a.s * -0.06);
       // The tread under each hand, not the rig's; the torch fist lands a little higher.
-      diveRoll.hands[i].y = floorUnder(diveRoll.hands[i].z, 0.1) + (i === 0 ? 0.13 : 0.14);
+      diveRoll.hands[i].y = floorUnder(diveRoll.hands[i].z, 0.1, diveRoll.hands[i].x) + (i === 0 ? 0.13 : 0.14);
     });
   }
 
@@ -307,7 +310,7 @@ function poseDiveRoll(f) {
   f.rig.updateMatrixWorld(true);
   const fit = segment(n, 0.27, 0.38) * (1 - segment(n, 0.72, 0.8));
   // Outside the contact phases, ride the stair ramp the walk uses instead of each tread.
-  f.body.position.y += (stairPitch(f.rig.position.z) - f.rig.position.y) * (1 - fit);
+  f.body.position.y += (stairPitch(f.rig.position.z, f.rig.position.x) - f.rig.position.y) * (1 - fit);
   f.rig.updateMatrixWorld(true);
   const low = lowestClearance(f, { hand: handW, foot: feet });
   f.body.position.y -= low < 0 ? low : low * fit;
@@ -322,7 +325,7 @@ function poseDiveRoll(f) {
         carryPos = carryPos || [];
         const carry = (carryPos[i] = carryPos[i] || a.hand.getWorldPosition(vec())).clone();
         const target = diveRoll.hands[i].clone().lerp(carry, lift);
-        target.y = Math.max(target.y, floorUnder(target.z, 0.1) + (i === 0 ? 0.13 : 0.14)) + 0.12 * Math.sin(Math.PI * lift);
+        target.y = Math.max(target.y, floorUnder(target.z, 0.1, target.x) + (i === 0 ? 0.13 : 0.14)) + 0.12 * Math.sin(Math.PI * lift);
         const before = [a.upper.quaternion.clone(), a.lower.quaternion.clone()];
         // Elbows bend out and back while pushing, then out and forward once on the back.
         handTo(f, i, withinReach(a, target), vec(a.s * 1.0, -0.25, T.MathUtils.lerp(-0.35, 0.35, lift)));
@@ -347,7 +350,7 @@ function poseDiveRoll(f) {
   f.rig.updateMatrixWorld(true);
   f.arms.forEach((a, i) => {
     const h = a.hand.getWorldPosition(vec()),
-      floor = floorUnder(h.z, 0.1) + (i === 0 ? 0.13 : 0.14);
+      floor = floorUnder(h.z, 0.1, h.x) + (i === 0 ? 0.13 : 0.14);
     if (h.y < floor) {
       h.y = floor;
       handTo(f, i, withinReach(a, h), vec(a.s * 1.0, -0.25, T.MathUtils.lerp(-0.35, 0.35, segment(n, 0.36, 0.58))));
@@ -384,7 +387,7 @@ function clearAxis(grip, axis, far, near, margin) {
     let k = -1;
     for (const t of [0.35, 0.7, 1]) {
       const p = grip.clone().addScaledVector(dir, length * t);
-      k = Math.max(k, (floorUnder(p.z, margin) + margin - grip.y) / (length * t));
+      k = Math.max(k, (floorUnder(p.z, margin, p.x) + margin - grip.y) / (length * t));
     }
     return k;
   };
@@ -443,7 +446,7 @@ function keepSwordOffFloor(f) {
   const turn = new T.Quaternion().setFromUnitVectors(blade, fixed);
   let q = turn.multiply(world);
   // Near the floor, lay the cross-guard flat so its ends don't dig in.
-  const nearFloor = 1 - clamp((grip.y - floorHeight(grip.z) - 0.1) / 0.25, 0, 1);
+  const nearFloor = 1 - clamp((grip.y - floorHeight(grip.z, grip.x) - 0.1) / 0.25, 0, 1);
   if (nearFloor > 0) {
     const guard = vec(1, 0, 0).applyQuaternion(q),
       flat = vec(0, 1, 0).cross(fixed);

@@ -225,7 +225,7 @@ function officerBase(dt) {
   f.ctrl.head.rotation.x += 0.025 * Math.sin(clock * 0.83 + 0.4) * still;
   offset.x += 0.012 * Math.sin(clock * 0.62) * still;
   f.body.position.copy(offset);
-  f.body.position.y += ground + stairPitch(p.z) - p.y;
+  f.body.position.y += ground + stairPitch(p.z, p.x) - p.y;
 
   // Weight and turning: lean into a start and back out of a stop; in a turn the hips lead, the
   // chest and head follow a beat later, and the body banks toward the inside of the curve.
@@ -355,7 +355,7 @@ function officerUpright(f, A, W, reach, dt) {
   else {
     f.rig.updateMatrixWorld(true);
     const pre = f.legs.map((l) => l.ankle.getWorldPosition(new T.Vector3())),
-      sws = pre.map((p) => 1 - clamp((p.y - floorHeight(p.z) - 0.1 - 0.03) / 0.06, 0, 1));
+      sws = pre.map((p) => 1 - clamp((p.y - floorHeight(p.z, p.x) - 0.1 - 0.03) / 0.06, 0, 1));
     let lift = UPRIGHT.lift;
     f.legs.forEach((l, i) => {
       if (sws[i] < 1e-3) return;
@@ -422,7 +422,7 @@ function officerIdleStance(f, A, w, dt) {
     yaw = f.rig.rotation.y;
   f.legs.forEach((l, i) => {
     const now = l.ankle.getWorldPosition(new T.Vector3()),
-      lifted = now.y - (floorHeight(now.z) + 0.1) > 0.03;
+      lifted = now.y - (floorHeight(now.z, now.x) + 0.1) > 0.03;
     if (k >= A.idleFeet[i]) A.idleFeet[i] = T.MathUtils.lerp(A.idleFeet[i], k, 1 - Math.exp(-dt * 10));
     else if (lifted) A.idleFeet[i] = T.MathUtils.lerp(A.idleFeet[i], k, 1 - Math.exp(-dt * 20));
     const kf = A.idleFeet[i];
@@ -535,7 +535,7 @@ function officerCarry(f) {
 function officerStairs(f, dt) {
   const p = f.rig.position,
     A = officerAnim;
-  const onStairs = !(Math.abs(stairPitch(p.z) - floorHeight(p.z)) < 1e-3 && p.z < 7.5);
+  const onStairs = !(Math.abs(stairPitch(p.z, p.x) - floorHeight(p.z, p.x)) < 1e-3 && (p.z < 7.5 || p.z > ZONE_EDGE));
   // On the stairs the pelvis sits a fixed amount lower so either foot can reach its tread. It
   // used to follow the lower foot, which jumps a tread at a time; that read as camera shake.
   A.stairDrop = T.MathUtils.lerp(A.stairDrop || 0, onStairs ? -0.085 : 0, 1 - Math.exp(-(dt || 1 / 60) * 5));
@@ -546,7 +546,7 @@ function officerStairs(f, dt) {
   f.rig.updateMatrixWorld(true);
   const feet = f.legs.map((l) => {
     const w = l.ankle.getWorldPosition(new T.Vector3());
-    return { l, w, d: floorHeight(w.z + 0.05) - stairPitch(w.z) };
+    return { l, w, d: floorHeight(w.z + 0.05, w.x) - stairPitch(w.z, w.x) };
   });
   f.body.position.y += A.stairDrop;
   f.rig.updateMatrixWorld(true);
@@ -644,7 +644,7 @@ function officerSettle(dt) {
     const w = b.getWorldPosition(new T.Vector3()),
       prev = A.lastFeet && A.lastFeet[i] ? A.lastFeet[i].w : w,
       speed = w.distanceTo(prev) / Math.max(dt, 1e-4);
-    return { w, planted: w.y - floorHeight(w.z + 0.05) < 0.115 && speed < 0.6 };
+    return { w, planted: w.y - floorHeight(w.z + 0.05, w.x) < 0.115 && speed < 0.6 };
   });
   A.feet = A.lastFeet.map((p) => p.w.clone());
   // The free arm standing with the torch planted: where a two-handed move lets go of the grip to (officer-attack.js).
@@ -666,7 +666,7 @@ function officerFootLock(f, A, dt) {
   f.legs.forEach((l, i) => {
     // legs[0] is the right leg; A.lock follows the leg index.
     const now = l.ankle.getWorldPosition(new T.Vector3()),
-      floor = floorHeight(now.z) + 0.1,
+      floor = floorHeight(now.z, now.x) + 0.1,
       prev = A.lockPrev && A.lockPrev[i] ? A.lockPrev[i] : now,
       speed = Math.hypot(now.x - prev.x, now.z - prev.z) / Math.max(dt, 1e-4),
       down = now.y - floor < FOOT_LOCK.height && speed < FOOT_LOCK.speed;

@@ -496,13 +496,13 @@ function spinCue(m, dt) {
   if (m.t - dt < SPIN.pick && m.t >= SPIN.pick)
     for (let k = 0; k < 4; k++) sound(820 + 140 * k, 0.05, "square", 0.05, 600, k * 0.055); // the chain paid out
   const tip = clapperState.tip;
-  if (m.t < SPIN.pick + 0.15 || m.t > SPIN.pick + SPIN.first || tip.y > floorHeight(tip.z) + 0.5) return;
+  if (m.t < SPIN.pick + 0.15 || m.t > SPIN.pick + SPIN.first || tip.y > floorHeight(tip.z, tip.x) + 0.5) return;
   m.cueT = (m.cueT || 0) + dt;
   if (m.cueT < 0.06) return;
   m.cueT = 0;
   const along = vec(-Math.cos(m.spinYaw), 0.25, Math.sin(m.spinYaw)),
     S = SPIN_SPARKS[(m.cueN = (m.cueN || 0) + 1) % 4];
-  fireBurst(S, vec(tip.x, floorHeight(tip.z) + 0.05, tip.z), along, 0.8, [1.5, 2.5], 0.7);
+  fireBurst(S, vec(tip.x, floorHeight(tip.z, tip.x) + 0.05, tip.z), along, 0.8, [1.5, 2.5], 0.7);
   const u = (m.t - SPIN.pick) / SPIN.first;
   sound(140 + 260 * u, 0.09, "sawtooth", 0.06, 120 + 240 * u);
 }

@@ -84,7 +84,7 @@ function walkCycle(f, dt, allow) {
       home = vec(l.s * 0.159 * scale, 0, 0.035)
         .applyAxisAngle(vec(0, 1, 0), f.rig.rotation.y)
         .add(p);
-    home.y = floorHeight(home.z) + 0.095 * scale;
+    home.y = floorHeight(home.z, home.x) + 0.095 * scale;
     homes.push(home);
     if (!s.feet[i]) s.feet[i] = home.clone();
   }
@@ -97,7 +97,7 @@ function walkCycle(f, dt, allow) {
       s.to = homes[i]
         .clone()
         .addScaledVector(unit, Math.min(0.31, speed * 0.11));
-      s.to.y = floorHeight(s.to.z) + 0.095 * scale;
+      s.to.y = floorHeight(s.to.z, s.to.x) + 0.095 * scale;
       s.progress = 0;
     }
   }

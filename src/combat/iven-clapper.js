@@ -56,7 +56,7 @@ function placeClapper(grip, toFlight, side) {
   clapper.position.copy(grip);
   // Never through the floor: lift the whole clapper if the flight would go under.
   const tipW = new T.Vector3(0, CLAPPER.tip * CLAPPER.k, 0).applyQuaternion(clapper.quaternion).add(grip);
-  const under = floorHeight(tipW.z) + 0.03 - tipW.y;
+  const under = floorHeight(tipW.z, tipW.x) + 0.03 - tipW.y;
   if (under > 0) clapper.position.y += under;
   clapper.updateMatrixWorld(true);
   clapperState.grip.copy(clapper.position);
@@ -72,7 +72,7 @@ function updateClapperChain(start, end, dt) {
   if (!C.ready) {
     for (let i = 0; i < n; i++) {
       const p = start.clone().lerp(end, i / (n - 1));
-      p.y = Math.max(floorHeight(p.z) + 0.02, p.y - Math.sin((Math.PI * i) / (n - 1)) * 0.6);
+      p.y = Math.max(floorHeight(p.z, p.x) + 0.02, p.y - Math.sin((Math.PI * i) / (n - 1)) * 0.6);
       C.points.push(p);
       C.prev.push(p.clone());
     }
@@ -106,7 +106,7 @@ function updateClapperChain(start, end, dt) {
       b.addScaledVector(d, -wb);
     }
     for (let i = 1; i < n - 1; i++) {
-      const fl = floorHeight(P[i].z) + 0.012;
+      const fl = floorHeight(P[i].z, P[i].x) + 0.012;
       if (P[i].y < fl) {
         P[i].y = fl;
         // Friction on the floor.
