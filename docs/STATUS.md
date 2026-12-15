@@ -31,7 +31,7 @@ with the officer and Iven rebuilt on real skeletons.
 ## Next
 
 0. **Parry + Tab lock-on** (plan: project files parry/plan.md, Astra brief parry/astra-parry-brief.md). 0.49.2 lock-on
-   on review/parry-lockon-0492 (on the testing branch 0.49.1): Tab, settings, flick switch, relock, check
+   on review/lockon-0492 (on the testing branch 0.49.1): Tab, settings, flick switch, relock, check
    tools/review/lock_on.py. Next: parry (E with the shield out, ER small shield 4/6/14 f, 3 parries = stance break +
    riposte stab) once Reid approves and Astra's refs arrive; uses the revamp thread's foeStrikeContact + injure 4th arg.
 
