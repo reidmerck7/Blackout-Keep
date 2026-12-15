@@ -30,6 +30,11 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
+0. **Parry + Tab lock-on** (plan: project files parry/plan.md, Astra brief parry/astra-parry-brief.md). 0.49.2 lock-on
+   on review/parry-lockon-0492 (on the testing branch 0.48.5): Tab, settings, flick switch, relock, check
+   tools/review/lock_on.py. Next: parry (E with the shield out, ER small shield 4/6/14 f, 3 parries = stance break +
+   riposte stab) once Reid approves and Astra's refs arrive; uses the revamp thread's foeStrikeContact + injure 4th arg.
+
 0. **Zone 1 enemies** 0.48.1 on review/zone1-enemies-0470 (0.47.1 foe AI, foe-brain.js `FOE_AI`; 0.48.0 art pass; 0.48.1 entrances from ZONE1.staging, `FOE_BUSY` poses; 0.48.3 easier, +10 attacks, modelled gear foe-gear.glb; 0.48.5 Crawler Rodin body (crawler.glb), Gaoler body ready (gaoler.glb), Astra timings in project files zone1-enemies/astra-output; NEXT: enemy animation revamp after Astra's walk; main 0.45.2 merged in) (on top of the greybox branch) (plan: project files zone1-enemies/plan.md, approved).
    No merge to main until art AND enemies are in (Reid). Built: foes.js framework, Watchman / Crawler / Thrower on
    the hollowed officer body, 43 fodder by role, density check in zone_route.py. Tune `FOE`, `FOE_TYPES`,

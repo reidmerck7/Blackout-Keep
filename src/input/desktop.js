@@ -82,11 +82,9 @@ addEventListener("keydown", (e) => {
         );
       }
       break;
-    case "KeyQ":
-      if (phase === "duel") {
-        locked = !locked;
-        announce(locked ? "Focus held on Iven" : "Free look", 1.15);
-      } else if (phase === "walk" && typeof foeToggleLock === "function") foeToggleLock(); // zone enemies (foes.js)
+    case "Tab":
+    case "KeyQ": // Q kept as a backup lock key
+      lockKey(true); // lock-on.js (Iven in the duel, zone enemies in the walk)
       break;
     case "Escape":
     case "KeyP":
@@ -94,7 +92,10 @@ addEventListener("keydown", (e) => {
       break;
   }
 });
-addEventListener("keyup", (e) => keys.delete(e.code));
+addEventListener("keyup", (e) => {
+  keys.delete(e.code);
+  if ((e.code === "Tab" || e.code === "KeyQ") && mode === "play") lockKey(false); // hold mode lets go
+});
 addEventListener("blur", () => {
   keys.clear();
   mouseHeld.clear();
@@ -122,6 +123,7 @@ addEventListener("mouseup", (e) => {
 });
 renderer.domElement.oncontextmenu = (e) => e.preventDefault();
 addEventListener("mousemove", (e) => {
+  if (mode === "play" && locked) lockMouse(e.movementX); // flick to switch target (lock-on.js)
   if (
     mode !== "play" ||
     sideReview ||

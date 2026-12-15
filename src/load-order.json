@@ -69,6 +69,7 @@
   "src/combat/bellkeeper.js",
   "src/combat/foes.js",
   "src/combat/foe-brain.js",
+  "src/camera/lock-on.js",
   "src/characters/foe-bodies.js",
   "src/animation/foe-anim.js",
   "src/animation/rig-pose.js",

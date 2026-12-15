@@ -524,18 +524,18 @@ function foeDie(e) {
   e.move = null;
   e.token = false;
   e.deadFrom = direction(e.p, player);
-  if (foeLock === e) foeLock = null;
+  if (foeLock === e) (foeLock = null), lockFoeDied(); // lock-on.js: auto lock the next one
   gainRunes(e.D.runes, e.D.name);
   sound(70, 0.6, "sine", 0.06, 40);
   event("foe " + e.id + " dead");
 }
 
 // ---- lock-on ----
-function foeLockable(e) {
-  return e.state !== "dead" && e.state !== "perched" && e.state !== "hidden" && e.f && e.f.rig.visible && flatDist(player, e.p) < 14 && Math.abs(e.p.y - player.y) < 4 && foeCanSee(e, player);
+function foeLockable(e, far = 14) {
+  return e.state !== "dead" && e.state !== "perched" && e.state !== "hidden" && e.f && e.f.rig.visible && flatDist(player, e.p) < far && Math.abs(e.p.y - player.y) < 4 && foeCanSee(e, player);
 }
 // Q in the zone: the foe nearest the middle of the view, weighted by distance; again to let go.
-function foeToggleLock() {
+function foeToggleLock(quiet) {
   if (foeLock) {
     foeLock = null;
     locked = false;
@@ -552,7 +552,7 @@ function foeToggleLock() {
   }
   foeLock = best;
   locked = !!best;
-  if (!best) announce("Nothing to focus on", 1);
+  if (!best && !quiet) announce("Nothing to focus on", 1);
 }
 // What the camera and the officer face while locked: Iven in the duel, else the foe held.
 function lockTarget() {
@@ -704,7 +704,7 @@ function foesUpdate(dt) {
       }
     }
   }
-  if (foeLock && !foeLockable(foeLock)) {
+  if (foeLock && !foeLockable(foeLock, LOCK_BREAK)) {
     foeLock = null;
     locked = false;
   }

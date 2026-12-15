@@ -2,6 +2,16 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.49.2 · Dec 15, 2026 (review/parry-lockon-0492, on review/zone1-enemies-0470 0.48.5)
+Lock-on on Tab with lock-on camera settings (Reid). Plan: project files parry/plan.md (parry follows as its own build).
+- Tab toggles lock-on (Iven in the duel, the zone foe nearest the middle of the view); Q still works as a backup.
+- New settings (Controls & settings, saved in localStorage "bk.lock"): Toggle / Hold Tab; switch target with a
+  mouse flick (140 px within 0.18 s, picks the next foe on that side); lock the next enemy when yours falls (ER);
+  lock-on camera distance Close 3.5 / Standard 4.15 / Far 5.0 m.
+- A held foe is let go past 20 m (acquiring still needs 14 m) or out of sight.
+- New src/camera/lock-on.js (`LOCK`, `lockKey`, `lockMouse`, `lockSwitch`); foeToggleLock(quiet), foeLockable(e, far).
+  Check: tools/review/lock_on.py (PASS).
+
 ## 0.48.5 · Dec 15, 2026 (review/zone1-enemies-0470)
 Astra's zone 1 enemy package checked (project files zone1-enemies/astra-output/: timings PDF + turnarounds zip; all
 14 moves + 2 encounters and all 10 sheets present; reach/travel and tracking mostly unmeasurable, set by design).

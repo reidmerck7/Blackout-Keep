@@ -51,7 +51,7 @@ function view(dt) {
   // round late while the aim turned at once, and the officer slid across the screen with each mouse report.
   camFollow = cameraSnap || !camFollow ? vec(player.x, 0, player.z) : camFollow.lerp(vec(player.x, 0, player.z), 1 - Math.exp(-dt * 11));
   let a = viewYaw,
-    dist = (locked ? 4.15 : 3.2) + 1.5 * camAir,
+    dist = (locked ? lockCamDist() : 3.2) + 1.5 * camAir,
     focus = vec(camFollow.x, cameraRailY + 1.37, camFollow.z),
     behind = vec(Math.sin(a), 0, Math.cos(a));
   let side = vec(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(
