@@ -2,7 +2,16 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.48.3 · Dec 15, 2026 (review/zone1-enemies-0470)
+## 0.48.4 · Dec 15, 2026 (review/zone1-enemies-0470)
+Art gaps from Reid's playtest of 0.48.1.
+- Doors and gates modelled (new production/environments/zone1/zone1_mech.py -> assets/zone1/mech.glb): plank double
+  doors with iron straps, ring pull and lock plate swing open away from you; lever / torch / bell-rope gates and the
+  Gaoler's gate are iron portcullises that rise; cistern gap rails are timber.
+- Water: the flooded sluices (P2) pour across their doorways and drain when the valves turn; the crawler's pool in
+  the cistern is a ragged patch of black standing water. The hidden wall (P3) is brick now.
+- Coffin lids lean against the three room 6 coffins (the crawlers inside have shoved them off).
+- Fix: two room 6 walls were filed under no room, so their greybox stood in front of the baked wall.
+- Known: room 5 leak check still finds 14 of 73k rays slipping through hairline joints (nothing visible in game).
 Reid on 0.48.1: AI "great, but almost a little too difficult", wants "a larger variety of attacks", and enemy
 shield and weapon models. (Animation revamp waits for Astra's walk; art gaps + torch are the art thread's.)
 - Easier by ~15%: reads later (react W 0.26, C 0.22, T 0.28), fewer evades (W 0.22, C 0.35, T 0.38) and counters,

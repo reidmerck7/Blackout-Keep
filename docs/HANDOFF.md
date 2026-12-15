@@ -116,7 +116,8 @@ the entrance lane (both in `chapel-architecture.js`). The Blender shell (`chapel
 - **Zone 1 rooms** (`environments/zone1`): `zone1_layout.py` (Astra tables → greybox + art tables: vaults, wall
   runs, openings, fixtures, props, `ZONE1.staging` entrance rows; rerun after layout edits) → `zone1_build.py`
   (one Blender process per room; stone-kit walls/vaults/stairs/spiral tower + `zone1_props.py`) → `zone1_bake.py`
-  (Cycles light/AO/grime per room → `assets/zone1/r<N>.glb` + `r<N>-light.webp`, gltfpack-quantized). Runtime:
+  (Cycles light/AO/grime per room → `assets/zone1/r<N>.glb` + `r<N>-light.webp`, gltfpack-quantized);
+  `zone1_mech.py` → `mech.glb` (doors, portcullis, coffin lid, rail; moved at runtime, not baked). Runtime:
   `src/world/zone-model.js` (streaming, shared shader, sconce light pool, room/foe culling; tune `ZONE_ART_TUNE`).
   Checks: `tools/review/zone_route.py`, `zone_art.py` (draws/tris per spot), `zone_leak.py` (ray leak check).
 

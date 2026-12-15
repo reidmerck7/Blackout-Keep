@@ -39,8 +39,8 @@ with the officer and Iven rebuilt on real skeletons.
    Rodin body, both from Astra's turnarounds (brief: zone1-enemies/astra-enemies-brief.md, Reid relays); 0.47.2
    Reid's feedback + Astra's move timings.
 0a. **Zone 1 art** 0.48.0 merged onto review/zone1-enemies-0470 (plan: project files zone1-art/plan.md). All 9 rooms
-   Blender-built + baked, 67 props, entrance staging table, perf culling. Next: 0.49 detail pass rooms 4-5 (room 5
-   hairline leaks, C5 water), 0.50 rooms 6-9 + coffin lids/plank doors + Astra prop turnarounds
+   Blender-built + baked, 67 props, entrance staging table, perf culling. 0.48.4: doors/portcullises/water/lids. Next:
+   Astra prop turnarounds
    (brief zone1-art/astra-zone1-art-brief.md), perf pass 2 on Reid's M2.
 0. **Zone 1 greybox** 0.46.2 on review/zone1-greybox-0460, awaiting Reid (0.46.0: "looks good"; 0.46.1 spiral + roofs; 0.46.2 perf + spiral flicker).
    Art pass musts (Reid): closed shells with no gaps (corner/junction kit pieces, lathed spiral tower, leak check),

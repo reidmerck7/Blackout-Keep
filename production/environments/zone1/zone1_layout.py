@@ -297,7 +297,8 @@ for room, r, zf, fixed in piece_edges():
 for z, (ax, ay, bx, by) in PARTITIONS:
     L_ = math.hypot(bx - ax, by - ay)
     n = max(1, round(L_ / STEP))
-    room = next((h[1] for h in heights((ax + bx) / 2 + 0.2, (ay + by) / 2 + 0.2) if abs(h[0] - z) < 0.3), 0)
+    room = next((h[1] for dx, dy in ((0.2, 0.2), (-0.2, -0.2), (0.2, -0.2), (-0.2, 0.2))  # either side (0.48.3: two
+                 for h in heights((ax + bx) / 2 + dx, (ay + by) / 2 + dy) if abs(h[0] - z) < 0.3), 0)  # room-0 walls in room 6)
     for k in range(n):
         t0, t1 = k / n, (k + 1) / n
         mx, my = ax + (bx - ax) * (t0 + t1) / 2, ay + (by - ay) * (t0 + t1) / 2

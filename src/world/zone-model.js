@@ -201,3 +201,150 @@ function zoneArtCull() {
     if (ZONE.inside && ZONE_ART.rooms[ZONE.room]) zoneHemi.intensity = ZONE_ART_TUNE.hemi; // baked rooms are dark: the torch matters
   };
 }
+
+/* Moving pieces (0.48.3, Reid's playtest gaps): plank doors that swing open (away from you), portcullises for
+   the lever / torch / rope gates, water in the flooded sluices (it drains when the valves turn) and the crawler's
+   pool, the hidden wall in brick, rails at the cistern gap, and coffin lids pushed ajar. Models from
+   production/environments/zone1/zone1_mech.py (assets/zone1/mech.glb); kit materials without a lightmap. The
+   blockers' own state (b.t, zone.js) drives them; b.mesh becomes an empty so zone.js's lift moves nothing. */
+const ZONE_MECH = { doors: [], gates: [], water: [], ready: false };
+function zoneWaterMaterial(opacity, falling) {
+  const n = zoneArtTex("floor", "normal").clone();
+  n.repeat.set(falling ? 0.5 : 0.6, falling ? 0.12 : 0.6); // a falling sheet: long streaks
+  n.needsUpdate = true;
+  const m = new T.MeshStandardMaterial({ color: falling ? 0x2a3a38 : 0x0c1412, roughness: 0.08, metalness: 0.2, normalMap: n, normalScale: new T.Vector2(0.5, 0.5), transparent: opacity < 1, opacity, depthWrite: !falling, side: falling ? T.DoubleSide : T.FrontSide, envMapIntensity: 0.6 });
+  ZONE_MECH.water.push({ n, falling });
+  return m;
+}
+function zonePuddleAlpha() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  let seed = 3;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  g.fillStyle = "#000";
+  g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 26; i++) { // overlapping soft blobs
+    const a = rnd() * Math.PI * 2, r = 12 + rnd() * 34, x = 64 + Math.cos(a) * r * 0.9, y = 64 + Math.sin(a) * r * 0.9, R = 14 + rnd() * 18;
+    const gr = g.createRadialGradient(x, y, 0, x, y, R);
+    gr.addColorStop(0, "rgba(255,255,255,0.9)");
+    gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 128, 128);
+  }
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 40);
+  gr.addColorStop(0, "#fff");
+  gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 128, 128);
+  return new T.CanvasTexture(c);
+}
+function zoneMechReady(gltf) {
+  const src = {}, mats = {};
+  gltf.scene.traverse((o) => {
+    if (o.isMesh) {
+      const kit = (o.name || o.parent.name).split("_").pop().replace(/\d+$/, "");
+      o.material = mats[kit] ||= zoneArtMaterial(kit, null);
+      o.castShadow = false;
+      o.receiveShadow = true;
+    }
+  });
+  for (const name of ["door_leaf", "portcullis", "coffin_lid", "rail"]) src[name] = gltf.scene.getObjectByName(name);
+  const brick = zoneArtMaterial("brick", null);
+  brick.color.setHex(0x55524e);
+  const ghost = () => Object.assign(new T.Object3D(), { visible: false });
+  for (const b of ZONE.blockers) {
+    const cx = (b.a + b.c) / 2, cy = (b.b + b.d) / 2;
+    const g = new T.Group();
+    g.position.set(cx, zgy(b.Z), zgz(cy));
+    g.rotation.y = b.along === "y" ? -Math.PI / 2 : 0;
+    const old = b.mesh;
+    if (b.type === "door" || b.type === "locked" || b.type === "oneway") {
+      const leaves = [-1, 1].map((side) => {
+        const l = src.door_leaf.clone();
+        l.position.x = side * b.w / 2;
+        l.scale.set(-side * (b.w / 2 - 0.04) / 1.8, b.h / 4, 1);
+        g.add(l);
+        return l;
+      });
+      ZONE_MECH.doors.push({ b, g, leaves, dir: 0 });
+    } else if (b.type === "water") {
+      // the sluice pours across the doorway until both valves are turned
+      const m = new T.Mesh(new T.PlaneGeometry(b.w + 0.2, b.h), zoneWaterMaterial(0.72, true));
+      m.position.y = b.h / 2;
+      g.add(m);
+      ZONE_MECH.gates.push({ b, g, water: m });
+    } else if (b.type === "illusory") {
+      old.material = brick; // stays the blocker's own box: zone.js fades it out when found
+      continue;
+    } else if (b.type === "guard") {
+      const r = src.rail.clone();
+      r.scale.x = b.w / 4;
+      g.add(r);
+      ZONE_MECH.gates.push({ b, g, rail: true });
+    } else {
+      const p = src.portcullis.clone();
+      p.scale.set(b.w / 4, b.h / 4, 1);
+      g.add(p);
+      ZONE_MECH.gates.push({ b, g, lift: b.h - 0.25 });
+    }
+    zoneRoot.add(g);
+    old.visible = false;
+    b.mesh = ghost(); // zone.js keeps lifting / hiding this one
+    b.home = new T.Vector3();
+  }
+  // Coffin lids, ajar (the crawler inside shoved them): staging rows of kind "coffin" carry the prop's yaw.
+  for (const st of ZONE1.staging || []) {
+    if (st[2] !== "coffin") continue;
+    const [, , , X, Y, Zs, yaw] = st, r = (yaw * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+    const lid = src.coffin_lid.clone();
+    // leant against the coffin's side, its foot on the floor
+    lid.position.set(X - 0.76 * s + 0.1 * c, zgy(Zs - 0.35 + 0.5), zgz(Y + 0.76 * c + 0.1 * s));
+    lid.rotation.order = "YXZ";
+    lid.rotation.set(1.22, -r - 0.06, 0);
+    zoneRoot.add(lid);
+  }
+  // The crawler's pool in the cistern (C5): still black water over a sunk floor.
+  for (const st of ZONE1.staging || []) {
+    if (st[2] !== "water") continue;
+    const mat = zoneWaterMaterial(0.94);
+    mat.alphaMap = zonePuddleAlpha(); // ragged, soft-edged: standing water, not a hole
+    mat.color.setHex(0x121c1a);
+    const m = new T.Mesh(new T.CircleGeometry(2.4, 28), mat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(st[3], zgy(st[5] + 0.025), zgz(st[4]));
+    m.scale.set(1.25, 0.85, 1);
+    zoneRoot.add(m);
+  }
+  ZONE_MECH.ready = true;
+}
+{
+  const k = "zone1-mech.glb", f = (window.EMBED || {})[k] || (window.assetPaths || {})[k];
+  if (f) new GLTFLoader().load(f, zoneMechReady, undefined, (e) => console.error(k, e));
+}
+function zoneMechUpdate(dt) {
+  if (!ZONE_MECH.ready) return;
+  const v = new T.Vector3();
+  for (const d of ZONE_MECH.doors) {
+    const t = d.b.t;
+    if (t <= 0.001) { d.dir = 0; d.leaves[0].rotation.y = d.leaves[1].rotation.y = 0; continue; }
+    if (!d.dir) d.dir = d.g.worldToLocal(v.set(player.x, player.y, player.z)).z < 0 ? -1 : 1; // swing away from you
+    const a = 1.7 * (1 - Math.pow(1 - t, 2.2)) * d.dir;
+    d.leaves[0].rotation.y = a;
+    d.leaves[1].rotation.y = -a;
+  }
+  for (const q of ZONE_MECH.gates) {
+    const t = q.b.t;
+    if (q.water) (q.water.scale.y = Math.max(0.01, 1 - t)), (q.water.position.y = (q.b.h * (1 - t)) / 2), (q.water.visible = t < 0.98);
+    else if (q.rail) q.g.visible = t < 0.99;
+    else q.g.position.y = zgy(q.b.Z) + t * q.lift;
+  }
+  for (const w of ZONE_MECH.water) w.falling ? w.n.offset.set(0, clock * 0.9) : w.n.offset.set(Math.sin(clock * 0.21) * 0.05, clock * 0.012);
+}
+{
+  const base = zoneUpdate;
+  zoneUpdate = function (dt) {
+    base(dt);
+    zoneMechUpdate(dt);
+  };
+}
