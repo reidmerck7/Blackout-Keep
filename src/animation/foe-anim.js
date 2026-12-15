@@ -95,22 +95,79 @@ const FOE_KEYS = {
     [0.56, { spine: [0.2, 0.5, 0], upperArmR: [-0.1, 1.5, -1.2], forearmR: [0.6, 0, 0], bz: 0.05 }],
     [1.25, {}],
   ],
-  lunge: [
+  pounce: [
     [0, {}],
     [0.42, { hips: [0.1, 0, 0], thighL: [-0.3, 0, 0], thighR: [-0.3, 0, 0], shinL: [0.2, 0, 0], shinR: [0.2, 0, 0], by: -0.12 }],
     [0.6, { hips: [-0.35, 0, 0], thighL: [1.3, 0, 0], thighR: [1.3, 0, 0], shinL: [-1.5, 0, 0], shinR: [-1.5, 0, 0], upperArmL: [-0.9, 0, 0], upperArmR: [-0.9, 0, 0] }],
     [0.86, { upperArmL: [-0.4, 0, 0], upperArmR: [-0.4, 0, 0], by: -0.05 }],
     [1.9, {}],
   ],
-  claw: [
+  flurry: [
     [0, {}],
-    [0.24, { chest: [0, -0.3, 0], upperArmR: [-0.9, -0.3, -0.4] }],
-    [0.4, { chest: [0, 0.3, 0], upperArmR: [0.4, 0.6, -0.1] }],
-    [0.52, { chest: [0, 0.3, 0], upperArmL: [-0.9, 0.3, 0.4] }],
-    [0.68, { chest: [0, -0.3, 0], upperArmL: [0.4, -0.6, 0.1] }],
-    [1.3, {}],
+    [0.32, { chest: [0, -0.35, 0], upperArmR: [-1.0, -0.3, -0.4], by: 0.04 }],
+    [0.5, { chest: [0, 0.3, 0], upperArmR: [0.45, 0.6, -0.1] }],
+    [0.62, { chest: [0, 0.35, 0], upperArmL: [-1.0, 0.3, 0.4] }],
+    [0.74, { chest: [0, -0.3, 0], upperArmL: [0.45, -0.6, 0.1] }],
+    [0.82, { chest: [0, -0.3, 0], upperArmR: [-1.0, -0.2, -0.3] }],
+    [0.92, { chest: [0, 0.3, 0], upperArmR: [0.45, 0.5, -0.1] }],
+    [1.55, {}],
   ],
-  skitter: [[0, {}], [0.2, { by: 0.08, hips: [-0.2, 0, 0] }], [0.55, {}]],
+  bite: [
+    [0, {}],
+    [0.18, { neck: [0.35, 0, 0], head: [0.3, 0, 0], chest: [-0.1, 0, 0], by: 0.05 }],
+    [0.28, { neck: [-0.5, 0, 0], head: [-0.4, 0, 0], chest: [0.25, 0, 0], bz: 0.15 }],
+    [0.85, {}],
+  ],
+  skitter: [[0, {}], [0.15, { by: 0.06, hips: [-0.15, 0, 0.25], chest: [0, 0, -0.2] }], [0.45, {}]],
+  hop: [[0, {}], [0.12, { hips: [-0.3, 0, 0], thighL: [0.6, 0, 0], thighR: [0.6, 0, 0] }], [0.5, {}]],
+  // Watchman: thrust, kick, guard counter, running lunge, steps.
+  thrust: [
+    [0, {}],
+    [0.38, { spine: [-0.05, -0.45, 0], upperArmR: [-0.9, -0.6, -0.5], forearmR: [-1.2, 0, 0], upperArmL: [-1.0, 0.2, 0.3], forearmL: [-1.1, 0, 0] }],
+    [0.58, { spine: [0.25, 0.3, 0], upperArmR: [-1.45, 0.1, -0.1], forearmR: [0.1, 0, 0], upperArmL: [-0.4, 0, 0.3], bz: 0.12, by: -0.08 }],
+    [1.35, {}],
+  ],
+  kick: [
+    [0, {}],
+    [0.2, { thighR: [-1.3, 0, 0], shinR: [1.5, 0, 0], spine: [-0.15, 0, 0], by: 0.02 }],
+    [0.36, { thighR: [-1.35, 0, 0], shinR: [0.1, 0, 0], spine: [-0.3, 0, 0], upperArmL: [-0.6, 0, 0.5] }],
+    [0.6, { thighR: [-0.3, 0, 0], shinR: [0.6, 0, 0] }],
+    [1.0, {}],
+  ],
+  counter: [
+    [0, {}],
+    [0.2, { spine: [0.05, -0.5, 0], upperArmR: [-0.1, -0.4, -1.35], forearmR: [0.3, 0, 0], upperArmL: [-0.75, 0.25, 0.3], forearmL: [-1.05, 0, 0] }],
+    [0.4, { spine: [0.2, 0.5, 0], upperArmR: [0.1, 1.55, -1.3], forearmR: [0.6, 0, 0], upperArmL: [-0.75, 0.25, 0.3], forearmL: [-1.05, 0, 0], bz: 0.05 }],
+    [1.05, {}],
+  ],
+  lunge: [
+    [0, {}],
+    [0.15, { spine: [0.35, 0, 0], upperArmR: [-0.4, -0.3, -0.8], forearmR: [0.2, 0, 0], upperArmL: [-0.9, 0.2, 0.3], forearmL: [-1.1, 0, 0], by: -0.08 }],
+    [0.62, { spine: [0.3, -0.5, 0], upperArmR: [0.0, -0.55, -1.35], forearmR: [0.35, 0, 0], upperArmL: [-0.9, 0.2, 0.3], by: -0.1 }],
+    [0.86, { spine: [0.3, 0.55, 0], upperArmR: [0.1, 1.55, -1.3], forearmR: [0.6, 0, 0], by: -0.12, bz: 0.1 }],
+    [1.7, {}],
+  ],
+  backstep: [[0, {}], [0.15, { spine: [-0.2, 0, 0], by: 0.04, thighL: [0.3, 0, 0], upperArmL: [-0.75, 0.25, 0.3], forearmL: [-1.05, 0, 0] }], [0.62, {}]],
+  sidestep: [[0, {}], [0.15, { spine: [0, 0, 0.15], hips: [0, 0, -0.15], by: 0.03, upperArmL: [-0.75, 0.25, 0.3], forearmL: [-1.05, 0, 0] }], [0.55, {}]],
+  // Thrower
+  scatter: [
+    [0, {}],
+    [0.95, { spine: [-0.2, -0.5, 0], upperArmR: [-2.6, 0, -0.4], forearmR: [-0.3, 0, 0], upperArmL: [-1.3, 0, 0.3] }],
+    [1.12, { spine: [0.2, -0.1, 0], upperArmR: [-1.8, 0.2, -0.2], forearmR: [0.6, 0, 0] }],
+    [1.2, { spine: [0.3, 0.4, 0], upperArmR: [-1.5, 0.7, -0.1], forearmR: [0.8, 0, 0] }],
+    [1.9, {}],
+  ],
+  flare: [
+    [0, {}],
+    [0.38, { spine: [-0.1, -0.3, 0], upperArmR: [-0.6, -0.4, -0.6], forearmR: [-1.4, 0, 0] }],
+    [0.5, { spine: [0.25, 0.2, 0], upperArmR: [-1.5, 0.2, -0.2], forearmR: [0.0, 0, 0], bz: 0.08 }],
+    [1.15, {}],
+  ],
+  // Wake entrances.
+  alertW: [[0, {}], [0.25, { spine: [-0.15, 0, 0], neck: [-0.25, 0, 0], upperArmR: [-1.2, 0.6, -0.3], forearmR: [-0.9, 0, 0], upperArmL: [-0.9, 0.2, 0.3], forearmL: [-1.0, 0, 0] }],
+    [0.4, { spine: [0.1, 0, 0], upperArmR: [-1.0, 0.9, -0.2], forearmR: [-1.2, 0, 0], upperArmL: [-0.9, 0.2, 0.3], forearmL: [-1.0, 0, 0] }], [0.6, {}]],
+  alertT: [[0, {}], [0.3, { upperArmR: [-1.3, 0.4, -0.2], forearmR: [-1.5, 0, 0], upperArmL: [-1.2, -0.3, 0.2], forearmL: [-1.2, 0, 0], neck: [0.2, 0, 0] }], [0.6, {}]],
+  alertC: [[0, {}], [0.2, { neck: [-0.6, 0, 0], head: [-0.4, 0, 0], chest: [-0.3, 0, 0], by: 0.1 }], [0.45, {}]],
   stagger: [[0, {}], [0.08, { spine: [-0.32, 0.15, 0], chest: [-0.15, 0, 0], neck: [-0.3, 0, 0], upperArmL: [-0.5, 0, 0.5], upperArmR: [-0.5, 0, -0.5], by: -0.05, bz: -0.05 }], [0.6, {}]],
   sit: [[0, { by: -0.7, thighL: [-1.4, 0, 0.1], thighR: [-1.4, 0, -0.1], shinL: [0.05, 0, 0], shinR: [0.15, 0, 0], spine: [0.35, 0, 0], chest: [0.2, 0, 0],
     neck: [0.6, 0, 0], upperArmL: [-0.35, 0, 0.15], upperArmR: [-0.4, 0, -0.15], forearmL: [-0.2, 0, 0], forearmR: [-0.2, 0, 0], bz: -0.35 }]],
@@ -193,8 +250,8 @@ function foePose(e, dt) {
     }
     c.body.position.copy(_fv);
     // Circling sideways: turn the legs toward the travel a little.
-    if (e.state === "fight" && Math.abs(e.speed) > 0.3) {
-      const side = e.side * (e.speed > 0 ? 1 : 0);
+    if (e.state === "fight" && Math.abs(e.speed) > 0.3 && e.strafe) {
+      const side = clamp(e.strafe * 1.3, -1, 1);
       c.hips.quaternion.premultiply(_fq.setFromAxisAngle(_fv.set(0, 1, 0), side * 0.55));
       c.spine.quaternion.premultiply(_fq.setFromAxisAngle(_fv.set(0, 1, 0), -side * 0.45));
     }
@@ -209,6 +266,12 @@ function foePose(e, dt) {
       foeLayer(f, { spine: [-0.15, 0, 0], upperArmL: [0.3, 0, 0] }, {}, 0, e.guardJolt / 0.35, acc);
     }
   }
+  // Life: breathing, a slow weight shift, the head looking round (idle) or at him (fight).
+  const calm = clamp(1 - Math.abs(e.v) / 0.8, 0, 1);
+  if (calm > 0 && e.state !== "dead" && e.state !== "asleep" && e.state !== "hidden") {
+    const ph = clock * 0.9 + e.leg * 7;
+    foeLayer(f, { spine: [0.025 * Math.sin(ph * 2.1), 0, 0.03 * Math.sin(ph)], hips: [0, 0, -0.025 * Math.sin(ph)], neck: [0, e.look || 0, 0] }, {}, 0, calm, acc);
+  }
   // 3. state
   let rigY = 0;
   if (e.state === "attack" && e.move) {
@@ -217,6 +280,8 @@ function foePose(e, dt) {
       const P = foeKeyPose(K, e.move.t);
       foeLayer(f, P.a, P.b, P.u, 1, acc);
     }
+    // A held tell trembles a little.
+    if (e.move.M.hold && e.move.held > 0 && e.move.held < e.move.hold) foeLayer(f, { upperArmR: [0.02 * Math.sin(clock * 37), 0, 0] }, {}, 0, 1, acc);
     const air = e.move.M.air;
     if (air && e.move.t > air[0] && e.move.t < air[1]) rigY = air[2] * Math.sin((Math.PI * (e.move.t - air[0])) / (air[1] - air[0]));
   } else if (e.state === "stagger") {
@@ -226,9 +291,17 @@ function foePose(e, dt) {
     const w = e.state === "asleep" ? 1 : 1 - ease(clamp(e.t / 1.2, 0, 1));
     foeLayer(f, FOE_KEYS.sit[0][1], FOE_KEYS.sit[0][1], 0, w, acc);
     if (e.state === "asleep") acc.by += 0.01 * Math.sin(clock * 1.3); // breathing
-  } else if (e.state === "hidden" || e.state === "burst") {
-    const w = e.state === "hidden" ? 1 : 1 - ease(clamp(e.t / 0.3, 0, 1));
-    foeLayer(f, FOE_KEYS.huddle[0][1], FOE_KEYS.huddle[0][1], 0, w, acc);
+  } else if (e.state === "burst") {
+    // Out of its hole: rises from below the floor line into the crouch (holes and coffins: art thread staging).
+    const u = ease(clamp(e.t / 0.35, 0, 1));
+    rigY = -0.75 * (1 - u);
+    foeLayer(f, FOE_KEYS.huddle[0][1], FOE_KEYS.huddle[0][1], 0, 1 - u, acc);
+  } else if (e.state === "alert") {
+    const K = FOE_KEYS["alert" + e.type];
+    if (K) {
+      const P = foeKeyPose(K, e.t);
+      foeLayer(f, P.a, P.b, P.u, 1, acc);
+    }
   } else if (e.state === "drop") {
     // Falls from the beams (3.6 m) and lands in a crouch.
     const fall = clamp(e.t / 0.55, 0, 1);
@@ -252,7 +325,7 @@ function foePose(e, dt) {
   }
   f.rig.position.set(e.p.x, e.p.y + rigY - sink * 0.6, e.p.z);
   f.rig.rotation.y = e.state === "dead" ? f.rig.rotation.y : e.yaw;
-  f.rig.visible = e.state !== "perched" && sink < 1;
+  f.rig.visible = e.state !== "perched" && e.state !== "hidden" && sink < 1;
 }
 // Health bars over hurt or held foes, and the lock marker.
 const foeBar = (() => {
@@ -278,7 +351,7 @@ function foesPose(dt) {
   for (const e of FOES) {
     if (!e.f) continue;
     // Drawn only in the shown rooms and within FOE.draw m (the rooms behind doors and bends stay empty).
-    const show = e.active && e.state !== "perched" && e.p.distanceTo(player) < FOE.draw;
+    const show = e.active && e.state !== "perched" && e.state !== "hidden" && e.p.distanceTo(player) < FOE.draw;
     if (!show) {
       e.f.rig.visible = false;
       e.f.rig.matrixWorldAutoUpdate = false;

@@ -25,41 +25,74 @@ const FOE = {
   draw: 24, // m: farther foes aren't drawn
 };
 const FOE_TYPES = {
-  W: { name: "Watchman", hp: 25, runes: 30, r: 0.4, walk: 1.35, run: 2.8, turn: 5, sight: 11, cone: 0.15, hear: 6,
-    keep: [1.7, 2.6], circle: 1.1, shield: 0.5, flinch: 0.5, rest: [1.1, 2.4], moves: ["combo", "overhead", "bash"] },
-  C: { name: "Crawler", hp: 15, runes: 20, r: 0.42, walk: 1.6, run: 4.3, turn: 8, sight: 8, cone: 0.25, hear: 5,
-    keep: [2.6, 4.2], circle: 1.8, shield: 0, flinch: 0.55, rest: [0.8, 1.7], moves: ["lunge", "claw"], low: true },
-  T: { name: "Cinder Thrower", hp: 15, runes: 45, r: 0.36, walk: 1.3, run: 2.5, turn: 5, sight: 16, cone: 0.1, hear: 6,
-    keep: [6, 11], circle: 0.9, shield: 0, flinch: 0.5, rest: [1.3, 2.6], moves: ["lob", "flick", "panic"], ranged: true },
+  // react: s late it sees what the officer does (Iven 0.18). evade: chance to step out of a swing it reads;
+  // counter: chance to strike out of the evade / a block. caution: HP share below which it turns careful.
+  W: { name: "Watchman", hp: 25, runes: 30, r: 0.4, walk: 1.35, run: 3.4, turn: 5, sight: 11, cone: 0.15, hear: 6,
+    keep: [1.9, 2.8], circle: 1.15, shield: 0.55, flinch: 0.5, rest: [0.7, 1.6], react: 0.22, evade: 0.3, counter: 0.7,
+    caution: 0.35, slot: "front", temp: 0.22,
+    moves: ["combo", "overhead", "thrust", "bash", "kick", "lunge", "counter", "backstep", "sidestep"] },
+  C: { name: "Crawler", hp: 15, runes: 20, r: 0.42, walk: 1.7, run: 4.6, turn: 9, sight: 8, cone: 0.25, hear: 5,
+    keep: [2.6, 4.2], circle: 2.2, shield: 0, flinch: 0.55, rest: [0.5, 1.2], react: 0.18, evade: 0.45, counter: 0.65,
+    caution: 0.4, slot: "back", temp: 0.25, low: true,
+    moves: ["pounce", "flurry", "bite", "skitter", "hop"] },
+  T: { name: "Cinder Thrower", hp: 15, runes: 45, r: 0.36, walk: 1.4, run: 2.8, turn: 6, sight: 16, cone: 0.1, hear: 6,
+    keep: [7, 11], circle: 1.0, shield: 0, flinch: 0.5, rest: [0.9, 1.9], react: 0.25, evade: 0.45, counter: 0.5,
+    caution: 0.5, slot: "far", temp: 0.25, ranged: true,
+    moves: ["lob", "flick", "scatter", "flare", "panic", "backstep"] },
 };
 // Attacks. hits: [t0, t1, damage, blow type (shield cost / flinch size), reach (m from centre), arc (cos)];
-// step: [t0, t1, metres forward]; track: turns toward you until this time; range: [min, max] distance to pick it;
-// open: from this time on a cut lands as an opening (exposed recovery); armor: [t0, t1] no flinch.
-// Times are first-pass numbers in the bible's pacing; Astra's frame-stepped references (brief in project files
-// zone1-enemies/) replace them in 0.47.2.
+// step: [t0, t1, metres, side] (side: 0 forward/back, +-1 sideways); track: turns toward you until this time;
+// range: [min, max] distance to pick it; open: from this time on a cut lands as an opening; armor: [t0, t1] no
+// flinch; evade: [t0, t1] the officer's blade can't find it (it's stepping clear); hold: [t, max] a held tell
+// (the brain sets how long); throws: [{at, kind, spread}]; knock: a landed hit knocks the officer down;
+// chain: moves it may flow into at `chainAt`. kind: what it is for (attack / evade / counter / gap).
+// First-pass timings in the bible's pacing; Astra's frame-stepped references replace them.
 const FOE_MOVES = {
-  combo: { dur: 2.05, track: 0.5, range: [0, 2.5], weight: 3, open: 1.45, armor: null,
+  // Watchman
+  combo: { dur: 2.05, track: 0.5, range: [0, 2.5], open: 1.45, hit: 0.62, kind: "attack",
     hits: [[0.62, 0.78, 15, "sweep", 2.05, 0.35], [1.2, 1.36, 15, "sweep", 2.05, 0.35]],
-    step: [[0.45, 0.7, 0.55], [1.02, 1.24, 0.5]], track2: [0.95, 1.08] },
-  overhead: { dur: 1.95, track: 0.72, range: [0, 2.7], weight: 2, open: 1.15, armor: [0.6, 1.1],
+    step: [[0.45, 0.7, 0.55], [1.02, 1.24, 0.5]], track2: [0.95, 1.08], chain: ["thrust"], chainAt: 1.5 },
+  overhead: { dur: 1.95, track: 0.72, range: [0, 2.7], open: 1.15, hit: 0.95, armor: [0.6, 1.1], kind: "attack", hold: [0.85, 0.8],
     hits: [[0.95, 1.08, 22, "slam", 2.2, 0.6]], step: [[0.72, 0.98, 0.6]] },
-  bash: { dur: 1.2, track: 0.3, range: [0, 1.6], weight: 2, open: 0.62,
-    hits: [[0.36, 0.5, 10, "shoulder", 1.45, 0.5]], step: [[0.25, 0.45, 0.55]] },
-  lunge: { dur: 1.9, track: 0.42, range: [2.2, 5.6], weight: 3, open: 0.9,
-    hits: [[0.55, 0.86, 18, "leap", 1.05, 0.2]], step: [[0.45, 0.86, 3.6]], air: [0.48, 0.84, 0.55] },
-  claw: { dur: 1.3, track: 0.28, range: [0, 1.9], weight: 3, open: 0.85,
-    hits: [[0.3, 0.42, 10, "cast", 1.35, 0.4], [0.58, 0.7, 10, "cast", 1.35, 0.4]], step: [[0.2, 0.6, 0.6]] },
-  skitter: { dur: 0.55, track: 0, range: [0, 0], weight: 0, open: 9, hits: [], step: [[0.05, 0.45, -2.2]] },
-  lob: { dur: 1.6, track: 0.82, range: [3.5, 17], weight: 3, open: 1.0, hits: [], throw: { at: 0.85, kind: "lob" } },
-  flick: { dur: 1.0, track: 0.4, range: [2.5, 9], weight: 2, open: 0.6, hits: [], throw: { at: 0.42, kind: "flick" } },
-  panic: { dur: 1.25, track: 0.3, range: [0, 2.2], weight: 5, open: 0.68,
-    hits: [[0.42, 0.56, 16, "sweep", 1.6, 0.4]], step: [[0.3, 0.5, 0.35]] },
+  thrust: { dur: 1.35, track: 0.4, range: [1.6, 3.1], open: 0.78, hit: 0.5, kind: "attack",
+    hits: [[0.5, 0.62, 16, "cast", 2.9, 0.8]], step: [[0.38, 0.6, 0.85]] },
+  bash: { dur: 1.2, track: 0.3, range: [0, 1.6], open: 0.62, hit: 0.36, kind: "attack", guardBreak: 1,
+    hits: [[0.36, 0.5, 10, "bash", 1.45, 0.5]], step: [[0.25, 0.45, 0.55]], chain: ["combo", "thrust"], chainAt: 0.7 },
+  kick: { dur: 1.0, track: 0.25, range: [0, 1.5], open: 0.5, hit: 0.3, kind: "attack", guardBreak: 1,
+    hits: [[0.3, 0.42, 8, "kick", 1.4, 0.5]], step: [[0.2, 0.36, 0.35]], chain: ["overhead", "thrust"], chainAt: 0.55 },
+  lunge: { dur: 1.7, track: 0.5, range: [3.2, 8], open: 1.0, hit: 0.72, kind: "gap",
+    hits: [[0.72, 0.88, 18, "sweep", 2.1, 0.4]], step: [[0.1, 0.78, 4.6]] },
+  counter: { dur: 1.05, track: 0.22, range: [0, 2.3], open: 0.62, hit: 0.28, kind: "counter",
+    hits: [[0.28, 0.4, 14, "sweep", 2.1, 0.35]], step: [[0.15, 0.32, 0.45]] },
+  backstep: { dur: 0.62, track: 0.05, range: [0, 0], open: 9, kind: "evade", evade: [0.02, 0.4], hits: [], step: [[0.02, 0.42, -2.0]] },
+  sidestep: { dur: 0.55, track: 0.05, range: [0, 0], open: 9, kind: "evade", evade: [0.02, 0.36], hits: [], step: [[0.02, 0.4, 1.7, 1]] },
+  // Crawler
+  pounce: { dur: 1.9, track: 0.42, range: [2.2, 6.2], open: 0.95, hit: 0.55, kind: "gap", knock: 1,
+    hits: [[0.55, 0.86, 16, "leap", 1.05, 0.2]], step: [[0.45, 0.86, 3.8]], air: [0.48, 0.84, 0.55] },
+  flurry: { dur: 1.55, track: 0.32, range: [0, 1.9], open: 1.05, hit: 0.42, kind: "attack", stopOnRoll: 1,
+    hits: [[0.42, 0.52, 8, "cast", 1.35, 0.4], [0.68, 0.76, 7, "cast", 1.35, 0.4], [0.86, 0.94, 7, "cast", 1.35, 0.4]],
+    step: [[0.3, 0.9, 0.8]] },
+  bite: { dur: 0.85, track: 0.2, range: [0, 1.5], open: 0.5, hit: 0.24, kind: "attack",
+    hits: [[0.24, 0.32, 8, "cast", 1.3, 0.45]], step: [[0.12, 0.28, 0.4]], chain: ["skitter", "hop"], chainAt: 0.45 },
+  skitter: { dur: 0.45, track: 0, range: [0, 0], open: 9, kind: "evade", evade: [0.0, 0.34], hits: [], step: [[0.0, 0.38, 2.3, 1]] },
+  hop: { dur: 0.5, track: 0, range: [0, 0], open: 9, kind: "evade", evade: [0.0, 0.36], hits: [], step: [[0.03, 0.4, -2.4]], air: [0.05, 0.4, 0.3] },
+  // Thrower
+  lob: { dur: 1.6, track: 0.82, range: [3.5, 17], open: 1.0, hit: 0.85, kind: "ranged", hits: [], throws: [{ at: 0.85, kind: "lob" }] },
+  flick: { dur: 1.0, track: 0.4, range: [2.5, 10], open: 0.6, hit: 0.42, kind: "ranged", hits: [], throws: [{ at: 0.42, kind: "flick" }] },
+  scatter: { dur: 1.9, track: 1.0, range: [4, 13], open: 1.3, hit: 1.1, kind: "ranged", hits: [],
+    throws: [{ at: 1.08, kind: "lob", spread: -0.38 }, { at: 1.14, kind: "lob", spread: 0 }, { at: 1.2, kind: "lob", spread: 0.38 }] },
+  flare: { dur: 1.15, track: 0.3, range: [0, 2.8], open: 0.7, hit: 0.45, kind: "attack", flare: 1,
+    hits: [[0.45, 0.6, 12, "shoulder", 2.7, 0.3]] },
+  panic: { dur: 1.25, track: 0.3, range: [0, 2.2], open: 0.68, hit: 0.42, kind: "attack",
+    hits: [[0.42, 0.56, 14, "sweep", 1.6, 0.4]], step: [[0.3, 0.5, 0.35]] },
 };
 const CINDER = {
   lob: { dmg: 16, speed: 0, flight: [0.7, 0.045], radius: 1.2, fire: 2.6, fireR: 1.1, fireDps: 8 },
   flick: { dmg: 12, speed: 15, flight: null, radius: 0.7, fire: 0, fireR: 0, fireDps: 0 },
 };
-// Small blows the officer shrugs off without the big flinch (hit-feedback.js reads LARGE_BLOWS for the rest).
+// Shield costs of their blows (shield.js): a kick or a bash breaks a guard unless he has the stamina for it.
+Object.assign(SHIELD.cost, { kick: 62, bash: 48 });
+LARGE_BLOWS.kick = 1;
 
 const FOES = [];
 const foeTrail = []; // the player's recent path, for foes that lost sight of him round a corner
@@ -100,6 +133,7 @@ function foesReset() {
     e.lastSeen = 0;
     e.patrolI = 0;
     e.speed = 0;
+    Object.assign(e, { fled: false, fleeing: false, cuts: [], pending: null, counterNext: false, idleGoal: null, handled: {}, retreated: false, alerted: false, strafe: 0 });
     if (e.f) {
       e.f.rig.visible = e.state !== "perched";
       e.f.rig.position.copy(e.p);
@@ -184,64 +218,86 @@ function foeWalk(e, goal, speed, dt, face = true) {
 }
 
 // ---- attacks ----
-function foePickMove(e, d) {
-  let total = 0;
-  const ok = e.D.moves.filter((k) => {
-    const M = FOE_MOVES[k];
-    return d >= M.range[0] && d <= M.range[1];
-  });
-  for (const k of ok) total += FOE_MOVES[k].weight;
-  let r = Math.random() * total;
-  for (const k of ok) if ((r -= FOE_MOVES[k].weight) <= 0) return k;
-  return null;
-}
-function foeStartMove(e, k) {
-  e.move = { k, M: FOE_MOVES[k], t: 0, hits: new Set(), thrown: false };
+// Start a move. opts: { hold: s of held tell, side: +-1 for sidesteps, aim: a point to throw at }.
+function foeStartMove(e, k, opts = {}) {
+  const M = FOE_MOVES[k];
+  e.move = { k, M, t: 0, hits: new Set(), thrown: new Set(), hold: opts.hold || 0, held: 0, side: opts.side || e.side, aim: opts.aim || null, landed: false };
   e.state = "attack";
   e.guardUp = 0;
-  if (FOE_MOVES[k].hits.length || FOE_MOVES[k].throw) event("foe " + e.id + " " + k);
+  e.lastMove = k;
+  if (M.kind !== "evade") event("foe " + e.id + " " + k + (opts.hold ? " hold " + opts.hold.toFixed(2) : ""));
 }
 function foeAttackUpdate(e, dt) {
   const m = e.move,
-    M = m.M,
-    t0 = m.t;
+    M = m.M;
+  // A held tell: time stops at the hold mark for m.hold seconds (the body keeps tracking, see foe-anim.js).
+  if (M.hold && m.hold > 0 && m.t >= M.hold[0] && m.held < m.hold) {
+    m.held += dt;
+    e.yaw = turn(e.yaw, direction(e.p, player), dt * 3);
+    return;
+  }
+  const t0 = m.t;
   m.t += dt;
   const toP = direction(e.p, player);
   if (m.t < M.track || (M.track2 && m.t > M.track2[0] && m.t < M.track2[1])) e.yaw = turn(e.yaw, toP, dt * (m.t < M.track * 0.6 ? 6 : 3));
-  for (const [a, b, dist] of M.step || []) {
+  for (const [a, b, dist, side] of M.step || []) {
     const u0 = clamp((t0 - a) / (b - a), 0, 1),
       u1 = clamp((m.t - a) / (b - a), 0, 1);
     if (u1 > u0) {
       let s = dist * (ease(u1) - ease(u0));
       // Never step through the officer.
-      if (s > 0 && flatDist(e.p, player) < e.D.r + FOE.playerR + 0.15) s = 0;
-      foeStep(e, Math.sin(e.yaw) * s, Math.cos(e.yaw) * s);
+      if (s > 0 && !side && flatDist(e.p, player) < e.D.r + FOE.playerR + 0.15) s = 0;
+      const y = e.yaw + (side ? (m.side * Math.PI) / 2 : 0);
+      foeStep(e, Math.sin(y) * s, Math.cos(y) * s);
     }
   }
+  // A flurry stops when he rolls away from it (Carrion Crow pecks stop short too).
+  if (M.stopOnRoll && roll > 0 && m.t > M.hits[0][1] && m.t < M.hits[M.hits.length - 1][0]) m.t = Math.max(m.t, M.open);
   M.hits.forEach(([a, b, dmg, type, reach, arc], i) => {
     if (m.hits.has(i) || m.t < a || t0 > b) return;
     const d = flatDist(e.p, player),
       dy = Math.abs(player.y - e.p.y);
     if (dy < 1.4 && d < reach + FOE.playerR * 0.5 && Math.cos(direction(e.p, player) - e.yaw) > arc) {
       m.hits.add(i);
-      injure(dmg, type, e.p);
+      const r = injure(dmg, type, e.p);
+      if (r) m.landed = true;
+      if (r === "hit" && M.knock && hp > 0) knockPlayer(e.p);
+      foeBrainLanded(e, r);
     }
   });
-  if (M.throw && !m.thrown && m.t >= M.throw.at) {
-    m.thrown = true;
-    foeThrow(e, M.throw.kind);
+  if (M.flare && !m.flared && m.t >= M.hit) {
+    m.flared = true;
+    const at = e.p.clone().add(vec(Math.sin(e.yaw) * 0.6, 1.3, Math.cos(e.yaw) * 0.6));
+    sparks(at, vec(Math.sin(e.yaw), 0.2, Math.cos(e.yaw)), 1.4);
+    sound(120, 0.4, "sawtooth", 0.05, 60);
+  }
+  for (const [i, T0] of (M.throws || []).entries()) {
+    if (m.thrown.has(i) || m.t < T0.at) continue;
+    m.thrown.add(i);
+    foeThrow(e, T0.kind, T0.spread || 0, m.aim);
+  }
+  // Flow into a follow-up when the brain wants one.
+  if (M.chain && !m.chained && m.t >= M.chainAt) {
+    m.chained = true;
+    const next = foeBrainChain(e, M);
+    if (next) return foeStartMove(e, next);
   }
   if (m.t >= M.dur) {
     e.move = null;
     e.state = "fight";
     e.cool = e.D.rest[0] + Math.random() * (e.D.rest[1] - e.D.rest[0]);
     e.token = false;
-    if (e.type === "C" && Math.random() < 0.45 && M !== FOE_MOVES.skitter) foeStartMove(e, "skitter");
+    foeBrainMoveEnded(e, M, m);
   }
 }
 // Is this foe open for an opening cut right now? (recovering after its swing, or staggered)
 function foeExposed(e) {
-  return (e.move && e.move.t >= e.move.M.open) || e.state === "stagger";
+  return (e.move && e.move.t >= e.move.M.open && e.move.M.kind !== "evade") || e.state === "stagger";
+}
+// Stepping clear of a cut (an evade's early part): the blade finds nothing.
+function foeEvading(e) {
+  const m = e.move;
+  return !!(m && m.M.evade && m.t >= m.M.evade[0] && m.t <= m.M.evade[1]);
 }
 
 // ---- cinder pots ----
@@ -257,13 +313,18 @@ const foeShotPool = Array.from({ length: 6 }, () => {
 });
 const foeShots = [],
   foeFires = [];
-function foeThrow(e, kind) {
+function foeThrow(e, kind, spread = 0, aimAt = null) {
   const C = CINDER[kind],
     mesh = foeShotPool.find((m) => !m.visible);
   if (!mesh) return;
   const from = e.p.clone().add(vec(Math.sin(e.yaw) * 0.3 - Math.cos(e.yaw) * 0.25, 1.75, Math.cos(e.yaw) * 0.3 + Math.sin(e.yaw) * 0.25));
-  // Aim where he'll be: a little lead on his travel.
-  const aim = player.clone().addScaledVector(travelVelocity, 0.35);
+  // Aim where he'll be: a little lead on his travel, or where the brain says (the end of his roll).
+  const aim = aimAt ? aimAt.clone() : player.clone().addScaledVector(travelVelocity, 0.35);
+  if (spread) {
+    const dx = aim.x - e.p.x, dz = aim.z - e.p.z, c = Math.cos(spread), sn = Math.sin(spread);
+    aim.x = e.p.x + dx * c + dz * sn;
+    aim.z = e.p.z - dx * sn + dz * c;
+  }
   aim.y += kind === "lob" ? 0.05 : 1.1;
   const d = flatDist(from, aim);
   let v;
@@ -338,7 +399,7 @@ function foesResolveHit(M) {
   const hit = attack.foeHits || (attack.foeHits = new Set());
   const face = knight.rig.rotation.y,
     candidates = FOES.filter((e) => {
-      if (e.state === "dead" || e.state === "perched" || !e.f || !e.f.rig.visible || hit.has(e)) return false;
+      if (e.state === "dead" || e.state === "perched" || !e.f || !e.f.rig.visible || hit.has(e) || foeEvading(e)) return false;
       const d = flatDist(player, e.p);
       return d < M.reach + e.D.r - 0.15 && Math.abs(e.p.y - player.y) < 1.5 && Math.cos(direction(player, e.p) - face) > 0.32;
     }).sort((a, b) => flatDist(player, a.p) - flatDist(player, b.p));
@@ -365,6 +426,7 @@ function foeStruck(e, M) {
     freezeHit(0.05);
     if (attack) attack.deflect = { at: attack.time, across: 1 };
     event("foe " + e.id + " blocked");
+    foeBrainBlocked(e);
     return;
   }
   const exposed = foeExposed(e) || shielded;
@@ -379,6 +441,7 @@ function foeStruck(e, M) {
   if (exposed) cameraKick(direction(player, e.p) + Math.PI, 0.03);
   if (e.state !== "fight" && e.state !== "attack" && e.state !== "stagger") foeWake(e);
   e.lastSeen = elapsed;
+  (e.cuts || (e.cuts = [])).push(elapsed);
   event("foe " + e.id + (exposed ? " opening" : " hit") + " hp " + Math.max(0, e.hp).toFixed(0));
   if (e.hp <= 0) return foeDie(e);
   const armored = e.move && e.move.M.armor && e.move.t > e.move.M.armor[0] && e.move.t < e.move.M.armor[1] && !heavy;
@@ -442,6 +505,7 @@ function foesUpdate(dt) {
     foeShotsUpdate(dt);
     return;
   }
+  foeReads(); // what the officer is doing (foe-brain.js)
   // The player's trail (for chasing round corners).
   const tl = foeTrail[foeTrail.length - 1];
   if (!tl || tl.distanceTo(player) > 0.9) {
@@ -478,7 +542,9 @@ function foesUpdate(dt) {
         break;
       case "burst":
         e.yaw = turn(e.yaw, direction(e.p, player), dt * 10);
+        if (!e.burstFx) (e.burstFx = true), sparks(e.p.clone().add(vec(0, 0.2, 0)), vec(0, 1, 0), 0.5), sound(380, 0.3, "sawtooth", 0.03, 700);
         if (e.t > 0.35) {
+          e.burstFx = false;
           e.state = "fight";
           e.cool = 0;
         }
@@ -497,19 +563,18 @@ function foesUpdate(dt) {
             break;
           }
         }
-        if (e.patrol) {
-          const goal = e.patrol[e.patrolI % e.patrol.length];
-          e.speed = foeWalk(e, goal, e.D.walk * 0.75, dt);
-          if (flatDist(e.p, goal) < 0.3) e.patrolI++;
-        } else {
-          e.speed = 0;
-          e.yaw = turn(e.yaw, e.homeYaw, dt * 2);
-        }
+        foeIdle(e, dt); // ambient life (foe-brain.js)
         break;
       }
       case "alert":
+        // The wake entrance (foe-anim.js alertW/T/C): the Watchman bangs his shield, the Thrower strikes his pot.
         e.yaw = turn(e.yaw, direction(e.p, player), dt * 6);
-        if (e.t > 0.45) e.state = "fight";
+        if (!e.alertFx && e.t > 0.3) {
+          e.alertFx = true;
+          if (e.type === "W") sfxBlock(0.35);
+          if (e.type === "T") sparks(e.p.clone().add(vec(0, 1.3, 0)), vec(0, 1, 0), 0.5);
+        }
+        if (e.t > (e.type === "C" ? 0.45 : e.type === "T" && flatDist(e.p, player) < 4 ? 0.3 : 0.6)) (e.state = "fight"), (e.alertFx = false), (e.cool = Math.min(e.cool, 0.2));
         break;
       case "stagger":
         e.flinch -= dt;
@@ -528,83 +593,9 @@ function foesUpdate(dt) {
         if (flatDist(e.p, e.home) < 0.4) (e.state = "idle"), (e.hp = e.D.hp), (e.alerted = false), (e.patrolI = 0);
         break;
       }
-      case "fight": {
-        const D = e.D;
-        if (hp <= 0 || mode !== "play") {
-          e.speed = 0;
-          break;
-        }
-        if ((e.think -= dt) <= 0) {
-          e.think = FOE.think;
-          if (foeCanSee(e, player) && Math.abs(player.y - e.p.y) < (D.ranged ? 8 : 3)) e.lastSeen = elapsed;
-        }
-        if (elapsed - e.lastSeen > FOE.lose || e.p.distanceTo(e.home) > FOE.leash) {
-          e.state = "return";
-          e.token = false;
-          if (foeLock === e) (foeLock = null), (locked = false);
-          break;
-        }
-        e.cool -= dt;
-        const toP = direction(e.p, player);
-        const sees = foeCanSee(e, player) && Math.abs(player.y - e.p.y) < 1.6;
-        // Attack when in range, rested and a token is free.
-        if (e.cool <= 0 && sees && Math.abs(Math.atan2(Math.sin(toP - e.yaw), Math.cos(toP - e.yaw))) < 0.7) {
-          const k = foePickMove(e, d);
-          const isThrow = k && FOE_MOVES[k].throw;
-          if (k && (isThrow ? ranged < FOE.rangedTokens : melee < FOE.tokens || k === "panic")) {
-            e.token = true;
-            isThrow ? ranged++ : melee++;
-            foeStartMove(e, k);
-            e.speed = 0;
-            break;
-          }
-        }
-        const ready = e.cool <= 0 && melee < FOE.tokens && !D.ranged;
-        // Thrower with a line of sight but on another floor (a gallery): hold the perch and throw.
-        if (D.ranged && Math.abs(player.y - e.p.y) > 1.6) {
-          e.yaw = turn(e.yaw, toP, dt * D.turn);
-          e.speed = 0;
-          if (e.cool <= 0 && foeCanSee(e, player) && ranged < FOE.rangedTokens && d < 17) {
-            e.token = true;
-            ranged++;
-            foeStartMove(e, "lob");
-          }
-          break;
-        }
-        const [near, far] = D.keep;
-        const goal = foeGoal(e);
-        e.guardUp = D.shield ? Math.min(1, e.guardUp + dt * 3) : 0;
-        if (!goal) {
-          e.speed = 0;
-          break;
-        }
-        if (ready && goal === player && d > 1.2) {
-          // Rested and a token is free: step in to striking distance.
-          e.speed = foeWalk(e, goal, D.walk * 1.5, dt);
-        } else if (goal !== player || d > far) {
-          // Close in (run when far, walk when near).
-          e.speed = foeWalk(e, goal, d > far + 3 ? D.run : D.walk * 1.25, dt);
-          e.guardUp = d > far + 3 ? 0 : e.guardUp;
-        } else if (d < near && !D.ranged) {
-          // Too close and waiting: give a little ground.
-          e.yaw = turn(e.yaw, toP, dt * D.turn);
-          foeStep(e, -Math.sin(toP) * D.walk * 0.6 * dt, -Math.cos(toP) * D.walk * 0.6 * dt);
-          e.speed = -D.walk * 0.6;
-        } else if (d < near && D.ranged) {
-          // A Thrower backs off to throwing range (or swings in panic: the move table handles it).
-          e.yaw = turn(e.yaw, toP, dt * D.turn);
-          foeStep(e, -Math.sin(toP) * D.walk * dt, -Math.cos(toP) * D.walk * dt);
-          e.speed = -D.walk;
-        } else {
-          // Circle while waiting for an opening (and a token).
-          e.yaw = turn(e.yaw, toP, dt * D.turn);
-          const s = D.circle * dt;
-          foeStep(e, Math.cos(toP) * s * e.side, -Math.sin(toP) * s * e.side);
-          e.speed = D.circle;
-          if (Math.random() < dt * 0.25) e.side *= -1;
-        }
+      case "fight":
+        foeBrain(e, dt, d); // foe-brain.js
         break;
-      }
     }
   }
   // Bodies don't overlap: each other, and the officer.

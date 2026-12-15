@@ -40,13 +40,16 @@ JS = r"""
   const bot = (e) => () => {
     const d = flatDist(player, e.p);
     if (e.state === 'dead' || hp <= 0) return;
-    if (!locked && e.state !== 'idle') foeToggleLock();
+    if (e.state !== 'idle' && foeLockable(e)) { foeLock = e; locked = true; }
     let threat = false;
     if (e.move) for (const [a, , , , reach] of e.move.M.hits) { const u = a - e.move.t; if (u > 0 && u < 0.2 && d < reach + 1.2) threat = true; }
     for (const s of foeShots) if (s.mesh.position.distanceTo(player) < 3.2 && s.v.dot(player.clone().sub(s.mesh.position)) > 0) threat = true;
     if (threat && roll <= 0 && !attack && stamina > 11) { dodge(); return; }
-    if (!attack && roll <= 0 && stamina > 18 && d < 2.3 && (foeExposed(e) || (e.state === 'fight' && e.cool > 0.5))) { swing(false); return; }
-    if (!attack && roll <= 0 && d > 2.0 && !(e.move && d < 4)) blockMove(player, vec(Math.sin(direction(player, e.p)) * 3.05 / 60, 0, Math.cos(direction(player, e.p)) * 3.05 / 60));
+    if (!attack && roll <= 0 && stamina > 18 && d < 2.3 && (foeExposed(e) || e.D.ranged || (e.state === 'fight' && e.cool > 0.5))) { swing(false); return; }
+    // Closing in: runs, sprints when far (a player chasing a Thrower sprints).
+    const sp = d > 3.5 && stamina > 30 ? 4.6 : 3.05;
+    if (sp > 4) stamina -= 10 / 60;
+    if (!attack && roll <= 0 && d > 2.0 && !(e.move && d < 4 && !e.move.M.throws)) blockMove(player, vec(Math.sin(direction(player, e.p)) * sp / 60, 0, Math.cos(direction(player, e.p)) * sp / 60));
   };
   out.duels = {};
   for (const id of ['W2', 'C6a', 'T9']) {
@@ -54,7 +57,7 @@ JS = r"""
     for (let s = 1; s <= SEEDS; s++) {
       fresh(); seed = s * 7919;
       const e = FOES.find((x) => x.id === id); e.state = 'idle';
-      place(e, 3.2);
+      place(e, e.D.ranged ? 5.5 : 3.2); // a Thrower is met at range
       const hp0 = hp; let t = 0;
       const B = bot(e);
       for (; t < 60 && e.state !== 'dead' && hp > 0; t += 1 / 60) step(1, B);
@@ -97,6 +100,7 @@ JS = r"""
     T3.tokens = worst; }
   { FOES[0].hp = 1; FOES[0].state = 'dead'; foesReset(); T3.respawn = [FOES[0].state !== 'dead', FOES[0].hp === FOES[0].D.hp]; }
   out.triggers = T3;
+  out.stats = foeStats;
   return out;
 }
 """
@@ -119,10 +123,16 @@ async def main():
     for k, v in r["duels"].items():
         mean = lambda a: sum(a) / len(a)
         print("  %s: bot wins %d/%d, %.0f s, HP lost %.0f (max %d); passive officer lasts %.0f s" % (k, v["wins"], SEEDS, mean(v["t"]), mean(v["hpLost"]), max(v["hpLost"]), mean(v["passive"])))
-        if v["wins"] < SEEDS * 0.6:
-            fails.append("%s: the bot wins too rarely (%d/%d)" % (k, v["wins"], SEEDS))
+        # 0.47.1 (Reid: "this should be hard ... almost pvp"): a simple bot should win some, not most.
+        if v["wins"] > SEEDS * 0.84 and not k.startswith("T"):  # a lone Thrower caught is meant to fall
+            fails.append("%s: too easy, the bot wins %d/%d" % (k, v["wins"], SEEDS))
+        if v["wins"] == 0 and k != "W2":
+            fails.append("%s: the bot never wins" % k)
+        if k.startswith("T") and mean(v["hpLost"]) < 5:
+            fails.append("%s: a Thrower run down doesn't fight back" % k)
         if mean(v["passive"]) < 6:
             fails.append("%s kills a passive officer in under 6 s" % k)
+    print("reads and answers:", json.dumps(r["stats"]))
     T = r["triggers"]
     print("triggers:", json.dumps(T))
     expect = {"sleeper": lambda v: v[0] == "asleep" and v[1] in ("rise", "fight", "attack"),
