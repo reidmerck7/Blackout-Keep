@@ -313,13 +313,13 @@ function zoneChapelCull() {
     zoneChapelSet = [];
     const hasLight = (o) => { let l = false; o.traverse((c) => (l = l || c.isLight)); return l; };
     const take = (o) => {
-      if (o.isLight || o.isCamera || o === zoneRoot || o === zoneTower || o === knight.rig) return;
+      if (o.isLight || o.isCamera || o === zoneRoot || o === zoneTower || o === knight.rig || o === torch) return; // the torch travels with him (0.48.2: it was hidden at spawn)
       if (!hasLight(o)) return zoneChapelSet.push(o);
       for (const c of o.children) take(c);
     };
     for (const o of scene.children) {
       const p = o.getWorldPosition(new T.Vector3());
-      if (o === knight.rig || (p.z > ZONE_EDGE && o !== root)) continue; // zone fires and flames stay
+      if (o === knight.rig || o === torch || (p.z > ZONE_EDGE && o !== root)) continue; // zone fires and flames stay
       take(o);
     }
   }

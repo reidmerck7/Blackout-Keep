@@ -2,6 +2,10 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.48.2 · Dec 15, 2026 (review/zone1-enemies-0470)
+- Fix (Reid's playtest): the torch was invisible from the first spawn until a death. The zone's chapel cull
+  (zone-interact.js) collected the torch with the chapel because it starts on the landing; it now skips the torch.
+
 ## 0.48.1 · Dec 15, 2026 (review/zone1-enemies-0470, on art 0.48.0)
 Foe entrances wired to the art pass's staging table (ZONE1.staging), so nobody is found standing frozen.
 - Foes start at their staged spots (props nudged off the route carry their foes) and work at them until woken
