@@ -365,7 +365,7 @@ function foeAttackUpdate(e, dt) {
   // A flurry stops when he rolls away from it (Carrion Crow pecks stop short too).
   if (M.stopOnRoll && roll > 0 && m.t > M.hits[0][1] && m.t < M.hits[M.hits.length - 1][0]) m.t = Math.max(m.t, M.open);
   M.hits.forEach(([a, b, dmg, type, reach, arc], i) => {
-    if (m.hits.has(i) || m.t < a || t0 > b) return;
+    if (e.move !== m || m.hits.has(i) || m.t < a || t0 > b) return; // (a parry ends the move: parry.js)
     // The posed weapon has to meet him (foe-strike.js); the reach/arc cone only when it wasn't posed lately.
     let touch = foeStrikeContact(e);
     if (touch === null) {
@@ -381,6 +381,7 @@ function foeAttackUpdate(e, dt) {
       foeBrainLanded(e, r);
     }
   });
+  if (e.move !== m) return; // turned by a parry (parry.js): he reels instead
   if (M.flare && !m.flared && m.t >= M.hit) {
     m.flared = true;
     const at = e.p.clone().add(vec(Math.sin(e.yaw) * 0.6, 1.3, Math.cos(e.yaw) * 0.6));
@@ -542,7 +543,20 @@ function foesResolveHit(M) {
   // Keep checking the rest of the window for a second body until two are hit.
   return hit.size >= 2;
 }
+// A parry turned his blow (parry.js): he reels back; the third breaks his stance and he goes to a knee.
+function foeParried(e, broken) {
+  if (e.move) e.token = false;
+  e.move = null;
+  e.state = "stagger";
+  e.t = 0;
+  e.reel = broken ? "broken" : "parried";
+  e.flinch = broken ? PARRY.open + PARRY.rise : PARRY.recoil;
+  e.flinchFrom = direction(e.p, player);
+  e.reelPushed = 0;
+  e.lastSeen = elapsed;
+}
 function foeStruck(e, M) {
+  if (e.reel === "impaled") return; // on the officer's blade (the riposte deals its own damage)
   const heavy = !!(attack && attack.heavy),
     from = direction(e.p, player);
   // A Watchman's raised shield, facing the cut, takes a light one; a heavy breaks his guard.
@@ -582,6 +596,7 @@ function foeStruck(e, M) {
   e.move = null;
   e.state = "stagger";
   e.t = 0;
+  e.reel = null;
   e.flinch = shielded ? 1.0 : e.D.flinch + (heavy ? 0.25 : 0);
   e.flinchFrom = from;
 }
@@ -731,7 +746,14 @@ function foesUpdate(dt) {
         break;
       case "stagger":
         e.flinch -= dt;
-        if (e.flinch <= 0) (e.state = "fight"), (e.cool = Math.min(e.cool, 0.25));
+        // Parried: driven back a step (0.3 m) over the first 0.45 s (parry.js).
+        if (e.reel === "parried" || e.reel === "broken" || e.reel === "shoved") {
+          const want = (e.reel === "shoved" ? 0.45 : 0.3) * ease(clamp(e.t / 0.45, 0, 1)),
+            a = direction(player, e.p);
+          if (want > (e.reelPushed || 0)) foeStep(e, Math.sin(a) * (want - e.reelPushed), Math.cos(a) * (want - e.reelPushed)), (e.reelPushed = want);
+        }
+        if (e.reel === "impaled") e.yaw = direction(e.p, player);
+        if (e.flinch <= 0) (e.state = "fight"), (e.reel = null), (e.cool = Math.min(e.cool, 0.25));
         break;
       case "attack":
         foeAttackUpdate(e, dt);

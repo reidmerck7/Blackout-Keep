@@ -21,7 +21,12 @@ function movement() {
 // Stamina per dodge (Reid, Dec 7: half of the old 22).
 const DODGE_COST = 11;
 function dodge() {
+<<<<<<< HEAD
   if (drinkAct || restActive() || gaolerHooked()) return; // on the Gaoler's chain: no roll (foe-gaoler.js)
+=======
+  if (drinkAct || restActive()) return;
+  if (mode === "play" && parryBuffer("dodge")) return; // rolls at the parry's cancel point (parry.js)
+>>>>>>> 65d726d (0.49.3: shield parry (E), 3-parry stance break and riposte stab, enemy and Iven reactions)
   if (mode === "play" && roll > 0) {
     bufferPress("dodge");
     return;

@@ -36,7 +36,7 @@ let guardQueued = false,
 const GUARD_TAP = 0.3; // slide left to give from a blocked blow (spread over ~0.12 s)
 const guardInput = () => guardHeld || keys.has("KeyK");
 const canGuard = () =>
-  shieldOut && !shieldAct && !roll && !attack && !torchAct && guardBroken <= 0 && hurt <= 0.18 && !knockActive();
+  shieldOut && !shieldAct && !roll && !attack && !torchAct && guardBroken <= 0 && hurt <= 0.18 && !knockActive() && !parryLocked() && !riposte;
 function toggleShield() {
   if (mode !== "play" || roll || knockActive() || attack || torchAct || shieldAct || drinkAct || restActive()) return;
   if (!shieldOut && !planted) {

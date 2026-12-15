@@ -17,6 +17,7 @@ function update(dt) {
   zoneUpdate(dt); // zone 1 rooms, doors and puzzles (zone.js, zone-interact.js)
   campfireFlicker();
   updateGuard(dt);
+  updateParry(dt); // parry and riposte (parry.js)
   hurt = Math.max(0, hurt - dt);
   updateFlinch(dt);
   updateKnock(dt);
@@ -53,7 +54,7 @@ function update(dt) {
     // remaining travel the first time a frame was blocked by more than about two thirds).
     if (distance > 0 && rollDir.lengthSq() > 0) blockMove(player, rollDir.clone().multiplyScalar(distance));
   } else {
-    const input = attack || guardBroken > 0 || flinchLocked() ? vec(0, 0, 0) : movement();
+    const input = attack || guardBroken > 0 || flinchLocked() || parryLocked() ? vec(0, 0, 0) : movement();
     sprinting =
       !attack &&
       !drinkAct &&
@@ -127,8 +128,8 @@ function update(dt) {
     }
     // The move carries him forward, but not into Iven.
     let travel = officerMoveTravel(attack, t0, attack.time);
-    if (phase === "duel" && flatDist(player, keeper) < 1.35 + 0.78 * (IVEN_SIZE - 1)) travel = 0;
-    if (FOES.some((e) => e.active && e.state !== "dead" && e.state !== "perched" && flatDist(player, e.p) < e.D.r + 0.55 && Math.abs(Math.atan2(Math.sin(direction(player, e.p) - knight.rig.rotation.y), Math.cos(direction(player, e.p) - knight.rig.rotation.y))) < 0.9)) travel = 0;
+    if (phase === "duel" && !attack.riposte && flatDist(player, keeper) < 1.35 + 0.78 * (IVEN_SIZE - 1)) travel = 0;
+    if (!attack.riposte && FOES.some((e) => e.active && e.state !== "dead" && e.state !== "perched" && flatDist(player, e.p) < e.D.r + 0.55 && Math.abs(Math.atan2(Math.sin(direction(player, e.p) - knight.rig.rotation.y), Math.cos(direction(player, e.p) - knight.rig.rotation.y))) < 0.9)) travel = 0;
     if (travel > 0) {
       const y = knight.rig.rotation.y,
         before = player.clone();
