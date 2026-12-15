@@ -10,7 +10,9 @@ Blackout Keep is a third-person souls-like dungeon crawler in Three.js (r160) th
 Combat should feel like Elden Ring: committed swings, a dodge roll with invulnerability, stamina, lock-on, big
 bosses learned by watching them. The player is a watch officer carrying a torch; light is a strategic resource
 (plant the torch to free the sword hand for two-handed heavies). The lore gives the world texture but is not a
-plot to follow. Target: 5-6 hours, 6 areas, 8 bosses of rising difficulty; Iven, the 2.25 m bell-keeper of
+plot to follow. **Lore bible** (Reid's text, Dec 15): Claude project files
+`lore/lore-bible.md` (Veyr, the seventh day, Iven and Anja at the pipe, Mara, Elian). The relief-officer
+storyline in it is not followed. Target: 5-6 hours, 6 areas, 8 bosses of rising difficulty; Iven, the 2.25 m bell-keeper of
 the chapel (a head over the officer), is the tutorial boss. Current sprint (winter break): the first hour, built to a high bar.
 
 ## People and roles
