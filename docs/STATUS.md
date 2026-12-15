@@ -30,7 +30,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-0. **Zone 1 enemies** 0.47.0 on review/zone1-enemies-0470 (on top of the greybox branch) (plan: project files zone1-enemies/plan.md, approved).
+0. **Zone 1 enemies** 0.47.1 on review/zone1-enemies-0470 (0.47.1 = foe AI pass, foe-brain.js `FOE_AI`; main 0.45.2 merged in) (on top of the greybox branch) (plan: project files zone1-enemies/plan.md, approved).
    No merge to main until art AND enemies are in (Reid). Built: foes.js framework, Watchman / Crawler / Thrower on
    the hollowed officer body, 43 fodder by role, density check in zone_route.py. Tune `FOE`, `FOE_TYPES`,
    `FOE_MOVES`, `CINDER` (foes.js), poses `FOE_CARRY` / `FOE_KEYS` (foe-anim.js), placements in
@@ -48,6 +48,11 @@ with the officer and Iven rebuilt on real skeletons.
    src/world/zone.js + zone-interact.js; check tools/review/zone_route.py. Then: enemies (framework + Watchman,
    Crawler, Thrower, Gaoler; markers already placed), then art per branch (0.47.0 rooms 1-3 + bell tower,
    0.48.0 rooms 4-5, 0.49.0 rooms 6-9), then level scaling / rune tuning. Plan: project files zone1/plan.md.
+0. **Officer walk + stairs + ER speeds** 0.45.2 merged Dec 14 (Reid).
+   Default move is now the run (3.05), sprint 4.6, C toggles the 1.75 walk (`MOVE`, simulation.js). Walk: `WALK`
+   (officer-walk.js, `?walk=old` for A/B); stairs: `STAIR` + `officerStairs` (officer-anim.js). Check
+   `tools/review/officer_walk.py`. Known: explore run start with a 180 turn slides 0.33 m. Re-check Iven
+   balance against the faster sprint and zone 1 pacing (~15 min between bosses) against the faster default.
 
 0. **Slimmer officer chest + V taper** 0.45.1 merged Dec 14 (to tune, re-run
    production/characters/officer/slim/chest_slim.py with new SZ/SX on the main-0.44.5 officer.glb to tune; never run it twice on the same file).

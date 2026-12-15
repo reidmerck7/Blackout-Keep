@@ -33,6 +33,7 @@
   "src/animation/officer-clips.js",
   "src/animation/inertialize.js",
   "src/animation/officer-anim.js",
+  "src/animation/officer-walk.js",
   "src/animation/officer-rest.js",
   "src/animation/officer-hands.js",
   "src/animation/officer-shield.js",

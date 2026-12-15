@@ -1,6 +1,12 @@
 // Steering while exploring: turn rate (rad/s) of the travel direction for small heading changes.
 const STEER_RATE = 7,
   STEER_BEND = 0.6;
+// Movement speeds (m/s), set against Elden Ring (0.45.2; Astra's frame-stepped light-weapon refs, scaled to a
+// 1.8 m body: walk ~1.35, run ~3.0, sprint ~4.7). Like ER, the default is the run, exploring and fighting
+// alike (exploring used to default to a 1.75 walk); C toggles the walk; Shift sprints.
+const MOVE = { walk: 1.75, run: 3.05, sprint: 4.6 };
+let walkToggle = false;
+const moveSpeed = () => (walkToggle ? MOVE.walk : MOVE.run);
 function update(dt) {
   let sprinting = false;
   elapsed += dt;
@@ -57,7 +63,7 @@ function update(dt) {
       (keys.has("ShiftLeft") || keys.has("ShiftRight"));
     // In the fight he moves at a run (Reid: strafing felt painstakingly slow at 2.15 m/s).
     const wish = input.multiplyScalar(
-      drinkAct ? FLASK.walk : sprinting ? 3.9 : guarding > 0 ? Math.min(SHIELD.walk, phase === "duel" || foeFighting() ? 3.05 : 1.75) : phase === "duel" || foeFighting() ? 3.05 : 1.75,
+      drinkAct ? FLASK.walk : sprinting ? MOVE.sprint : guarding > 0 ? Math.min(SHIELD.walk, moveSpeed()) : moveSpeed(),
     );
     if (sprinting) stamina = Math.max(0, stamina - 10 * dt);
     // Exploring, a gentle change of heading (the camera steering him, 0.27.0) turns the travel instead of

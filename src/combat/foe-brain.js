@@ -304,10 +304,12 @@ function foeBrain(e, dt, d) {
       }
     }
     // 4b. A Thrower being run down: the ember flare in his face, or a step back out of reach (no cooldown).
-    if (e.type === "T" && d < 3.4) {
+    if (e.type === "T" && d < 4.6) {
       const closing = -travelVelocity.dot(vec(e.p.x - player.x, 0, e.p.z - player.z).normalize());
-      if ((closing < -1.5 || d < 2.4) && !e.flareAt || elapsed - (e.flareAt || 0) > 2.5) {
-        if (d < 2.9 && facingMe && foeTokensFree(e)) {
+      // Timed to the charge: a sprinting officer runs into the flare's 0.45 s windup.
+      const reach = 2.9 + Math.max(0, -closing) * 0.35;
+      if ((closing < -1.5 || d < 2.4) && (!e.flareAt || elapsed - e.flareAt > 2.5)) {
+        if (d < reach && facingMe && foeTokensFree(e)) {
           e.flareAt = elapsed;
           return foeGo(e, "flare");
         }

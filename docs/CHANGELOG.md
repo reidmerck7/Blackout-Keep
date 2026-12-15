@@ -2,6 +2,22 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.47.1 · Dec 15, 2026 (review/zone1-enemies-0470; main 0.45.2 merged in)
+Foe AI pass (Reid on 0.47.0: "same sophisticated level as Iven… almost pvp… complete moveset… focused on killing me
+and staying alive"; plan + research: project files zone1-enemies/ai-plan.md, no approval needed).
+- New src/combat/foe-brain.js (`FOE_AI`): reads the officer a reaction time late (swing, whiff, flask, roll + roll end,
+  turtling, back turned), scores moves by expected damage minus risk (softmax pick, like Iven), evades swings and
+  counters, retreats after two cuts, punishes flasks/whiffs/roll ends, 2 melee attack tokens + group slots (front,
+  flanks, Crawlers behind).
+- Full movesets (`FOE_MOVES`): Watchman combo, overhead, thrust, shield bash, guard-break kick, lunge, counter,
+  backstep, sidestep; Crawler pounce (knockdown), flurry, bite, skitter, hop (hit and run, hurt ones flee and re-hide);
+  Thrower lob, flick, scatter, flare, panic, backstep (keeps range, holds galleries, flares when run down).
+- Entrances: alert tells (Watchman shield rap, Thrower sparks, Crawler burst from below), idle life (patrols pause and
+  look, sentries shift and look round, breathing/sway/head look) so nobody stands frozen. Hidden foes are invisible
+  until they burst. Placement props/holes/doors come from the art thread's staging table.
+- foes.py: bot locks on, sprints, duels W2/C6a/T9 over 6 seeds.
+- Merged main 0.45.2 (officer walk, ER speeds, STAIR); officerStairs kept zone-aware (x-aware floor, past ZONE_EDGE).
+
 ## 0.47.0 · Dec 15, 2026 (review/zone1-enemies-0470, on review/zone1-greybox-0460)
 Zone 1 enemies, part 1 (plan: project files zone1-enemies/plan.md, Reid approved). Reid on 0.46.x: "exploration
 where you have to fight for each step".
@@ -71,6 +87,29 @@ Layout: Astra's package (project files zone1/), checked and fixed (zone1/layout-
   rested at; a new game starts at the gatehouse. Review starts: ?at=A|B|B2|C|landing.
 - tools/review/zone_route.py: route walk through the real collision, spiral, 1 m reachability flood, run-backs,
   13 mechanics. Now: first pass 11:13 (15 s per fodder), fires A 1:37, B 5:03, C 9:13; all pass.
+
+## 0.45.2 · Dec 14, 2026 (review/officer-walk-0470, merged to main Dec 14; built as 0.47.0, renumbered: zone 1 branches use 0.47.0)
+New officer walk, smooth stairs, and Elden Ring movement speeds (refs: Astra's frame-stepped ER light-weapon
+movement, project files officer-walk/; plan officer-walk/plan.md, Reid approved).
+- **Speeds** (Reid: "check base speed against similar games"): like ER, the default is the run, exploring and
+  fighting alike, 3.05 m/s (ER run ~3.0 scaled to 1.8 m); sprint 3.9 -> 4.6 (ER ~4.7); **C toggles the walk**
+  (1.75, Reid's pick). Exploring used to default to the 1.75 walk. `MOVE` in simulation.js.
+- **Walk**: an authored cycle (`officer-walk.js`, `WALK` table) replaces the CMU walk for the officer (Iven keeps
+  it; `?walk=old` for A/B). Footprints that never slide, each foot rocking heel -> flat -> ball; pelvis as high as
+  the planted legs allow; mocap upper body re-phased. Steps 0.68 -> 0.87 m, 2.6 -> 2.0 steps/s at 1.75 m/s
+  (ER-length steps at this speed would need a longer leg), ankles 14 cm apart (was 26), head bob 5.5 -> 4.9 cm,
+  walk jerk peak 114 -> 91 m/s^2, toe clearance >= 4 cm.
+- **Stairs**: each foot keeps its own tread offset; a planted foot keeps the tread it landed on (never toes in a
+  riser), a swinging foot looks ahead and rises in time; the offset is rate-limited (2.6 m/s) so no foot jumps a
+  riser in one frame (was ~0.18 m/frame at every tread edge). Feet now sit on the tread at the foot, not at the
+  hips. Small extra lean climbing at speed (`STAIR`). Worst jerk on the stairs ~1400 -> 300-450 m/s^2 (walk, run,
+  sprint, up and down; flat-ground run/sprint 150-220).
+- **Transitions** checked (walk <-> idle, run, sprint, roll, attack, lock-on strafe, 90/180 turns): worst jerk
+  equal or lower than the old walk in every case (walk stop 431 -> 171). officer_motion.py total slip 1.19 m
+  (baseline 1.21).
+- Known: starting off from standing with a 180 turn now happens at run speed and slides the planted feet 0.33 m
+  (0.05 when walking); `officerStandLag` was tuned for the walk start.
+- New check `tools/review/officer_walk.py [walk run sprint stairs trans]`; officer_motion.py takes TUNE.
 
 ## 0.45.1 · Dec 9, 2026 (review/slim-chest-0450, merged to main Dec 14)
 Reid on 0.45.0: "fantastic", keep a mild athletic V taper.
