@@ -12,6 +12,8 @@ Art gaps from Reid's playtest of 0.48.1.
 - Coffin lids lean against the three room 6 coffins (the crawlers inside have shoved them off).
 - Fix: two room 6 walls were filed under no room, so their greybox stood in front of the baked wall.
 - Known: room 5 leak check still finds 14 of 73k rays slipping through hairline joints (nothing visible in game).
+
+## 0.48.3 · Dec 15, 2026 (review/zone1-enemies-0470)
 Reid on 0.48.1: AI "great, but almost a little too difficult", wants "a larger variety of attacks", and enemy
 shield and weapon models. (Animation revamp waits for Astra's walk; art gaps + torch are the art thread's.)
 - Easier by ~15%: reads later (react W 0.26, C 0.22, T 0.28), fewer evades (W 0.22, C 0.35, T 0.38) and counters,
