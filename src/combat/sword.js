@@ -92,7 +92,8 @@ function swing(heavy, chained = false) {
   const full = M.root[M.root.length - 1][1];
   let room = full;
   if (phase === "duel") room = flatDist(player, keeper) - (1.35 + 0.78 * (IVEN_SIZE - 1));
-  const face = locked && phase === "duel" ? direction(player, keeper) : knight.rig.rotation.y,
+  else if (typeof foeLock !== "undefined" && foeLock) room = flatDist(player, foeLock.p) - (0.75 + foeLock.D.r);
+  const face = locked && lockTarget() ? direction(player, lockTarget()) : knight.rig.rotation.y,
     dir = vec(Math.sin(face), 0, Math.cos(face)),
     probe = player.clone();
   let free = 0;
@@ -123,6 +124,7 @@ function swingAcross(M) {
 // Called every frame of the hit window until the blade connects. Returns true on a hit.
 function resolveHit() {
   const M = attackMove();
+  if (phase !== "duel" && typeof foesResolveHit === "function") return foesResolveHit(M); // zone enemies (foes.js)
   // He is bigger than the reach was tuned for (0.12): his body starts further from his centre.
   // In the air (the falling sky) he is out of reach.
   // 0.42.0: he is out of reach while he hops or skips clear of a swing (iven-ai.js evade).
@@ -181,8 +183,11 @@ function knockOutIven() {
     setTimeout(() => gainRunes(RUNES.iven, "Iven Rusk"), 1500);
   }
 }
-function injure(amount, type) {
+// `from`: where the blow comes from (a zone enemy, foes.js); Iven when left out.
+let blowFrom = null;
+function injure(amount, type, from) {
   if (hurt > 0 || roll > 0 || knockActive()) return null; // down: nothing lands until he is up
+  blowFrom = from || null;
   // A raised shield facing the blow takes it (shield.js): chip damage, no stagger.
   amount *= guardMul(); // Guard (progress.js)
   const chip = blockHit(amount, type);

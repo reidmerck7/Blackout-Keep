@@ -357,6 +357,45 @@ for o in OPENINGS:
 def floor_at(x, y, z):
     hs = [h for h in heights(x, y, dyn=("P5",)) if abs(h[0] - z) < 0.6]
     return hs[0] if hs else None
+# Enemies thread (0.47.0, plan: project files zone1-enemies/plan.md). Reid's density rule: something every 15-20 m of
+# path. Every enemy gets a role and an optional group (a group wakes together):
+#   sentry (stands its post), patrol (walks its loop), ambush (hidden until ~4 m), drop (falls from the beams when
+#   you pass under), ranged (a Thrower holding a perch), sleeper (slumped, wakes when you come close or loot).
+def stair_floor(x, y, near):
+    hs = [h[0] for h in heights(x, y)]
+    return round(min(hs, key=lambda z: abs(z - near)), 2)
+ENEMIES += [
+    ("W1", "W", 1, (-14, 116.5, H), "N", None, "sleeper", None),
+    ("W2b", "W", 2, (-53, 109, H), "E", None, "sentry", None),
+    ("T4s", "T", 4, (-54, 35.5, M), "S", None, "ranged", None),
+    ("C4s", "C", 4, (-54, 60, stair_floor(-54, 60, 0)), "N", None, "drop", None),
+    ("W3m", "W", 3, (-12, 56, G), "E", None, "sentry", None),
+    ("C3d", "C", 3, (-20, 64, -3.42), "S", None, "drop", None),
+    ("W4c", "W", 4, (-38.5, 74.5, M), "N", None, "sentry", "door08"),
+    ("W4d", "W", 4, (-41.5, 74.5, M), "N", None, "sentry", "door08"),
+    ("C5", "C", 5, (20, 79, M), "W", None, "ambush", None),
+    ("W5d", "W", 5, (24, 62.5, M), "N", None, "sentry", None),
+    ("W6e1", "W", 6, (57, 96, G), "W", None, "sentry", None),
+    ("W6e2", "W", 6, (31, 102, M), "E", None, "sentry", None),
+    ("C6e", "C", 6, (44, 105, stair_floor(44, 105, -10)), "E", None, "drop", None),
+    ("T6", "T", 6, (56, 70, L), "W", None, "ranged", None),
+    ("W6c", "W", 6, (44, 58, L), "E", None, "sentry", None),
+    ("W9c", "W", 9, (10, 18.5, G), "E", None, "sentry", "u9"),
+    ("W9d", "W", 9, (10, 21.5, G), "E", None, "sentry", "u9"),
+    ("C9", "C", 9, (2, 8, G), "N", None, "ambush", None),
+    # gap fillers from zone_route.py's density check
+    ("W4e", "W", 4, (-45, 50, M), "N", None, "sentry", None),
+    ("C6d", "C", 6, (42, 70, stair_floor(42, 70, -10)), "W", None, "drop", None),
+    ("C9d", "C", 9, (26, 20, stair_floor(26, 20, -3)), "E", None, "drop", None),
+]
+PICKUPS += [  # small rune caches on corpses, where the route had nothing for >25 m
+    ("R1b", "runes", 1, (-30, 110.5, H), 30), ("R2c", "runes", 2, (-54, 86.5, H), 30), ("R7b", "runes", 7, (24, 37.5, stair_floor(24, 37.5, -10)), 60),
+    ("R9b", "runes", 9, (8, 10, M), 40), ("R4s", "runes", 4, (-54, 73, stair_floor(-54, 73, 2)), 30)]
+ROLES = {"W5a": ("patrol", None), "W5b": ("patrol", None), "W5c": ("patrol", None), "T3": ("ranged", None), "T5": ("ranged", None),
+         "T7": ("ranged", "armoury"), "T9": ("ranged", None), "C3": ("ambush", None), "C4": ("ambush", None), "C6a": ("ambush", None),
+         "C6b": ("ambush", None), "C6c": ("ambush", None), "C7": ("drop", "armoury"), "W7a": ("sentry", "armoury"),
+         "W7b": ("sentry", "armoury"), "W6a": ("sentry", "oss"), "W6b": ("sentry", "oss"), "G5": ("elite", None), "G8": ("elite", None)}
+ENEMIES = [e if len(e) > 6 else e + ROLES.get(e[0], ("sentry", None)) for e in ENEMIES]
 for kind, items in (("enemy", [(e[0], e[3]) for e in ENEMIES]), ("pickup", [(p[0], p[3]) for p in PICKUPS]),
                     ("control", [(c[0], c[2]) for c in CONTROLS]), ("fire", [(f[0], f[2]) for f in FIRES])):
     for i, (x, y, z) in items:
@@ -388,7 +427,7 @@ data = {
     "spiral": SPIRAL, "walls": WALLS,
     "openings": [[o[0], o[1][0], o[1][1]] + list(o[2]) + [o[3], o[4], o[5], o[6]] for o in OPENINGS],
     "fires": [[f[0], f[1]] + list(f[2]) + [f[3]] for f in FIRES], "spawn": list(SPAWN),
-    "enemies": [[e[0], e[1], e[2]] + list(e[3]) + [e[4], e[5]] for e in ENEMIES],
+    "enemies": [[e[0], e[1], e[2]] + list(e[3]) + list(e[4:8]) for e in ENEMIES],
     "pickups": [[p[0], p[1], p[2]] + list(p[3]) + [p[4]] for p in PICKUPS],
     "controls": [[c[0], c[1]] + list(c[2]) + [c[3]] for c in CONTROLS],
     "views": [[v[0]] + list(v[1]) for v in BELL_VIEWS],

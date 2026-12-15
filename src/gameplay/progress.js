@@ -90,7 +90,9 @@ function sfxRunes() {
 // Boss deaths drop at the arena door (falls and traps would use the last safe floor).
 function progressDeath() {
   const lost = PROG.drop ? PROG.drop.runes : 0;
-  PROG.drop = PROG.runes > 0 ? { runes: PROG.runes, x: RUNES.doorX, z: RUNES.doorZ } : null;
+  // In zone 1 the runes lie where he fell (bible: recoverable by touch); in the chapel, at its door.
+  const inZone = typeof ZONE !== "undefined" && ZONE.inside;
+  PROG.drop = PROG.runes > 0 ? (inZone ? { runes: PROG.runes, x: player.x, z: player.z, y: player.y } : { runes: PROG.runes, x: RUNES.doorX, z: RUNES.doorZ }) : null;
   PROG.runes = 0;
   runeShown = 0;
   PROG.deaths++;
@@ -162,7 +164,8 @@ function progressUpdate(dt) {
   dropMarker.visible = !!d;
   if (d) {
     animateMarker(dropMarker, d.x, d.z, clock);
-    if (hp > 0 && Math.hypot(player.x - d.x, player.z - d.z) < RUNES.touch) recoverDrop();
+    if (d.y !== undefined) dropMarker.position.y = d.y;
+    if (hp > 0 && Math.hypot(player.x - d.x, player.z - d.z) < RUNES.touch && (d.y === undefined || Math.abs(player.y - d.y) < 1.5)) recoverDrop();
   }
   RUNE_FINDS.forEach((f, i) => {
     findMarkers[i].visible = !PROG.taken.includes(f.id);

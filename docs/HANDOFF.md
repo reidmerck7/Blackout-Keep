@@ -56,6 +56,8 @@ the chapel (a head over the officer), is the tutorial boss. Current sprint (wint
 - Systems (0.40.0): `src/gameplay/progress.js` (runes, levels, stats, flasks, rune drop, save),
   `src/gameplay/rest.js` (campfire transition screen, level-up menu, respawn), `src/world/campfire.js`,
   `src/animation/officer-rest.js` (seated on the log with readjustments, drinking a flask).
+- Zone 1 enemies (0.47.0): `src/combat/foes.js` (brain, hits both ways, lock-on via `lockTarget()`, pots), `src/characters/foe-bodies.js`
+  (hollow.glb clones on the shared skeleton, gear), `src/animation/foe-anim.js` (poses). `injure(amount, type, from)`.
 - `src/combat/` `sword.js` (swing, resolveHit), `officer-moves.js` (authored attacks with hit / chain / dodge /
   move-cancel markers), `bellkeeper.js` (Iven's AI: eight moves since 0.18.0, circling/giving ground since 0.17.0, move choice by distance, variable wind-ups, chains, flurry
   punish, grate catch, phase two), `iven-moves.js` (Iven's authored moves), `iven-clapper.js` (clapper + verlet chain). `iven-skyfall.js` (Falling sky leap), `iven-punish.js` (3-hit answer: shockwave knockdown, 0.37.0).

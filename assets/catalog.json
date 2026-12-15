@@ -51,5 +51,6 @@
   "double_door.glb": "assets/props/chapel/double_door.glb",
   "chapel_furniture.glb": "assets/props/chapel/chapel_furniture.glb",
   "chapel_dressing.glb": "assets/props/chapel/chapel_dressing.glb",
-  "campfire.glb": "assets/props/campfire.glb"
+  "campfire.glb": "assets/props/campfire.glb",
+  "hollow.glb": "assets/characters/hollow.glb"
 }

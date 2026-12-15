@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.46.2 on review/zone1-greybox-0460 (zone 1 greybox); main is 0.45.1
+**Current build:** 0.47.0 on review/zone1-enemies-0470 (on top of review/zone1-greybox-0460 0.46.2); main is 0.45.1
 **Main branch:** 0.45.1, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -30,6 +30,14 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
+0. **Zone 1 enemies** 0.47.0 on review/zone1-enemies-0470 (on top of the greybox branch) (plan: project files zone1-enemies/plan.md, approved).
+   No merge to main until art AND enemies are in (Reid). Built: foes.js framework, Watchman / Crawler / Thrower on
+   the hollowed officer body, 43 fodder by role, density check in zone_route.py. Tune `FOE`, `FOE_TYPES`,
+   `FOE_MOVES`, `CINDER` (foes.js), poses `FOE_CARRY` / `FOE_KEYS` (foe-anim.js), placements in
+   zone1_layout.py (ENEMIES rows carry role + group; rerun it). Checks: tools/review/foes.py, zone_route.py.
+   Next: 0.47.1 Gaoler (Rodin Low body + Blender chain-hook, fog-sealed fight in rooms 8 and 5) and the Crawler's
+   Rodin body, both from Astra's turnarounds (brief: zone1-enemies/astra-enemies-brief.md, Reid relays); 0.47.2
+   Reid's feedback + Astra's move timings. Then the art pass (0.48-0.50).
 0. **Zone 1 greybox** 0.46.2 on review/zone1-greybox-0460, awaiting Reid (0.46.0: "looks good"; 0.46.1 spiral + roofs; 0.46.2 perf + spiral flicker).
    Art pass musts (Reid): closed shells with no gaps (corner/junction kit pieces, lathed spiral tower, leak check),
    hallways not square tubes (arches, ribs, uneven widths), perf: chapel culled deep in the zone, never toggle lights.

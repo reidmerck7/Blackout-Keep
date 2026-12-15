@@ -96,8 +96,10 @@ function view(dt) {
   cameraSnap = false;
   let aim = focus.clone().addScaledVector(behind, -2.75).add(side);
   aim.y -= pitch * 0.72 + 0.42;
-  if (locked) {
+  if (locked && phase === "duel") {
     aim.lerp(keeper.clone().add(vec(0, 1.22 + 0.7 * ivenAir, 0)), 0.7);
+  } else if (locked && lockTarget()) {
+    aim.lerp(lockTarget().clone().add(vec(0, foeLock && foeLock.D.low ? 0.55 : 1.15, 0)), 0.6); // a zone enemy (foes.js)
   }
   knockoutCamera(dt, aim);
   camera.lookAt(aim);

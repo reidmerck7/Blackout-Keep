@@ -23,7 +23,7 @@ function freezeHit(seconds) {
 function officerFlinch(type) {
   const size = LARGE_BLOWS[type] ? "large" : "medium",
     H = HURT[size],
-    from = direction(player, keeper);
+    from = direction(player, blowFrom || keeper);
   hurtState.size = size;
   hurtState.from = from;
   hurt = H.time;

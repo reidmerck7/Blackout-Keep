@@ -1,0 +1,150 @@
+/* Bodies for the zone's enemies (0.47.0): the hollowed old watch. The Watchman and the Cinder Thrower are the
+   officer's own body, rotted (assets/characters/hollow.glb from production/characters/hollow/hollow_build.py:
+   16k triangles, greyed and grimed maps), on the same skeleton and control joints (bindRiggedModel), so every
+   pose tool works on them. Gear is small built geometry: a kettle helm, a round shield and a notched sword for
+   the Watchman; a hood, a satchel and a cinder pot for the Thrower. The Crawler uses the same body crawling on
+   all fours until its own sculpted body (Rodin) lands in 0.47.1.
+   One material per type; every rig stays in the scene (so the shader warm-up compiles it) and is only shown
+   while its room is. */
+modelsNeeded.add("foes");
+const FOE_TINT = { W: 0xffffff, T: 0xe6d2bc, C: 0xb8b0a4 };
+
+// A skinned glTF scene, cloned with its own skeleton (three's SkeletonUtils.clone, which isn't vendored).
+function foeCloneScene(src) {
+  const clone = src.clone(true),
+    map = new Map();
+  const walk = (a, b) => {
+    map.set(a, b);
+    for (let i = 0; i < a.children.length; i++) walk(a.children[i], b.children[i]);
+  };
+  walk(src, clone);
+  src.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    const c = map.get(o);
+    c.skeleton = new T.Skeleton(o.skeleton.bones.map((b) => map.get(b)), o.skeleton.boneInverses);
+    c.bind(c.skeleton, o.bindMatrix);
+  });
+  return clone;
+}
+
+const FOE_GEAR = (() => {
+  const iron = new T.MeshStandardMaterial({ color: 0x4a4640, roughness: 0.7, metalness: 0.6 }),
+    rust = new T.MeshStandardMaterial({ color: 0x5a3a28, roughness: 0.85, metalness: 0.35 }),
+    wood = new T.MeshStandardMaterial({ color: 0x3a2c20, roughness: 0.9, metalness: 0 }),
+    cloth = new T.MeshStandardMaterial({ color: 0x2e2a26, roughness: 1, metalness: 0, side: T.DoubleSide }),
+    ember = new T.MeshStandardMaterial({ color: 0x3a1a0a, emissive: 0xff5a10, emissiveIntensity: 1.6, roughness: 0.6 });
+  // Kettle helm: a dome and a wide brim (lathe), in the head control's frame.
+  const helmPts = [];
+  for (let i = 0; i <= 8; i++) {
+    const a = (i / 8) * Math.PI * 0.5;
+    helmPts.push(new T.Vector2(Math.max(0.001, 0.128 * Math.sin(a)), 0.13 * Math.cos(a)));
+  }
+  helmPts.push(new T.Vector2(0.135, -0.005), new T.Vector2(0.2, -0.035), new T.Vector2(0.2, -0.045), new T.Vector2(0.128, -0.02));
+  const helm = new T.LatheGeometry(helmPts.reverse(), 18);
+  // Round shield: +z out of the face, origin on its back (SHIELD_MOUNT convention, officer-shield.js).
+  const shield = new T.CylinderGeometry(0.29, 0.29, 0.035, 22).rotateX(Math.PI / 2).translate(0, 0, 0.03);
+  const boss = new T.SphereGeometry(0.07, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).translate(0, 0, 0.045);
+  const rim = new T.TorusGeometry(0.29, 0.012, 6, 28).translate(0, 0, 0.03);
+  // Sword: blade along +z from the fist, a crossguard, a short grip behind.
+  const blade = new T.BoxGeometry(0.045, 0.012, 0.78).translate(0, 0, 0.47);
+  const guard = new T.BoxGeometry(0.2, 0.025, 0.03).translate(0, 0, 0.07);
+  const grip = new T.CylinderGeometry(0.016, 0.016, 0.16, 6).rotateX(Math.PI / 2).translate(0, 0, -0.02);
+  // Hood: an open cone over the head and shoulders.
+  const hood = new T.CylinderGeometry(0.1, 0.24, 0.5, 14, 1, true).translate(0, 0.1, -0.03);
+  const satchel = new T.BoxGeometry(0.22, 0.2, 0.1);
+  const pot = new T.SphereGeometry(0.085, 10, 8);
+  return { iron, rust, wood, cloth, ember, helm, shield, boss, rim, blade, guard, grip, hood, satchel, pot };
+})();
+function foeGear(e) {
+  const G = FOE_GEAR,
+    f = e.f,
+    c = f.ctrl,
+    add = (parent, geo, mat, p = [0, 0, 0], r = [0, 0, 0]) => {
+      const m = new T.Mesh(geo, mat);
+      m.position.fromArray(p);
+      m.rotation.set(...r);
+      m.castShadow = true;
+      parent.add(m);
+      return m;
+    };
+  if (e.type === "W") {
+    add(c.head, G.helm, G.iron, [0, 0.1, 0.005], [-0.12, 0, 0]);
+    const s = new T.Group();
+    add(s, G.shield, G.wood);
+    add(s, G.boss, G.iron);
+    add(s, G.rim, G.rust);
+    c.forearmL.add(s);
+    s.position.fromArray(SHIELD_MOUNT.arm.p);
+    s.quaternion.fromArray(SHIELD_MOUNT.arm.q);
+    const w = new T.Group();
+    add(w, G.blade, G.rust);
+    add(w, G.guard, G.iron);
+    add(w, G.grip, G.wood);
+    c.handR.add(w);
+    w.position.set(0.0, -0.075, 0.02);
+    f.foeSword = w;
+  } else if (e.type === "T") {
+    add(c.head, G.hood, G.cloth, [0, 0.02, 0], [-0.25, 0, 0]);
+    add(c.hips, G.satchel, G.cloth, [0.22, 0.02, 0.05], [0, 0, 0.15]);
+    f.foePot = add(c.handR, G.pot, G.ember, [0, -0.1, 0.03]);
+  }
+}
+// Close the fists (the finger chains of officer-hands.js, bent once).
+function foeFists(f) {
+  for (const H of officerHandRig(f.ctrl)) {
+    H.fingers.forEach((d, i) => {
+      const b = HAND_POSES.fist[HAND_FINGERS[i]];
+      d.joints.forEach((j, k) => j.quaternion.setFromAxisAngle(d.axis[k], b[k]));
+    });
+    const tb = HAND_POSES.fist.thumb;
+    H.thumb.joints.forEach((j, k) => j.quaternion.setFromAxisAngle(H.thumb.axis[k], tb[k]));
+  }
+}
+const foeMats = {};
+function foeBuild(e, gltf) {
+  const f = figure();
+  e.f = f;
+  const scene0 = foeCloneScene(gltf.scene);
+  const { skin, ctrl } = bindRiggedModel(f, { scene: scene0 }, OFFICER_JOINTS.concat(OFFICER_FINGERS), "foe-" + e.id);
+  if (!foeMats[e.type]) {
+    const m = skin.material.clone();
+    m.color.set(FOE_TINT[e.type]);
+    m.metalness = 1;
+    m.roughness = 1;
+    m.envMapIntensity = 0.6;
+    foeMats[e.type] = m;
+  }
+  skin.material = foeMats[e.type];
+  // Culled by a generous sphere round the body (the bind-pose bounds don't follow the skinning).
+  skin.geometry.boundingSphere = new T.Sphere(new T.Vector3(0, 0.9, 0), 1.7);
+  skin.frustumCulled = true;
+  f.ctrl = ctrl;
+  f.body = ctrl.body;
+  f.head = ctrl.head;
+  f.arms = [
+    { upper: ctrl.upperArmL, lower: ctrl.forearmL, hand: ctrl.handL, s: 1 },
+    { upper: ctrl.upperArmR, lower: ctrl.forearmR, hand: ctrl.handR, s: -1 },
+  ];
+  f.legs = [
+    { thigh: ctrl.thighR, shin: ctrl.shinR, ankle: ctrl.footR, s: -1 },
+    { thigh: ctrl.thighL, shin: ctrl.shinL, ankle: ctrl.footL, s: 1 },
+  ];
+  f.skin = skin;
+  foeFists(f);
+  foeGear(e);
+  f.rig.position.copy(e.p);
+  f.rig.rotation.y = e.yaw;
+  f.rig.visible = e.state !== "perched";
+}
+new GLTFLoader(loadManager).load(
+  (window.EMBED || {})["hollow.glb"] || window.assetPaths["hollow.glb"],
+  (gltf) => {
+    for (const e of FOES) foeBuild(e, gltf);
+    modelReady("foes");
+  },
+  undefined,
+  (e) => {
+    console.error("hollow.glb failed to load", e);
+    modelReady("foes");
+  },
+);

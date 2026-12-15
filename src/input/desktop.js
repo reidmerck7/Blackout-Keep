@@ -83,7 +83,7 @@ addEventListener("keydown", (e) => {
       if (phase === "duel") {
         locked = !locked;
         announce(locked ? "Focus held on Iven" : "Free look", 1.15);
-      }
+      } else if (phase === "walk" && typeof foeToggleLock === "function") foeToggleLock(); // zone enemies (foes.js)
       break;
     case "Escape":
     case "KeyP":

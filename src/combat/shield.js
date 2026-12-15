@@ -92,14 +92,14 @@ function updateGuard(dt) {
 // Where a blow meets the raised shield: its face, or in front of his chest if the model isn't there.
 function shieldContact() {
   if (typeof shieldModel !== "undefined" && shieldModel.parent) return shieldModel.getWorldPosition(vec());
-  const t = direction(player, keeper);
+  const t = direction(player, blowFrom || keeper);
   return player.clone().add(vec(Math.sin(t) * 0.45, 1.3, Math.cos(t) * 0.45));
 }
 // Called by injure(). Returns null if the block missed, else the damage that still lands.
 function blockHit(amount, type) {
   if (guarding < 0.6) return null;
   const yaw = knight.rig.rotation.y,
-    toIven = direction(player, keeper);
+    toIven = direction(player, blowFrom || keeper);
   if (Math.cos(toIven - yaw) < SHIELD.arc) return null;
   const cost = SHIELD.cost[type] || SHIELD.cost.default;
   shieldJoltSize = clamp(cost / SHIELD.cost.slam, 0.4, 1);

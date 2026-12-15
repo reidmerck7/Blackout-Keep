@@ -26,8 +26,8 @@ function update(dt) {
   }
   if (keys.has("ArrowLeft")) cameraYaw += dt * 1.85;
   if (keys.has("ArrowRight")) cameraYaw -= dt * 1.85;
-  if (locked && phase === "duel") {
-    let desired = direction(keeper, player);
+  if (locked && lockTarget()) {
+    let desired = direction(lockTarget(), player);
     cameraYaw = turn(cameraYaw, desired, dt * 5);
   }
   followViewYaw(dt);
@@ -57,14 +57,14 @@ function update(dt) {
       (keys.has("ShiftLeft") || keys.has("ShiftRight"));
     // In the fight he moves at a run (Reid: strafing felt painstakingly slow at 2.15 m/s).
     const wish = input.multiplyScalar(
-      drinkAct ? FLASK.walk : sprinting ? 3.9 : guarding > 0 ? Math.min(SHIELD.walk, phase === "duel" ? 3.05 : 1.75) : phase === "duel" ? 3.05 : 1.75,
+      drinkAct ? FLASK.walk : sprinting ? 3.9 : guarding > 0 ? Math.min(SHIELD.walk, phase === "duel" || foeFighting() ? 3.05 : 1.75) : phase === "duel" || foeFighting() ? 3.05 : 1.75,
     );
     if (sprinting) stamina = Math.max(0, stamina - 10 * dt);
     // Exploring, a gentle change of heading (the camera steering him, 0.27.0) turns the travel instead of
     // cutting across it: cutting the corner slowed a sprint from 3.9 to ~2.9 m/s on a fast camera swing,
     // so the stride stuttered. Key changes past ~35 degrees and the duel keep the old blend.
     const speedNow = travelVelocity.length(),
-      bend = speedNow > 0.3 && wish.lengthSq() > 0 && phase !== "duel" ? travelVelocity.angleTo(wish) : 0;
+      bend = speedNow > 0.3 && wish.lengthSq() > 0 && phase !== "duel" && !foeFighting() ? travelVelocity.angleTo(wish) : 0;
     if (bend > 1e-4 && bend < STEER_BEND) {
       const yawNow = Math.atan2(travelVelocity.x, travelVelocity.z),
         yawTo = turn(yawNow, Math.atan2(wish.x, wish.z), Math.min(1, (dt * STEER_RATE) / bend));
@@ -74,7 +74,7 @@ function update(dt) {
     travelVelocity.add(
       change.clampLength(
         0,
-        dt * (wish.lengthSq() > 0 ? (phase === "duel" ? 12 : 8.4) : 10.3),
+        dt * (wish.lengthSq() > 0 ? (phase === "duel" || foeFighting() ? 12 : 8.4) : 10.3),
       ),
     );
     walkSpeed = travelVelocity.length();
@@ -95,10 +95,10 @@ function update(dt) {
           dt * 13,
         );
     }
-    if (locked && !attack && !knockActive())
+    if (locked && lockTarget() && !attack && !knockActive())
       knight.rig.rotation.y = turn(
         knight.rig.rotation.y,
-        direction(player, keeper),
+        direction(player, lockTarget()),
         dt * 13,
       );
   }
@@ -110,8 +110,8 @@ function update(dt) {
     if (t0 < M.steerUntil) {
       const input = movement(),
         want =
-          locked && phase === "duel"
-            ? direction(player, keeper)
+          locked && lockTarget()
+            ? direction(player, lockTarget())
             : input.lengthSq() > 0.1
               ? Math.atan2(input.x, input.z)
               : null;
@@ -122,6 +122,7 @@ function update(dt) {
     // The move carries him forward, but not into Iven.
     let travel = officerMoveTravel(attack, t0, attack.time);
     if (phase === "duel" && flatDist(player, keeper) < 1.35 + 0.78 * (IVEN_SIZE - 1)) travel = 0;
+    if (FOES.some((e) => e.active && e.state !== "dead" && e.state !== "perched" && flatDist(player, e.p) < e.D.r + 0.55 && Math.abs(Math.atan2(Math.sin(direction(player, e.p) - knight.rig.rotation.y), Math.cos(direction(player, e.p) - knight.rig.rotation.y))) < 0.9)) travel = 0;
     if (travel > 0) {
       const y = knight.rig.rotation.y,
         before = player.clone();
@@ -163,9 +164,10 @@ function update(dt) {
   } else if (!roll && !sprinting)
     stamina = Math.min(
       maxStamina(),
-      stamina + (phase === "duel" ? 17 : 30) * (guarding > 0 ? SHIELD.regen : 1) * dt,
+      stamina + (phase === "duel" || foeFighting() ? 17 : 30) * (guarding > 0 ? SHIELD.regen : 1) * dt,
     );
   keeperAI(dt);
+  foesUpdate(dt); // zone 1 enemies (foes.js)
   if (roll > 0) roll = Math.max(0, roll - dt);
   if (!specialHint && player.z < 7 && phase === "walk") {
     specialHint = true;

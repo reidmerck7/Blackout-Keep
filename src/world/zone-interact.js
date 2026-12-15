@@ -76,6 +76,7 @@ const ZONE_ENEMY = {
 };
 // Enemy markers: a ghost body at the spawn, facing its way, a label, and its patrol loop.
 for (const [id, type, room, X, Y, Z, look, patrol] of ZONE1.enemies) {
+  if (type !== "G") continue; // 0.47.0: Watchmen, Crawlers and Throwers are real (foes.js); the Gaoler is 0.47.1
   const E = ZONE_ENEMY[type], g = new T.Group();
   const mat = new T.MeshStandardMaterial({ color: E.color, transparent: true, opacity: 0.55, roughness: 0.7, emissive: E.color, emissiveIntensity: 0.15 });
   const body = new T.Mesh(new T.CylinderGeometry(E.r * 0.8, E.r, E.h, 12), mat);

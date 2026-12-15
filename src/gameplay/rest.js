@@ -45,6 +45,10 @@ function startRest() {
     announce("You cannot rest while Iven hunts you.", 2);
     return true;
   }
+  if (typeof foeFighting !== "undefined" && FOES.some((e) => e.active && (e.state === "fight" || e.state === "attack") && flatDist(e.p, player) < 20)) {
+    announce("You cannot rest with enemies near.", 2);
+    return true;
+  }
   PROG.fire = CAMPFIRE.id;
   restAct = { stage: "in", t: 0, restored: false,
     from: { x: player.x, z: player.z, yaw: knight.rig.rotation.y, cameraYaw, pitch } };
@@ -78,6 +82,7 @@ function advanceRest(dt) {
       stamina = maxStamina();
       PROG.flasks = flaskMax();
       if (typeof resetBreakables !== "undefined") resetBreakables();
+      if (typeof foesReset !== "undefined") foesReset(); // the zone's enemies stand again (foes.js)
       saveProgress();
       // He is seated on the log when the screen lifts (officer-rest.js), facing the fire.
       player.set(CAMPFIRE.seat.x, 0, CAMPFIRE.seat.z);

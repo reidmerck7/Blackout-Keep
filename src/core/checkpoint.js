@@ -36,6 +36,7 @@ function reset(near = false, keepKit = false) {
   if (typeof skyfallReset !== "undefined") skyfallReset();
   if (typeof punishReset !== "undefined") punishReset();
   if (typeof resetBreakables !== "undefined") resetBreakables();
+  if (typeof foesReset !== "undefined") foesReset(); // zone enemies respawn (foes.js)
   if (typeof iven2 !== "undefined") Object.assign(iven2, { last: [], hits: [], quick: false, tolled: false, pace: null, side: 1 });
   if (typeof ivenAIReset !== "undefined") ivenAIReset();
   clearBuffer();

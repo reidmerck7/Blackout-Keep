@@ -3,6 +3,9 @@
 1. Route: walks the timed cross-branch route through the real collision at walk speed (everything opened),
    prints where it gets stuck, the metres walked, and first-pass times at 1.4 m/s plus fights
    (15 s per fodder marker passed within 6 m on the same floor, 60 s for the Gaoler) at each fire and the arch.
+   Density (0.47.0, Reid: "fight for each step"): gaps over 20 m with no enemy, pickup, control or fire are listed;
+   over 25 m fails
+   (40 m next to a campfire, whose room is kept safe).
 2. Spiral: down the whole descent stair and back up.
 3. Reach: flood fill on a 1 m grid from the spawn (all doors open): every pickup, control, fire and enemy
    marker must be reachable; then with doors as they start: what the player can reach on a fresh game.
@@ -43,9 +46,11 @@ JS = r"""
   const route = ZONE1.route.filter((p) => p !== 'spiral');
   place(route[0][0], route[0][1], 6.84);
   const enemies = ZONE1.enemies.map(([id, type, room, X, Y, Z]) => ({ id, type, X, Y, Z, met: false }));
-  let walked = 0, fight = 0, times = {}, stuck = [];
+  const meets = []; let walked = 0, fight = 0, times = {}, stuck = [];
   const meet = () => { const [x, y, z] = P();
-    for (const e of enemies) if (!e.met && Math.hypot(e.X - x, e.Y - y) < (e.type === 'G' ? 9 : 6) && Math.abs(e.Z - z) < 1.6) { e.met = true; fight += e.type === 'G' ? 60 : 15; } };
+    for (const e of enemies) if (!e.met && Math.hypot(e.X - x, e.Y - y) < (e.type === 'G' ? 9 : 6) && Math.abs(e.Z - z) < 1.6) { e.met = true; meets.push([walked, e.id]); fight += e.type === 'G' ? 60 : 15; } };
+  const things = ZONE1.pickups.map(([id, , , X, Y, Z]) => ({ id, X, Y, Z })).concat(ZONE1.controls.map(([id, , X, Y, Z]) => ({ id, X, Y, Z })), ZONE1.fires.map(([id, , X, Y, Z]) => ({ id: 'fire ' + id, X, Y, Z })));
+  const near = () => { const [x, y, z] = P(); for (const e of things) if (!e.met && Math.hypot(e.X - x, e.Y - y) < 6 && Math.abs(e.Z - z) < 1.6) { e.met = true; meets.push([walked, e.id]); } };
   const fires = ZONE1.fires.map(([id, , X, Y, Z]) => ({ id, X, Y, Z }));
   for (let i = 1; i < route.length; i++) {
     const [X, Y] = route[i], [x0, y0] = P();
@@ -55,13 +60,14 @@ JS = r"""
     for (let k = 1; k <= n && ok; k++) {
       const w = walkTo(x0 + (X - x0) * k / n, y0 + (Y - y0) * k / n, 1.75);
       if (w === null) { ok = false; break; }
-      walked += w; meet();
+      walked += w; meet(); near();
       const [x, y, z] = P();
       for (const f of fires) if (!(f.id in times) && Math.hypot(f.X - x, f.Y - y) < 2.5 && Math.abs(f.Z - z) < 1.2) times[f.id] = walked / 1.4 + fight;
     }
     if (!ok) { stuck.push([i, route[i], P().map((v) => +v.toFixed(2))]); place(X, Y, P()[2]); }
   }
-  out.route = { walked: +walked.toFixed(1), fight, total: walked / 1.4 + fight, fires: times, met: enemies.filter((e) => e.met).map((e) => e.id), stuck };
+  out.route = { walked: +walked.toFixed(1), fight, total: walked / 1.4 + fight, fires: times, gaps: (() => { const m = meets.slice().sort((a, b) => a[0] - b[0]); const g = []; let last = [0, 'start'];
+    for (const x of m.concat([[walked, 'end']])) { if (x[0] - last[0] > 20) g.push([+(x[0] - last[0]).toFixed(0), last[1], x[1]]); last = x; } return g; })(), met: enemies.filter((e) => e.met).map((e) => e.id), stuck };
   // 2. the spiral, down and back up
   {
     const S = ZONE1.spiral; place(-12, 76, 6.84);
@@ -161,6 +167,11 @@ async def main():
     mm = lambda s: "%d:%02d" % divmod(round(s), 60)
     print("route: %.0f m walked, %d s fights, first pass %s; fires %s; fights met %d" % (
         R["walked"], R["fight"], mm(R["total"]), ", ".join("%s %s" % (k, mm(v)) for k, v in sorted(R["fires"].items(), key=lambda kv: kv[1])), len(R["met"])))
+    print("gaps over 20 m between encounters, pickups, controls or fires on the route: %s" % (", ".join("%d m (%s to %s)" % tuple(g) for g in R["gaps"]) or "none"))
+    for g in R["gaps"]:
+        # The walk to a campfire and back is its safe room (fire A sits off the route in the hub): 40 m allowed.
+        if g[0] > (40 if "fire" in g[1] + g[2] else 25):
+            fails.append("density: %d m with nothing between %s and %s" % tuple(g))
     for s in R["stuck"]:
         fails.append("route stuck before waypoint %d %s at %s" % tuple(s))
     S = r["spiral"]

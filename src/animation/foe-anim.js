@@ -1,0 +1,309 @@
+/* Poses for the zone's enemies (0.47.0). Each frame, per shown foe:
+   1. locomotion: the officer's motion-capture walk / jog / run (officerClips, read only) blended by speed, or the
+      Crawler's own four-legged gait;
+   2. the type's carriage (the hollows' hunch, the Watchman's shield and sword, the Thrower's pot, the crawl);
+   3. the state: an attack's keyed poses (FOE_KEYS), a flinch, waking, dropping in, dying.
+   Keys are extra rotations [x, y, z] (radians, the control's local axes, applied after the base) per joint, and
+   body offsets (by: down / up, bz: forward). Officer animation files are not changed. */
+const FOE_CLIP_W = (v) => {
+  const w = { stand: 0, walk: 0, jog: 0, run: 0 };
+  v = Math.abs(v);
+  if (v < 0.9) (w.stand = 1 - ease(v / 0.9)), (w.walk = 1 - w.stand);
+  else if (v < 2.2) w.walk = 1;
+  else if (v < 2.8) (w.jog = ease((v - 2.2) / 0.6)), (w.walk = 1 - w.jog);
+  else w.run = 1;
+  return w;
+};
+const _fq = new T.Quaternion(),
+  _fq2 = new T.Quaternion(),
+  _fe = new T.Euler(),
+  _fv = new T.Vector3();
+function foeSample(clip, phase, k, out) {
+  const rows = clip.frames,
+    n = rows.length,
+    x = (((phase % 1) + 1) % 1) * n,
+    i = Math.floor(x) % n,
+    j = clip.loop ? (i + 1) % n : Math.min(i + 1, n - 1),
+    u = x - Math.floor(x),
+    o = k * 4;
+  _fq.set(rows[i][o], rows[i][o + 1], rows[i][o + 2], rows[i][o + 3]);
+  _fq2.set(rows[j][o], rows[j][o + 1], rows[j][o + 2], rows[j][o + 3]);
+  return out.slerpQuaternions(_fq, _fq2, u);
+}
+function foeSampleOff(clip, phase, out) {
+  const rows = clip.frames,
+    n = rows.length,
+    x = (((phase % 1) + 1) % 1) * n,
+    i = Math.floor(x) % n,
+    j = clip.loop ? (i + 1) % n : Math.min(i + 1, n - 1),
+    u = x - Math.floor(x),
+    o = officerClips.controls.length * 4;
+  return out.set(
+    T.MathUtils.lerp(rows[i][o], rows[j][o], u),
+    T.MathUtils.lerp(rows[i][o + 1], rows[j][o + 1], u),
+    T.MathUtils.lerp(rows[i][o + 2], rows[j][o + 2], u),
+  );
+}
+// Carriage per type (always on), and the Crawler's crawl base.
+const FOE_CARRY = {
+  W: { spine: [0.14, 0, 0], neck: [0.12, 0, 0], upperArmR: [-0.3, 0, -0.12], forearmR: [-0.75, 0, 0], upperArmL: [-0.25, 0, 0.1], forearmL: [-0.5, 0, 0] },
+  T: { spine: [0.2, 0, 0], chest: [0.08, 0, 0], neck: [0.15, 0, 0], upperArmR: [-0.35, 0, -0.1], forearmR: [-1.0, 0, 0], upperArmL: [-0.1, 0, 0.12], forearmL: [-0.3, 0, 0] },
+  C: { hips: [0.75, 0, 0], spine: [0.35, 0, 0], chest: [0.3, 0, 0], neck: [-0.55, 0, 0], head: [-0.45, 0, 0],
+    thighL: [-1.95, 0, 0.12], thighR: [-1.95, 0, -0.12], shinL: [2.25, 0, 0], shinR: [2.25, 0, 0], footL: [-0.5, 0, 0], footR: [-0.5, 0, 0],
+    upperArmL: [-1.75, 0, 0.18], upperArmR: [-1.75, 0, -0.18], forearmL: [-0.35, 0, 0], forearmR: [-0.35, 0, 0], by: -0.52 },
+};
+const FOE_GUARD = { upperArmL: [-0.75, 0.25, 0.3], forearmL: [-1.05, 0, 0] }; // the Watchman's shield raised
+// Attack keys: [time, pose]. Poses add to the carriage.
+const FOE_KEYS = {
+  combo: [
+    [0, {}],
+    [0.5, { spine: [0.05, -0.6, 0], chest: [0, -0.3, 0], upperArmR: [0.0, -0.55, -1.35], forearmR: [0.35, 0, 0] }],
+    [0.62, { spine: [0.1, -0.45, 0], chest: [0, -0.2, 0], upperArmR: [0.05, -0.3, -1.35], forearmR: [0.45, 0, 0] }],
+    [0.8, { spine: [0.2, 0.55, 0], chest: [0, 0.3, 0], upperArmR: [0.1, 1.55, -1.3], forearmR: [0.6, 0, 0], bz: 0.05 }],
+    [1.05, { spine: [0.15, 0.5, 0], chest: [0, 0.35, 0], upperArmR: [-0.1, 1.7, -1.5], forearmR: [0.4, 0, 0] }],
+    [1.38, { spine: [0.2, -0.55, 0], chest: [0, -0.3, 0], upperArmR: [0.1, -0.5, -1.3], forearmR: [0.6, 0, 0], bz: 0.05 }],
+    [2.05, {}],
+  ],
+  overhead: [
+    [0, {}],
+    [0.75, { spine: [-0.2, -0.15, 0], upperArmR: [-2.55, 0, 0.1], forearmR: [-0.4, 0, 0], upperArmL: [-0.6, 0, 0.3], by: -0.04 }],
+    [0.92, { spine: [-0.22, -0.15, 0], upperArmR: [-2.7, 0, 0.1], forearmR: [-0.5, 0, 0], by: -0.04 }],
+    [1.08, { spine: [0.45, 0.1, 0], chest: [0.15, 0, 0], upperArmR: [-0.6, 0, 0.05], forearmR: [0.5, 0, 0], by: -0.12, bz: 0.1 }],
+    [1.95, {}],
+  ],
+  bash: [
+    [0, {}],
+    [0.3, { spine: [0.05, -0.55, 0], upperArmL: [-1.0, 0.4, 0.35], forearmL: [-1.2, 0, 0], by: -0.05 }],
+    [0.48, { spine: [0.2, 0.35, 0], upperArmL: [-1.45, -0.25, 0.2], forearmL: [-0.5, 0, 0], bz: 0.12 }],
+    [1.2, {}],
+  ],
+  lob: [
+    [0, {}],
+    [0.7, { spine: [-0.15, -0.35, 0], upperArmR: [-2.5, 0, -0.35], forearmR: [-0.3, 0, 0], upperArmL: [-1.2, 0, 0.3] }],
+    [0.92, { spine: [0.3, 0.2, 0], upperArmR: [-1.6, 0, -0.1], forearmR: [0.8, 0, 0], upperArmL: [-0.2, 0, 0.2] }],
+    [1.6, {}],
+  ],
+  flick: [
+    [0, {}],
+    [0.35, { spine: [0, -0.5, 0], upperArmR: [-0.4, -0.7, -1.0], forearmR: [-0.4, 0, 0] }],
+    [0.48, { spine: [0.15, 0.35, 0], upperArmR: [-1.3, 0.6, -0.5], forearmR: [0.9, 0, 0] }],
+    [1.0, {}],
+  ],
+  panic: [
+    [0, {}],
+    [0.36, { spine: [0, -0.55, 0], upperArmR: [-0.2, -0.5, -1.3], forearmR: [0.3, 0, 0] }],
+    [0.56, { spine: [0.2, 0.5, 0], upperArmR: [-0.1, 1.5, -1.2], forearmR: [0.6, 0, 0], bz: 0.05 }],
+    [1.25, {}],
+  ],
+  lunge: [
+    [0, {}],
+    [0.42, { hips: [0.1, 0, 0], thighL: [-0.3, 0, 0], thighR: [-0.3, 0, 0], shinL: [0.2, 0, 0], shinR: [0.2, 0, 0], by: -0.12 }],
+    [0.6, { hips: [-0.35, 0, 0], thighL: [1.3, 0, 0], thighR: [1.3, 0, 0], shinL: [-1.5, 0, 0], shinR: [-1.5, 0, 0], upperArmL: [-0.9, 0, 0], upperArmR: [-0.9, 0, 0] }],
+    [0.86, { upperArmL: [-0.4, 0, 0], upperArmR: [-0.4, 0, 0], by: -0.05 }],
+    [1.9, {}],
+  ],
+  claw: [
+    [0, {}],
+    [0.24, { chest: [0, -0.3, 0], upperArmR: [-0.9, -0.3, -0.4] }],
+    [0.4, { chest: [0, 0.3, 0], upperArmR: [0.4, 0.6, -0.1] }],
+    [0.52, { chest: [0, 0.3, 0], upperArmL: [-0.9, 0.3, 0.4] }],
+    [0.68, { chest: [0, -0.3, 0], upperArmL: [0.4, -0.6, 0.1] }],
+    [1.3, {}],
+  ],
+  skitter: [[0, {}], [0.2, { by: 0.08, hips: [-0.2, 0, 0] }], [0.55, {}]],
+  stagger: [[0, {}], [0.08, { spine: [-0.32, 0.15, 0], chest: [-0.15, 0, 0], neck: [-0.3, 0, 0], upperArmL: [-0.5, 0, 0.5], upperArmR: [-0.5, 0, -0.5], by: -0.05, bz: -0.05 }], [0.6, {}]],
+  sit: [[0, { by: -0.7, thighL: [-1.4, 0, 0.1], thighR: [-1.4, 0, -0.1], shinL: [0.05, 0, 0], shinR: [0.15, 0, 0], spine: [0.35, 0, 0], chest: [0.2, 0, 0],
+    neck: [0.6, 0, 0], upperArmL: [-0.35, 0, 0.15], upperArmR: [-0.4, 0, -0.15], forearmL: [-0.2, 0, 0], forearmR: [-0.2, 0, 0], bz: -0.35 }]],
+  huddle: [[0, { by: -0.2, hips: [0.3, 0, 0], chest: [0.2, 0, 0], neck: [0.5, 0, 0], upperArmL: [0.4, 0, 0], upperArmR: [0.4, 0, 0] }]],
+};
+function foeKeyPose(keys, t) {
+  let a = keys[0],
+    b = keys[keys.length - 1];
+  for (let i = 0; i < keys.length - 1; i++)
+    if (t >= keys[i][0] && t <= keys[i + 1][0]) {
+      a = keys[i];
+      b = keys[i + 1];
+      break;
+    }
+  const u = b[0] > a[0] ? ease(clamp((t - a[0]) / (b[0] - a[0]), 0, 1)) : 1;
+  return { a: a[1], b: b[1], u };
+}
+// Apply extra rotations (pose layer) to the controls, weight w; mix of two key poses at u.
+function foeLayer(f, A, B, u, w, acc) {
+  const names = new Set([...Object.keys(A), ...Object.keys(B)]);
+  for (const k of names) {
+    if (k === "by" || k === "bz") {
+      acc[k] = (acc[k] || 0) + w * T.MathUtils.lerp(A[k] || 0, B[k] || 0, u);
+      continue;
+    }
+    const c = f.ctrl[k];
+    if (!c) continue;
+    const ra = A[k] || [0, 0, 0],
+      rb = B[k] || [0, 0, 0];
+    _fe.set(w * T.MathUtils.lerp(ra[0], rb[0], u), w * T.MathUtils.lerp(ra[1], rb[1], u), w * T.MathUtils.lerp(ra[2], rb[2], u));
+    c.quaternion.multiply(_fq.setFromEuler(_fe));
+  }
+}
+const FOE_BASE_JOINTS = ["body", "hips", "spine", "chest", "upperChest", "neck", "head", "clavicleL", "upperArmL", "forearmL", "handL", "clavicleR", "upperArmR", "forearmR", "handR", "thighL", "shinL", "footL", "toeL", "thighR", "shinR", "footR", "toeR"];
+function foePose(e, dt) {
+  const f = e.f,
+    c = f.ctrl;
+  for (const k of FOE_BASE_JOINTS) c[k] && c[k].quaternion.identity();
+  c.body.position.set(0, 0, 0);
+  const acc = { by: 0, bz: 0 };
+  const crawl = e.type === "C";
+  // 1. locomotion
+  const v = e.state === "attack" || e.state === "dead" ? 0 : e.speed;
+  e.v = T.MathUtils.lerp(e.v || 0, v, 1 - Math.exp(-dt * 8));
+  if (crawl) {
+    e.leg += (Math.abs(e.v) * dt) / 1.3;
+    const ph = e.leg * Math.PI * 2,
+      amp = clamp(Math.abs(e.v) / 2, 0, 1) * 0.55;
+    const swing = (k, s) => c[k].quaternion.multiply(_fq.setFromEuler(_fe.set(s, 0, 0)));
+    swing("thighL", amp * Math.sin(ph));
+    swing("thighR", amp * Math.sin(ph + Math.PI));
+    swing("upperArmL", amp * Math.sin(ph + Math.PI));
+    swing("upperArmR", amp * Math.sin(ph));
+    acc.by += 0.03 * Math.abs(Math.sin(ph)) * (amp > 0.05 ? 1 : 0);
+  } else {
+    const W = FOE_CLIP_W(e.v),
+      clips = officerClips.clips;
+    let stride = 1.56;
+    if (W.run) stride = clips.run.stride;
+    else if (W.jog) stride = T.MathUtils.lerp(1.56, clips.jog.stride, W.jog);
+    e.leg += (e.v * dt) / stride;
+    const ctrls = officerClips.controls;
+    _fv.set(0, 0, 0);
+    const off = new T.Vector3();
+    let first = true,
+      total = 0;
+    for (const k in W) {
+      if (!W[k]) continue;
+      const clip = clips[k],
+        ph = k === "stand" ? 0 : e.leg;
+      total += W[k];
+      const s = W[k] / total;
+      ctrls.forEach((name, i) => {
+        const q = foeSample(clip, ph, i, _fq2.clone());
+        if (first) c[name].quaternion.copy(q);
+        else c[name].quaternion.slerp(q, s);
+      });
+      _fv.lerp(foeSampleOff(clip, ph, off), first ? 1 : s);
+      first = false;
+    }
+    c.body.position.copy(_fv);
+    // Circling sideways: turn the legs toward the travel a little.
+    if (e.state === "fight" && Math.abs(e.speed) > 0.3) {
+      const side = e.side * (e.speed > 0 ? 1 : 0);
+      c.hips.quaternion.premultiply(_fq.setFromAxisAngle(_fv.set(0, 1, 0), side * 0.55));
+      c.spine.quaternion.premultiply(_fq.setFromAxisAngle(_fv.set(0, 1, 0), -side * 0.45));
+    }
+  }
+  // 2. carriage
+  foeLayer(f, FOE_CARRY[e.type], FOE_CARRY[e.type], 0, 1, acc);
+  if (e.D.shield) {
+    e.guardW = T.MathUtils.lerp(e.guardW || 0, e.state === "fight" ? e.guardUp : 0, 1 - Math.exp(-dt * 10));
+    if (e.guardW > 0.01) foeLayer(f, FOE_GUARD, FOE_GUARD, 0, e.guardW, acc);
+    if (e.guardJolt > 0) {
+      e.guardJolt = Math.max(0, e.guardJolt - dt);
+      foeLayer(f, { spine: [-0.15, 0, 0], upperArmL: [0.3, 0, 0] }, {}, 0, e.guardJolt / 0.35, acc);
+    }
+  }
+  // 3. state
+  let rigY = 0;
+  if (e.state === "attack" && e.move) {
+    const K = FOE_KEYS[e.move.k];
+    if (K) {
+      const P = foeKeyPose(K, e.move.t);
+      foeLayer(f, P.a, P.b, P.u, 1, acc);
+    }
+    const air = e.move.M.air;
+    if (air && e.move.t > air[0] && e.move.t < air[1]) rigY = air[2] * Math.sin((Math.PI * (e.move.t - air[0])) / (air[1] - air[0]));
+  } else if (e.state === "stagger") {
+    const P = foeKeyPose(FOE_KEYS.stagger, e.t);
+    foeLayer(f, P.a, P.b, P.u, 1, acc);
+  } else if (e.state === "asleep" || e.state === "rise") {
+    const w = e.state === "asleep" ? 1 : 1 - ease(clamp(e.t / 1.2, 0, 1));
+    foeLayer(f, FOE_KEYS.sit[0][1], FOE_KEYS.sit[0][1], 0, w, acc);
+    if (e.state === "asleep") acc.by += 0.01 * Math.sin(clock * 1.3); // breathing
+  } else if (e.state === "hidden" || e.state === "burst") {
+    const w = e.state === "hidden" ? 1 : 1 - ease(clamp(e.t / 0.3, 0, 1));
+    foeLayer(f, FOE_KEYS.huddle[0][1], FOE_KEYS.huddle[0][1], 0, w, acc);
+  } else if (e.state === "drop") {
+    // Falls from the beams (3.6 m) and lands in a crouch.
+    const fall = clamp(e.t / 0.55, 0, 1);
+    rigY = 3.6 * (1 - fall * fall);
+    const land = clamp((e.t - 0.55) / 0.4, 0, 1);
+    if (e.t > 0.5) acc.by -= 0.25 * Math.sin(Math.PI * land);
+  }
+  c.body.position.y += acc.by;
+  c.body.position.z += acc.bz;
+  if (crawl) c.body.position.y = Math.max(c.body.position.y, -0.6);
+  // Dead: over backward, still, then sink away.
+  let sink = 0;
+  if (e.state === "dead") {
+    const u = clamp(e.dead / 0.75, 0, 1),
+      fallA = (crawl ? 1.3 : 1.5) * u * u;
+    c.body.quaternion.premultiply(_fq.setFromAxisAngle(_fv.set(1, 0, 0), -fallA));
+    c.body.position.y += crawl ? 0 : -0.05 * u;
+    foeLayer(f, { thighL: [-0.25, 0, 0], shinL: [0.3, 0, 0], neck: [-0.4, 0.3, 0], upperArmL: [-0.4, 0, 0.6], upperArmR: [-0.3, 0, -0.7] }, {}, 0, u, acc);
+    if (e.dead > 0.75 && e.dead < 0.9) e.f.rig.position.y += 0; // the thud is in foes.js
+    sink = clamp((e.dead - FOE.fade) / 1.2, 0, 1);
+  }
+  f.rig.position.set(e.p.x, e.p.y + rigY - sink * 0.6, e.p.z);
+  f.rig.rotation.y = e.state === "dead" ? f.rig.rotation.y : e.yaw;
+  f.rig.visible = e.state !== "perched" && sink < 1;
+}
+// Health bars over hurt or held foes, and the lock marker.
+const foeBar = (() => {
+  const g = new T.Group(),
+    bg = new T.Mesh(new T.PlaneGeometry(0.7, 0.06), new T.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.7, depthTest: false })),
+    fill = new T.Mesh(new T.PlaneGeometry(0.68, 0.04).translate(0.34, 0, 0), new T.MeshBasicMaterial({ color: 0xb0281c, depthTest: false }));
+  fill.position.x = -0.34;
+  fill.position.z = 0.001;
+  bg.renderOrder = fill.renderOrder = 999;
+  g.add(bg, fill);
+  g.visible = false;
+  scene.add(g);
+  return { g, fill };
+})();
+const foeMarker = (() => {
+  const m = new T.Mesh(new T.CircleGeometry(0.045, 12), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthTest: false }));
+  m.renderOrder = 999;
+  m.visible = false;
+  scene.add(m);
+  return m;
+})();
+function foesPose(dt) {
+  for (const e of FOES) {
+    if (!e.f) continue;
+    // Drawn only in the shown rooms and within FOE.draw m (the rooms behind doors and bends stay empty).
+    const show = e.active && e.state !== "perched" && e.p.distanceTo(player) < FOE.draw;
+    if (!show) {
+      e.f.rig.visible = false;
+      e.f.rig.matrixWorldAutoUpdate = false;
+      continue;
+    }
+    e.f.rig.matrixWorldAutoUpdate = true;
+    foePose(e, dt);
+    e.f.skin.castShadow = flatDist(e.p, player) < 12;
+  }
+  // The bar shows over the held foe, or the nearest hurt one in a fight.
+  let barFoe = foeLock;
+  if (!barFoe) {
+    let best = 9;
+    for (const e of FOES) if (e.active && e.state !== "dead" && e.hp < e.D.hp && flatDist(e.p, player) < best) (best = flatDist(e.p, player)), (barFoe = e);
+  }
+  foeBar.g.visible = !!barFoe && barFoe.state !== "dead";
+  if (foeBar.g.visible) {
+    const h = barFoe.D.low ? 1.15 : 2.15;
+    foeBar.g.position.set(barFoe.p.x, barFoe.p.y + h, barFoe.p.z);
+    foeBar.g.quaternion.copy(camera.quaternion);
+    foeBar.fill.scale.x = Math.max(0.001, barFoe.hp / barFoe.D.hp);
+  }
+  foeMarker.visible = !!foeLock;
+  if (foeLock) {
+    foeMarker.position.set(foeLock.p.x, foeLock.p.y + (foeLock.D.low ? 0.55 : 1.25), foeLock.p.z);
+    foeMarker.quaternion.copy(camera.quaternion);
+  }
+}

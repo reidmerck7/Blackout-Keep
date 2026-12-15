@@ -2,6 +2,30 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.47.0 · Dec 15, 2026 (review/zone1-enemies-0470, on review/zone1-greybox-0460)
+Zone 1 enemies, part 1 (plan: project files zone1-enemies/plan.md, Reid approved). Reid on 0.46.x: "exploration
+where you have to fight for each step".
+- Framework (src/combat/foes.js): every foe thinks only while its room is shown; sight cone and range (shorter with
+  the torch planted), hearing (sprints, rolls, swings), groups and nearby foes wake together, a chase that follows
+  the player's trail round corners, a leash home (walks back and heals), at most 2 melee attackers at once (the rest
+  circle), respawn on rest and on death. Runes on a kill; a death in the zone drops the runes where he fell.
+- Both ways: the sword reaches foes through resolveHit (up to 2 per swing; a cut into a recovery is an opening);
+  foes hurt him through injure(), now told where the blow comes from (shield, flinch and guard break face it).
+  Q locks on to the foe nearest the middle of the view; the fight stance (3.05 m/s, duel stamina) is on near a fight.
+- Watchman (sword and shield; blocks half the lights from the front, a heavy breaks it): 2-hit combo 15+15,
+  overhead 22 (armoured), shield bash 10; 25 HP (5 lights). Crawler: lunge 18, double claw 10+10, skitters back;
+  15 HP. Cinder Thrower: lobbed pot 16 + a 2.6 s fire patch, quick flick 12, panic swing 16; keeps 6-11 m, throws
+  from galleries; 15 HP. First-pass timings; Astra's frame-stepped references replace them in 0.47.2.
+- Bodies: the hollowed old watch, the officer's own body rotted (assets/characters/hollow.glb, 16k tris, greyed
+  maps: production/characters/hollow/hollow_build.py) with built gear: kettle helm, round shield, notched sword;
+  hood, satchel, ember pot. The Crawler crawls on the same body until its Rodin body lands (0.47.1).
+  Animation (src/animation/foe-anim.js): the officer's mocap walk/jog/run (read only) + carriage + keyed attacks.
+- Density: 22 -> 43 fodder by role (sentry, patrol, ambush, drop-in from the beams, ranged perch, sleeper, door
+  pairs) and 5 small rune caches. zone_route.py now lists every stretch of over 20 m with nothing and fails over
+  25 m (40 m round a campfire): none fail. Cross-branch first pass 11:13 -> 14:58 (fires A 2:07, B 6:48, C 11:58).
+- Checks: tools/review/foes.py (numbers, bot duels, passive pressure, triggers, tokens, respawn): all pass.
+  Perf: foes draw within 24 m only, culled by a sphere; +20-50 draws and +40-100k tris in a busy room.
+
 ## 0.46.2 · Dec 14, 2026 (review/zone1-greybox-0460)
 Reid on 0.46.1: lag in the zone, a few-second freeze entering Iven's room, spiral ends still flicker, gaps.
 - Freeze: the stand-in bell tower carried a point light that was shown/hidden at the chapel edge; changing the

@@ -26,6 +26,7 @@ function frame(now) {
   if (mode === "rest") advanceRest(dt); // the campfire's transition screen and menu (rest.js)
   conduct();
   pose(mode === "play" && hitStop > 0 && !hitSlow ? 0.001 : dt);
+  foesPose(mode === "play" && hitStop > 0 && !hitSlow ? 0.001 : mode === "play" ? dt : 0); // zone enemies (foe-anim.js)
   view(dt);
   renderFrame();
 }
