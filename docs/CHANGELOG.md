@@ -2,6 +2,20 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.48.1 · Dec 15, 2026 (review/zone1-enemies-0470, on art 0.48.0)
+Foe entrances wired to the art pass's staging table (ZONE1.staging), so nobody is found standing frozen.
+- Foes start at their staged spots (props nudged off the route carry their foes) and work at them until woken
+  (foe-anim.js `FOE_BUSY`): leaning on tables, warming hands at braziers, grinding blades, kneeling at shrines,
+  sitting on stools, picking at the bone wall, listening at doors. They let go over ~0.35 s as they turn on you.
+- Crawlers crawl out of wall breaches, rise out of the cistern water, lie below coffin rims and climb out over the
+  near side, and crouch visibly on the beams (watching) before dropping (fall time from the beam height).
+- Door guards can't see through closed doors; opening the door wakes them and their pair (`foeDoorOpened`).
+- Throwers run back to their perch (barricade/gallery) when rushed, if it's away from you.
+- Foes see over low props (tables, coffins: ZONE1.blocks under 1.7 m); returning foes stay live in culled rooms.
+- zoneArtCull no longer sets foe visibility (it marks `e.artShow`; foesPose owns rig.visible), fixing hidden or
+  perched foes being shown and distant foes being drawn unposed.
+- foes.py: duels use unpropped foes (W5d, C5, T9); group test opens door 08; patrol test pauses the art cull.
+
 ## 0.48.0 · Dec 15, 2026 (review/zone1-art-0480 → review/zone1-enemies-0470)
 Zone 1 art pass, first build (Reid: "same level of detail as the Iven arena… perf passes… entrances finalized";
 plan: project files zone1-art/plan.md, no approval needed).

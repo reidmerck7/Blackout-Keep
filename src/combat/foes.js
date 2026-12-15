@@ -118,11 +118,42 @@ for (const row of ZONE1.enemies) {
   const e = foeMake(row);
   if (e) FOES.push(e);
 }
+// ---- entrance staging (art thread 0.48.0, ZONE1.staging [id, foe, kind, X, Y, Z, yawDeg, extra]) ----
+// Where each foe waits and what it is busy with, so nobody is found standing frozen. Busy kinds hold a pose at
+// their prop (foe-anim.js FOE_BUSY); breaches, water and coffins are hiding places; beams are perches.
+const FOE_BUSY_KINDS = new Set(["table", "brazier", "grindstone", "altar_kneel", "seat", "niche", "door"]);
+for (const [, fid, kind, X, Y, Z, yawDeg, extra] of ZONE1.staging || []) {
+  const e = FOES.find((o) => o.id === fid);
+  if (!e) continue;
+  const a = (yawDeg * Math.PI) / 180;
+  e.stage = kind;
+  e.home = foeP(X, Y, Z);
+  e.p.copy(e.home);
+  e.homeYaw = e.yaw = Math.atan2(Math.cos(a), Math.sin(a));
+  if (FOE_BUSY_KINDS.has(kind) && e.role !== "sleeper") e.busy = kind;
+  if (kind === "crawlspace" || kind === "hole_wall") e.burstFrom = foeP(extra[0] + extra[2] * 0.45, extra[1] + extra[3] * 0.45, Z);
+  if (kind === "water") e.burstDepth = extra || 0.9;
+  if (kind === "coffin") {
+    // Lying in the box (Z is its bed); climbs out over the near side, whichever way he comes from.
+    e.coffinYaw = e.homeYaw;
+    e.home.y -= 0.35; // the post he guards once out
+  }
+  if (kind === "beam") e.perchY = Math.max(1.5, extra - Z);
+  if (kind === "perch") e.perchBack = foeP(extra[0], extra[1], Z);
+  if (kind === "door") e.door = extra[0];
+}
+// A guard behind a closed door can't see through it; opening it brings him (and his pair) straight at you.
+function foeDoorOpened(id) {
+  for (const e of FOES) if (e.door === id && e.state === "idle") (e.lastSeen = elapsed), foeWake(e);
+}
+const FOE_BURST = { breach: 0.55, water: 0.7, coffin: 0.85, plain: 0.35 };
+const foeBurstKind = (e) => (e.burstFrom ? "breach" : e.burstDepth ? "water" : e.coffinYaw !== undefined ? "coffin" : "plain");
 
 // ---- respawn: everything back at its post (on rest, death and a new game) ----
 function foesReset() {
   for (const e of FOES) {
     e.p.copy(e.home);
+    if (e.coffinYaw !== undefined) e.p.y += 0.35;
     e.yaw = e.homeYaw;
     e.hp = e.D.hp;
     e.state = e.role === "drop" ? "perched" : e.role === "ambush" ? "hidden" : e.role === "sleeper" ? "asleep" : "idle";
@@ -133,7 +164,7 @@ function foesReset() {
     e.lastSeen = 0;
     e.patrolI = 0;
     e.speed = 0;
-    Object.assign(e, { fled: false, fleeing: false, cuts: [], pending: null, counterNext: false, idleGoal: null, handled: {}, retreated: false, alerted: false, strafe: 0 });
+    Object.assign(e, { fled: false, fleeing: false, cuts: [], pending: null, counterNext: false, idleGoal: null, busyW: e.busy ? 1 : 0, burstFx: false, coffinOut: null, handled: {}, retreated: false, alerted: false, strafe: 0 });
     if (e.f) {
       e.f.rig.visible = e.state !== "perched";
       e.f.rig.position.copy(e.p);
@@ -152,7 +183,8 @@ function foeSegsAt(e) {
   return zoneSegsFor(e.p.y - ZONE.oz);
 }
 function foeCanSee(e, P) {
-  const segs = foeSegsAt(e);
+  // Low props (tables, coffins, benches: the art pass's ZONE1.blocks) block feet, not eyes.
+  const segs = foeSegsAt(e).filter((s) => !s.prop || s.z1 - s.z0 > 1.7);
   return !zoneCrosses(e.p.x, e.p.z - ZONE.oy, P.x, P.z - ZONE.oy, segs);
 }
 function foeNotices(e) {
@@ -517,7 +549,7 @@ function foesUpdate(dt) {
   for (const e of FOES) if (e.token) e.D.ranged && e.move && e.move.M.throw ? ranged++ : melee++;
   const shown = (r) => !ZONE.rooms[r] || ZONE.rooms[r].visible;
   for (const e of FOES) {
-    const live = shown(e.room) || e.state === "fight" || e.state === "attack" || e.state === "stagger";
+    const live = shown(e.room) || e.state === "fight" || e.state === "return" || e.state === "attack" || e.state === "stagger";
     e.active = live;
     if (!live) continue;
     e.t += dt;
@@ -535,20 +567,40 @@ function foesUpdate(dt) {
         }
         break;
       case "drop":
-        if (e.t > 0.95) (e.state = "fight"), (e.cool = 0.2), foeWake(e);
+        if (e.t > 0.4 + Math.sqrt(e.perchY || 3.6) * 0.29) (e.state = "fight"), (e.cool = 0.2), foeWake(e);
         break;
       case "hidden":
         if (d < 4 && Math.abs(player.y - e.p.y) < 1.6 && foeCanSee(e, player)) foeWake(e);
         break;
-      case "burst":
-        e.yaw = turn(e.yaw, direction(e.p, player), dt * 10);
-        if (!e.burstFx) (e.burstFx = true), sparks(e.p.clone().add(vec(0, 0.2, 0)), vec(0, 1, 0), 0.5), sound(380, 0.3, "sawtooth", 0.03, 700);
-        if (e.t > 0.35) {
+      case "burst": {
+        // Out of hiding: crawls out of a wall breach, rises out of the water, climbs out of a coffin, or (unstaged)
+        // comes up from the rubble.
+        const bk = foeBurstKind(e), dur = FOE_BURST[bk];
+        e.yaw = turn(e.yaw, direction(e.p, player), dt * (bk === "breach" ? 4 : 10));
+        if (!e.burstFx) {
+          e.burstFx = true;
+          if (bk === "water") sound(220, 0.5, "sine", 0.04, 90), sfxNoise({ type: "lowpass", f0: 1400, f1: 300, dur: 0.6, gain: 0.18 });
+          else sparks(e.p.clone().add(vec(0, 0.2, 0)), vec(0, 1, 0), 0.5), sound(380, 0.3, "sawtooth", 0.03, 700);
+          if (bk === "coffin") {
+            // out over the long side nearer him
+            const sx = Math.cos(e.coffinYaw), sz = -Math.sin(e.coffinYaw), toward = (player.x - e.home.x) * sx + (player.z - e.home.z) * sz >= 0 ? 1 : -1;
+            e.coffinOut = e.home.clone().add(vec(sx * 0.95 * toward, 0, sz * 0.95 * toward));
+          }
+        }
+        const u = ease(clamp(e.t / dur, 0, 1));
+        if (bk === "breach") e.p.lerpVectors(e.burstFrom, e.home, u);
+        if (bk === "coffin" && e.coffinOut) {
+          const from = e.home.clone().add(vec(0, 0.35, 0));
+          e.p.lerpVectors(from, e.coffinOut, ease(clamp((e.t - 0.35) / 0.5, 0, 1)));
+          e.p.y += 0.35 * Math.sin(Math.PI * clamp((e.t - 0.35) / 0.5, 0, 1));
+        }
+        if (e.t > dur) {
           e.burstFx = false;
           e.state = "fight";
           e.cool = 0;
         }
         break;
+      }
       case "asleep":
         if ((d < 3.2 && Math.abs(player.y - e.p.y) < 1.6) || (PROG.zone && PROG.zone.taken.includes("F1") && d < 7)) foeWake(e);
         break;

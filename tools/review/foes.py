@@ -52,11 +52,11 @@ JS = r"""
     if (!attack && roll <= 0 && d > 2.0 && !(e.move && d < 4 && !e.move.M.throws)) blockMove(player, vec(Math.sin(direction(player, e.p)) * sp / 60, 0, Math.cos(direction(player, e.p)) * sp / 60));
   };
   out.duels = {};
-  for (const id of ['W2', 'C6a', 'T9']) {
+  for (const id of ['W5d', 'C5', 'T9']) {
     const r = { wins: 0, t: [], hpLost: [], passive: [] };
     for (let s = 1; s <= SEEDS; s++) {
       fresh(); seed = s * 7919;
-      const e = FOES.find((x) => x.id === id); e.state = 'idle';
+      const e = FOES.find((x) => x.id === id); e.state = 'idle'; if (e.door) zoneOpenSaved(e.door);
       place(e, e.D.ranged ? 5.5 : 3.2); // a Thrower is met at range
       const hp0 = hp; let t = 0;
       const B = bot(e);
@@ -83,11 +83,12 @@ JS = r"""
   fresh();
   { const e = FOES.find((x) => x.role === 'patrol'); player.set(0, 30, 0); step(1); const p0 = e.p.clone();
     // put the player far away but keep the room shown
+    const cull = zoneArtCull; zoneArtCull = () => {}; // the art pass's room cull would hide it
     ZONE.rooms[e.room].visible = true; e.active = true; let moved = 0, last = e.p.clone();
     for (let i = 0; i < 600; i++) { player.set(e.home.x + 30, e.home.y + 50, e.home.z); ZONE.rooms[e.room].visible = true; update(1 / 60); moved += e.p.distanceTo(last); last.copy(e.p); }
-    T3.patrol = [e.state, +moved.toFixed(1)]; }
+    zoneArtCull = cull; T3.patrol = [e.state, +moved.toFixed(1)]; }
   fresh();
-  { const g = FOES.filter((x) => x.group === 'door08'); place(g[0], 3); step(40); T3.group = g.map((x) => x.state); }
+  { const g = FOES.filter((x) => x.group === 'door08'); const c = g[0].home.clone().add(g[1].home).multiplyScalar(0.5); player.set(c.x + Math.sin(g[0].homeYaw) * 3, c.y, c.z + Math.cos(g[0].homeYaw) * 3); ZONE.fallV = 0; /* through the middle of their door, which he opens */ zoneOpenSaved('08'); foeDoorOpened('08'); step(40); T3.group = g.map((x) => x.state); }
   fresh();
   { const e = FOES.find((x) => x.id === 'W2'); place(e, 3); step(60); e.hp = 10; const seen = new Set([e.state]);
     for (let i = 0; i < 60 * 20; i++) { player.set(e.home.x, e.home.y + 30, e.home.z + 60); step(1); seen.add(e.state); }
@@ -126,7 +127,7 @@ async def main():
         # 0.47.1 (Reid: "this should be hard ... almost pvp"): a simple bot should win some, not most.
         if v["wins"] > SEEDS * 0.84 and not k.startswith("T"):  # a lone Thrower caught is meant to fall
             fails.append("%s: too easy, the bot wins %d/%d" % (k, v["wins"], SEEDS))
-        if v["wins"] == 0 and k != "W2":
+        if v["wins"] == 0 and k != "W5d":
             fails.append("%s: the bot never wins" % k)
         if k.startswith("T") and mean(v["hpLost"]) < 5:
             fails.append("%s: a Thrower run down doesn't fight back" % k)

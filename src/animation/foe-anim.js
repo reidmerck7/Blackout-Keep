@@ -173,6 +173,22 @@ const FOE_KEYS = {
     neck: [0.6, 0, 0], upperArmL: [-0.35, 0, 0.15], upperArmR: [-0.4, 0, -0.15], forearmL: [-0.2, 0, 0], forearmR: [-0.2, 0, 0], bz: -0.35 }]],
   huddle: [[0, { by: -0.2, hips: [0.3, 0, 0], chest: [0.2, 0, 0], neck: [0.5, 0, 0], upperArmL: [0.4, 0, 0], upperArmR: [0.4, 0, 0] }]],
 };
+// Busy at a staged prop (foes.js staging): a held pose plus a small working loop (c = clock, w = per-foe phase).
+const FOE_BUSY = {
+  table: (c, w) => ({ spine: [0.45, 0, 0.04 * Math.sin(c * 0.4 + w)], chest: [0.12, 0, 0], neck: [-0.15, 0, 0], upperArmL: [-0.95, 0, 0.18], forearmL: [-0.25, 0, 0],
+    upperArmR: [-0.95, 0, -0.18], forearmR: [-0.25, 0, 0], hips: [0, 0, 0.05 * Math.sin(c * 0.4 + w)], by: -0.03 }),
+  brazier: (c, w) => ({ spine: [0.18, 0, 0], neck: [0.25, 0, 0], upperArmL: [-1.0, -0.35, 0.1], forearmL: [-0.95 + 0.1 * Math.sin(c * 3.1 + w), 0, 0],
+    upperArmR: [-1.0, 0.35, -0.1], forearmR: [-0.95 + 0.1 * Math.sin(c * 3.1 + w + 1.6), 0, 0] }),
+  grindstone: (c, w) => ({ spine: [0.42, 0.1, 0], neck: [0.2, 0, 0], upperArmR: [-0.85 + 0.28 * Math.sin(c * 4.2 + w), 0, -0.15], forearmR: [-0.55, 0, 0],
+    upperArmL: [-0.75 + 0.2 * Math.sin(c * 4.2 + w), 0, 0.2], forearmL: [-0.7, 0, 0], bz: 0.03 * Math.sin(c * 4.2 + w) }),
+  altar_kneel: (c, w) => ({ by: -0.5, thighL: [-1.45, 0, 0.12], shinL: [1.45, 0, 0], thighR: [-0.1, 0, -0.08], shinR: [1.65, 0, 0], footR: [0.6, 0, 0],
+    spine: [0.3 + 0.03 * Math.sin(c * 0.9 + w), 0, 0], neck: [0.55, 0, 0], upperArmL: [-0.6, 0, 0.35], forearmL: [-1.35, 0, 0], upperArmR: [-0.6, 0, -0.35], forearmR: [-1.35, 0, 0] }),
+  seat: (c, w) => ({ by: -0.46, thighL: [-1.5, 0, 0.12], thighR: [-1.5, 0, -0.12], shinL: [1.45, 0, 0], shinR: [1.35, 0, 0], spine: [0.3, 0, 0], chest: [0.1, 0, 0],
+    neck: [0.3 + 0.1 * Math.sin(c * 0.3 + w), 0, 0], upperArmL: [-0.55, 0, 0.1], forearmL: [-0.7, 0, 0], upperArmR: [-0.55, 0, -0.1], forearmR: [-0.75, 0, 0], bz: -0.1 }),
+  niche: (c, w) => ({ spine: [0.15, 0, 0], neck: [-0.15, 0.1 * Math.sin(c * 0.7 + w), 0], upperArmR: [-1.65 + 0.22 * Math.sin(c * 1.7 + w), 0, -0.1], forearmR: [-0.35 - 0.2 * Math.max(0, Math.sin(c * 1.7 + w)), 0, 0],
+    upperArmL: [-0.5, 0, 0.2], forearmL: [-1.1, 0, 0] }),
+  door: (c, w) => ({ spine: [0.12, 0, 0], neck: [0.1, 0.45, 0], upperArmL: [-0.95, 0, 0.3], forearmL: [-0.5, 0, 0] }),
+};
 function foeKeyPose(keys, t) {
   let a = keys[0],
     b = keys[keys.length - 1];
@@ -272,6 +288,15 @@ function foePose(e, dt) {
     const ph = clock * 0.9 + e.leg * 7;
     foeLayer(f, { spine: [0.025 * Math.sin(ph * 2.1), 0, 0.03 * Math.sin(ph)], hips: [0, 0, -0.025 * Math.sin(ph)], neck: [0, e.look || 0, 0] }, {}, 0, calm, acc);
   }
+  // Busy at its prop until woken; lets go over ~0.35 s as he turns on you.
+  if (e.busy) {
+    const want = e.state === "idle" && e.speed === 0 && flatDist(e.p, e.home) < 0.35 ? 1 : 0;
+    e.busyW = T.MathUtils.lerp(e.busyW || 0, want, 1 - Math.exp(-dt * (want ? 2.5 : 8)));
+    if (e.busyW > 0.01) {
+      const P = FOE_BUSY[e.busy](clock, e.leg * 7);
+      foeLayer(f, P, P, 0, e.busyW, acc);
+    }
+  }
   // 3. state
   let rigY = 0;
   if (e.state === "attack" && e.move) {
@@ -292,10 +317,22 @@ function foePose(e, dt) {
     foeLayer(f, FOE_KEYS.sit[0][1], FOE_KEYS.sit[0][1], 0, w, acc);
     if (e.state === "asleep") acc.by += 0.01 * Math.sin(clock * 1.3); // breathing
   } else if (e.state === "burst") {
-    // Out of its hole: rises from below the floor line into the crouch (holes and coffins: art thread staging).
-    const u = ease(clamp(e.t / 0.35, 0, 1));
-    rigY = -0.75 * (1 - u);
-    foeLayer(f, FOE_KEYS.huddle[0][1], FOE_KEYS.huddle[0][1], 0, 1 - u, acc);
+    // Out of hiding (foes.js staging): breaches crawl out flat, water rises, coffins sit up and climb out.
+    const bk = foeBurstKind(e), u = ease(clamp(e.t / FOE_BURST[bk], 0, 1));
+    if (bk === "water") rigY = -e.burstDepth * (1 - u);
+    else if (bk === "coffin") {
+      rigY = -0.55 * (1 - ease(clamp(e.t / 0.35, 0, 1))); // up out of the box, then over the side (foes.js)
+    } else if (bk === "plain") rigY = -0.75 * (1 - u);
+    if (bk !== "breach") foeLayer(f, FOE_KEYS.huddle[0][1], FOE_KEYS.huddle[0][1], 0, 1 - u, acc);
+    else acc.by -= 0.12 * (1 - u); // low through the gap
+  } else if (e.state === "hidden" && e.coffinYaw !== undefined) {
+    // Flat in the box below its rim (the coffin walls hide it), breathing.
+    rigY = -0.55 + 0.01 * Math.sin(clock * 1.2 + e.leg * 7);
+    foeLayer(f, FOE_KEYS.huddle[0][1], FOE_KEYS.huddle[0][1], 0, 1, acc);
+  } else if (e.state === "perched") {
+    // Crouched on the beam above the path, watching (breathing, head tracking from the life layer).
+    rigY = e.perchY || 3.6;
+    foeLayer(f, FOE_KEYS.huddle[0][1], FOE_KEYS.huddle[0][1], 0, 0.6, acc);
   } else if (e.state === "alert") {
     const K = FOE_KEYS["alert" + e.type];
     if (K) {
@@ -304,10 +341,10 @@ function foePose(e, dt) {
     }
   } else if (e.state === "drop") {
     // Falls from the beams (3.6 m) and lands in a crouch.
-    const fall = clamp(e.t / 0.55, 0, 1);
-    rigY = 3.6 * (1 - fall * fall);
-    const land = clamp((e.t - 0.55) / 0.4, 0, 1);
-    if (e.t > 0.5) acc.by -= 0.25 * Math.sin(Math.PI * land);
+    const h = e.perchY || 3.6, ft = 0.29 * Math.sqrt(h), fall = clamp(e.t / ft, 0, 1);
+    rigY = h * (1 - fall * fall);
+    const land = clamp((e.t - ft) / 0.4, 0, 1);
+    if (e.t > ft - 0.05) acc.by -= 0.25 * Math.sin(Math.PI * land);
   }
   c.body.position.y += acc.by;
   c.body.position.z += acc.bz;
@@ -325,7 +362,7 @@ function foePose(e, dt) {
   }
   f.rig.position.set(e.p.x, e.p.y + rigY - sink * 0.6, e.p.z);
   f.rig.rotation.y = e.state === "dead" ? f.rig.rotation.y : e.yaw;
-  f.rig.visible = e.state !== "perched" && e.state !== "hidden" && sink < 1;
+  f.rig.visible = (e.state !== "perched" || e.stage === "beam") && (e.state !== "hidden" || e.coffinYaw !== undefined) && sink < 1;
 }
 // Health bars over hurt or held foes, and the lock marker.
 const foeBar = (() => {
@@ -351,7 +388,7 @@ function foesPose(dt) {
   for (const e of FOES) {
     if (!e.f) continue;
     // Drawn only in the shown rooms and within FOE.draw m (the rooms behind doors and bends stay empty).
-    const show = e.active && e.state !== "perched" && e.state !== "hidden" && e.p.distanceTo(player) < FOE.draw;
+    const show = e.active && (e.state !== "perched" || e.stage === "beam") && (e.state !== "hidden" || e.coffinYaw !== undefined) && e.artShow !== false && e.p.distanceTo(player) < FOE.draw;
     if (!show) {
       e.f.rig.visible = false;
       e.f.rig.matrixWorldAutoUpdate = false;

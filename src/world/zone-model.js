@@ -181,8 +181,9 @@ function zoneArtCull() {
   for (const e of FOES) {
     if (!e.f) continue;
     const g = ZONE.rooms[e.room], d = Math.hypot(e.p.x - player.x, e.p.y - player.y, e.p.z - player.z);
-    const show = e.state !== "perched" && (d < 14 || (g && g.visible && d < ZONE_ART_TUNE.foeFar));
-    if (e.f.rig.visible !== show) e.f.rig.visible = show;
+    // foesPose (foe-anim.js) owns rig.visible (hidden / perched / draw distance / posing); this only says
+    // whether the foe's room is drawn.
+    e.artShow = d < 14 || (g && g.visible && d < ZONE_ART_TUNE.foeFar);
     const cast = d < ZONE_ART_TUNE.foeShadow;
     if (e._cast !== cast) {
       e._cast = cast;

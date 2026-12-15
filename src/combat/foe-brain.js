@@ -379,7 +379,9 @@ function foeBrain(e, dt, d) {
   }
   if (D.ranged && d < near) {
     // Too close for a thrower: run (it flares or swings if caught: the move table handles that).
-    const away = vec(e.p.x * 2 - player.x, e.p.y, e.p.z * 2 - player.z);
+    // Back to its perch (staging) if that is away from him, else straight away.
+    const perch = e.perchBack && flatDist(e.perchBack, player) > d + 1 && flatDist(e.perchBack, e.p) > 0.4;
+    const away = perch ? e.perchBack : vec(e.p.x * 2 - player.x, e.p.y, e.p.z * 2 - player.z);
     const sp = d < 4 ? D.run : D.walk;
     const moved = foeWalk(e, away, sp, dt, false);
     e.yaw = turn(e.yaw, d < 4 ? Math.atan2(e.p.x - player.x, e.p.z - player.z) : toP, dt * D.turn);
@@ -422,6 +424,18 @@ function foeIdle(e, dt) {
       e.patrolI++;
       e.pause = 1.2 + Math.random() * 1.6;
     }
+    return;
+  }
+  // Busy at their prop (staging): stay at it, glance round now and then; foe-anim.js holds the activity.
+  if (e.busy) {
+    if (flatDist(e.p, e.home) > 0.3) {
+      e.speed = foeWalk(e, e.home, e.D.walk * 0.6, dt);
+      return;
+    }
+    e.speed = 0;
+    e.yaw = turn(e.yaw, e.homeYaw, dt * 2);
+    if (e.idleT <= 0) (e.idleT = 3 + Math.random() * 5), (e.idleLook = Math.random() < 0.4 ? (Math.random() - 0.5) * 1.6 : 0);
+    e.look = T.MathUtils.lerp(e.look || 0, (e.idleLook || 0) * 0.6, 1 - Math.exp(-dt * 2));
     return;
   }
   // Sentries: look round, shift weight, take a few steps about their post, come back.

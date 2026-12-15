@@ -221,6 +221,7 @@ function zoneInteract() {
   if (n.kind === "door") {
     if (n.b.type === "locked" && !PROG.zone.keys.includes(n.b.ctl)) return announce("Locked. A gate key would fit.", 3), true;
     zoneOpenSaved(n.b.id);
+    if (typeof foeDoorOpened === "function") foeDoorOpened(n.b.id); // door guards (foes.js staging)
     return true;
   }
   const c = n.c;
