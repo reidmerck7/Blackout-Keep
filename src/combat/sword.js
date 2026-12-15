@@ -43,6 +43,7 @@ function expireBuffer() {
   if (torchAct && torchAct.queued && !inputHeld(torchAct.queued)) torchAct.queued = null;
 }
 function swing(heavy, chained = false) {
+  if (gaolerHooked()) return; // on the Gaoler's chain (foe-gaoler.js)
   if (drinkAct || restActive()) return; // drinking or at the fire (progress.js, rest.js)
   if (roll > 0 && mode === "play" && !chained) {
     bufferPress(heavy ? "heavy" : "light");

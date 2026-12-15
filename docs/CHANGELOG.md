@@ -2,6 +2,20 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.50.0 · Dec 15, 2026 (review/zone1-enemies-0470)
+The Gaoler miniboss (approved plan, enemy-revamp/plan.md §4) plus Reid's fireball and shield notes.
+- The Gaoler (FOE_TYPES.G, src/combat/foe-gaoler.js): 130 HP, poise 3 cuts, 7 moves: held overhead slam, two-hit
+  sweep (chains into barge or slam), hook cast (catches, holds and yanks the officer in; no roll or swing while
+  hooked), chain swing (misses inside ~1.2 m: roll in), drag, shoulder barge (guard break), and the chain spin
+  below 40% HP. Fog seals rooms 8 and 5, boss bar "WARDEN OF THE LOWER CELLS", felled banner, stays dead on reload,
+  opens door 27. Hook and chain are real meshes; the chain is a sagging instanced line hand to hook.
+- Fireballs (src/render/flames.js): a sprite pool of flame, ember, smoke and core. The lit pot burns in the hand,
+  flies as a ball of fire with a trail, bursts and leaves a burning patch. The orange sphere is gone.
+- Watchman shield: placed from the forearm with its face out, then slid out until clear of trunk, head and thighs.
+  Guard holds it upright in front of the chest; carried, it hangs at the side. 0 clipping frames of 1,919 checked.
+- Checks: foes.py G8 duel added (the bot dodger wins 6/6 losing 3 HP, a passive officer lasts 21 s). Known fails:
+  "Thrower run down doesn't fight back" (since 0.49.1); Crawler duel now 1/6 for the bot.
+
 ## 0.49.1 · Dec 15, 2026 (review/zone1-enemies-0470)
 Enemy combat revamp, pass 1 (Reid: blades hit him without touching; enemies slide; wind-ups too quick). Plan: project
 files enemy-revamp/plan.md. (0.49.0 = lore, 0.49.2 = lock-on: other branches.)

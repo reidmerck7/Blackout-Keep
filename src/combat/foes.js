@@ -39,6 +39,23 @@ const FOE_TYPES = {
     keep: [7, 11], circle: 1.0, shield: 0, flinch: 0.5, rest: [0.9, 1.9], react: 0.28, evade: 0.38, counter: 0.45,
     caution: 0.5, slot: "far", temp: 0.25, ranged: true,
     moves: ["lob", "flick", "scatter", "fan", "fireline", "flare", "panic", "knife", "backstep"] },
+  // The Gaoler (0.50.0, plan: project files enemy-revamp/plan.md section 4): a 2.1 m brute with an iron hook on ~4 m of
+  // chain (foe-gaoler.js). Miniboss: Iven's reads with fewer chains, longer recoveries, no phase two (a chain spin
+  // below 40%). Poise: flinches only on a heavy or a third cut inside 2.5 s. Stays dead (PROG.zone.gaoler / gaoler5).
+  G: { name: "Gaoler", hp: 130, runes: 250, r: 0.62, walk: 0.85, run: 2.3, turn: 2.4, sight: 14, cone: 0.1, hear: 9,
+    keep: [2.8, 3.8], circle: 0.7, shield: 0, flinch: 0.45, rest: [0.7, 1.3], react: 0.3, evade: 0.08, counter: 0.3,
+    caution: 0, slot: "front", temp: 0.3, heavy: 1.6, poise: 3, boss: true, // rest set below
+    moves: ["gslam", "gsweep", "gcast", "gswing", "gdrag", "gbarge", "gspin", "gstep"],
+    ans: {
+      evade: "gstep",
+      ready: 2.6,
+      turtleAt: 4.5,
+      flask: ["gcast", "gslam", "gswing", "gdrag"],
+      counter: (d) => (d < 2.2 ? "gbarge" : d < 4.4 ? "gswing" : d < 8 ? "gcast" : null),
+      whiff: (d) => (d < 2.2 ? "gbarge" : d < 3.2 ? "gslam" : "gswing"),
+      turtle: (d) => (d < 2.2 ? "gbarge" : "gcast"),
+      back: (d) => (d < 3.2 ? "gsweep" : d < 7 ? "gdrag" : null),
+    } },
 };
 // Attacks. hits: [t0, t1, damage, blow type (shield cost / flinch size), reach (m from centre), arc (cos)];
 // step: [t0, t1, metres, side] (side: 0 forward/back, +-1 sideways); track: turns toward you until this time;
@@ -121,6 +138,34 @@ const CINDER = {
   lob: { dmg: 14, speed: 0, flight: [0.7, 0.045], radius: 1.2, fire: 2.6, fireR: 1.1, fireDps: 8 },
   flick: { dmg: 12, speed: 15, flight: null, radius: 0.7, fire: 0, fireR: 0, fireDps: 0 },
 };
+// The Gaoler's moves (times are final: Astra G1-G5 measured; no retime). hook: what the chain-hook does
+// (foe-gaoler.js): "hand" = held as a mace, else it flies out on its own path.
+Object.assign(FOE_MOVES, {
+  // G1 heavy overhead: 1.2 s lift (knee up while the hook is still behind him), ~0.1 s fall, floor at 1.57, long crouch.
+  gslam: { dur: 3.3, track: 1.0, range: [0, 3.2], open: 1.65, hit: 1.5, armor: [0.3, 1.6], kind: "attack", parry: false, hold: [1.1, 0.8],
+    hits: [[1.42, 1.66, 32, "slam", 3.0, 0.5]], step: [[0.95, 1.5, 1.1]] },
+  // G2 scoop then the wide return (arms stretched wide = the tell), 1.2 s apart.
+  gsweep: { dur: 3.8, track: 1.0, track2: [2.25, 2.7], range: [0, 3.4], open: 3.15, hit: 1.75, kind: "attack", parry: true,
+    hits: [[1.7, 1.95, 18, "sweep", 3.0, 0.2], [2.88, 3.12, 24, "sweep", 3.2, -0.3]], step: [[1.2, 1.75, 0.9], [2.5, 2.95, 0.5]],
+    chain: ["gbarge", "gslam"], chainAt: 3.3 },
+  // G3/G4 chain cast and pull: release 0.4, catch 0.53, taut, yank 1.13, arrives 1.47, follow-up strike 1.53.
+  gcast: { dur: 2.3, track: 0.38, range: [3.8, 8], open: 1.75, hit: 0.53, kind: "gap", parry: true, hook: "cast", by: ["hook", "armR"],
+    hits: [[1.47, 1.64, 16, "sweep", 2.0, 0.3]] },
+  // Hook swing: chain let out, one flat circle at ~3.6 m (roll into him).
+  gswing: { dur: 2.6, track: 0.62, range: [2.2, 4.4], open: 1.85, hit: 1.15, kind: "attack", parry: true, hook: "swing", by: ["hook", "chain"],
+    hits: [[1.0, 1.6, 20, "sweep", 4.4, -1]] },
+  // Hook drag: thrown past him, dragged back along the floor; it hits on the way back (from behind).
+  gdrag: { dur: 3.0, track: 0.42, range: [2.6, 7.5], open: 2.15, hit: 1.6, kind: "attack", parry: false, hook: "drag",
+    hits: [[1.3, 2.0, 16, "sweep", 8, -1]] },
+  // Shoulder barge: close guard breaker.
+  gbarge: { dur: 1.9, track: 0.45, range: [0, 2.2], open: 1.1, hit: 0.75, kind: "attack", parry: false, guardBreak: 1, by: ["body"],
+    hits: [[0.66, 0.88, 14, "bash", 2.0, 0.4]], step: [[0.42, 0.86, 1.4]], chain: ["gslam", "gsweep"], chainAt: 1.05 },
+  // Chain spin (below 40%): whirled at body height three turns while walking in, then a slam.
+  gspin: { dur: 4.4, track: 3.3, range: [0, 6.5], open: 3.6, hit: 1.0, kind: "attack", parry: false, hook: "spin", below: 0.4, by: ["hook", "chain"],
+    hits: [[0.9, 1.6, 10, "sweep", 4, -1], [1.6, 2.3, 10, "sweep", 4, -1], [2.3, 3.0, 10, "sweep", 4, -1], [3.12, 3.34, 24, "slam", 3.0, 0.5]],
+    step: [[0.6, 3.0, 2.4]] },
+  gstep: { dur: 0.95, track: 0.1, range: [0, 0], open: 9, kind: "evade", evade: [0.1, 0.5], hits: [], step: [[0.1, 0.7, -1.4]] },
+});
 for (const k in FOE_MOVES) FOE_MOVES[k].key = k;
 // Shield costs of their blows (shield.js): a kick or a bash breaks a guard unless he has the stamina for it.
 Object.assign(SHIELD.cost, { kick: 62, bash: 48 });
@@ -202,6 +247,7 @@ function foesReset() {
       e.f.rig.position.copy(e.p);
     }
   }
+  if (typeof gaolerReset === "function") gaolerReset(); // a felled Gaoler stays down; the fog lifts (foe-gaoler.js)
   foeLock = null;
   foeShots.length = 0;
   for (const s of foeShotPool) s.visible = false;
@@ -315,6 +361,7 @@ function foeAttackUpdate(e, dt) {
       foeStep(e, Math.sin(y) * s, Math.cos(y) * s);
     }
   }
+  if (M.hook) gaolerHookMove(e, m, t0, dt); // the chain-hook's own flight, catch and pull (foe-gaoler.js)
   // A flurry stops when he rolls away from it (Carrion Crow pecks stop short too).
   if (M.stopOnRoll && roll > 0 && m.t > M.hits[0][1] && m.t < M.hits[M.hits.length - 1][0]) m.t = Math.max(m.t, M.open);
   M.hits.forEach(([a, b, dmg, type, reach, arc], i) => {
@@ -376,6 +423,7 @@ const foeShotGeo = new T.SphereGeometry(0.11, 10, 8),
   foeShotMat = new T.MeshBasicMaterial({ color: 0xffa040 }),
   foeFireMat = new T.MeshBasicMaterial({ color: 0xff7a20, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false }),
   foeFireGeo = new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
+foeShotMat.visible = false; // the pot in flight is drawn as fire (flames.js); the mesh only carries its position
 const foeShotPool = Array.from({ length: 6 }, () => {
   const m = new T.Mesh(foeShotGeo, foeShotMat);
   m.visible = false;
@@ -409,6 +457,14 @@ function foeThrow(e, kind, spread = 0, aimAt = null) {
   foeShots.push({ mesh, v, C, kind, from: e.p.clone(), life: 3 });
   sound(240, 0.2, "triangle", 0.03, 120);
 }
+// The lit pot in a Thrower's hand from the light-up (Astra T1: ~0.17 s) until it leaves the hand.
+function foePotFlame(e, dt) {
+  const m = e.move;
+  if (!m || !m.M.throws || !e.f || !e.f.foePot || !e.f.rig.visible || m.t < 0.17 || m.thrown.size >= m.M.throws.length) return;
+  const at = e.f.foePot.getWorldPosition(new T.Vector3());
+  if (Math.random() < dt * 45) flameEmit("flame", at.clone().add(vec((Math.random() - 0.5) * 0.06, 0.04, (Math.random() - 0.5) * 0.06)), vec(0, 0.7, 0), 0.1 + Math.random() * 0.07, 0.25);
+  if (Math.random() < dt * 6) flameEmit("ember", at, vec((Math.random() - 0.5), 1 + Math.random(), (Math.random() - 0.5)), 0.03, 0.5);
+}
 function foeShotsUpdate(dt) {
   for (let i = foeShots.length - 1; i >= 0; i--) {
     const s = foeShots[i],
@@ -417,6 +473,7 @@ function foeShotsUpdate(dt) {
     s.v.y -= (s.kind === "lob" ? 9.8 : 2) * dt;
     p.addScaledVector(s.v, dt);
     s.life -= dt;
+    flameBall(p, s.v, dt); // a burning pot trailing flame (flames.js)
     const chest = player.clone();
     chest.y += 1.1;
     let burst = s.life <= 0;
@@ -431,7 +488,7 @@ function foeShotsUpdate(dt) {
     // Splash: anyone close takes it (the direct hit above already counted).
     if (s.life > 0 && flatDist(p, player) < s.C.radius && Math.abs(p.y - player.y - 0.3) < 1.2 && p.distanceTo(chest) >= 0.66)
       injure(s.C.dmg, "cast", s.from);
-    sparks(p.clone(), vec(0, 1, 0), 0.8);
+    flameBurst(p.clone(), s.C.fire ? 1.2 : 0.8);
     sound(90, 0.3, "sawtooth", 0.04, 50);
     if (s.C.fire) {
       const mesh = new T.Mesh(foeFireGeo, foeFireMat);
@@ -447,7 +504,8 @@ function foeShotsUpdate(dt) {
     const F = foeFires[i];
     F.t -= dt;
     F.tick -= dt;
-    F.mesh.material.opacity = 0.35 + 0.25 * Math.sin(clock * 17 + i);
+    F.mesh.material.opacity = 0.16 + 0.08 * Math.sin(clock * 17 + i); // the glow under the flames
+    if (F.t > 0.3) flamePatch(F.mesh.position, F.C.fireR, dt, 34 * Math.min(1, F.t / 0.8));
     if (F.tick <= 0 && flatDist(F.mesh.position, player) < F.C.fireR && Math.abs(F.mesh.position.y - player.y) < 0.6 && roll <= 0 && !knockActive()) {
       F.tick = 0.5;
       const dmg = F.C.fireDps * 0.5;
@@ -462,6 +520,7 @@ function foeShotsUpdate(dt) {
       foeFires.splice(i, 1);
     }
   }
+  flamesUpdate(dt); // every flame, ember and smoke puff (flames.js)
 }
 
 // ---- the player's sword (sword.js resolveHit hands over here in the zone) ----
@@ -517,6 +576,8 @@ function foeStruck(e, M) {
   if (e.hp <= 0) return foeDie(e);
   const armored = e.move && e.move.M.armor && e.move.t > e.move.M.armor[0] && e.move.t < e.move.M.armor[1] && !heavy;
   if (armored) return;
+  // Poise (the Gaoler): only a heavy or the poise-th cut inside 2.5 s makes him flinch.
+  if (e.D.poise && !heavy && e.cuts.filter((t) => elapsed - t < 2.5).length < e.D.poise) return;
   if (e.move) e.token = false;
   e.move = null;
   e.state = "stagger";
@@ -532,6 +593,7 @@ function foeDie(e) {
   e.deadFrom = direction(e.p, player);
   if (foeLock === e) foeLock = null;
   gainRunes(e.D.runes, e.D.name);
+  if (e.type === "G") gaolerDied(e); // stays dead, lifts the fog and the portcullis (foe-gaoler.js)
   sound(70, 0.6, "sine", 0.06, 40);
   event("foe " + e.id + " dead");
 }
@@ -715,5 +777,6 @@ function foesUpdate(dt) {
     locked = false;
   }
   foeShotsUpdate(dt);
+  gaolerUpdate(dt); // fog, boss bar, the hook's hold (foe-gaoler.js)
 }
 foesReset();

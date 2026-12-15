@@ -95,6 +95,8 @@ function foeGear(e) {
     c.handR.add(w);
     w.position.set(0.0, -0.075, 0.02);
     f.foeSword = w;
+  } else if (e.type === "G") {
+    gaolerGear(e); // the chain-hook (foe-gaoler.js)
   } else if (e.type === "T") {
     add(c.head, G.hood, G.cloth, [0, 0.02, 0], [-0.25, 0, 0]);
     add(c.hips, G.satchel, G.cloth, [0.22, 0.02, 0.05], [0, 0, 0.15]);
@@ -171,9 +173,10 @@ let foeGearGlb = null;
     );
   // The Crawler has its own body (0.48.4: Rodin from Astra's turnaround, rigged on the officer skeleton by
   // production/characters/zone1-bodies/rodin_body_build.py); the Gaoler's (gaoler.glb) waits for his fight.
-  Promise.all([load("hollow.glb"), load("foe-gear.glb"), load("crawler.glb")]).then(([gltf, gear, crawler]) => {
+  Promise.all([load("hollow.glb"), load("foe-gear.glb"), load("crawler.glb"), load("gaoler.glb")]).then(([gltf, gear, crawler, gaolerBody]) => {
     foeGearGlb = gear && gear.scene;
-    if (gltf) for (const e of FOES) foeBuild(e, e.type === "C" && crawler ? crawler : gltf, e.type === "C" && !!crawler);
+    const own = { C: crawler, G: gaolerBody };
+    if (gltf) for (const e of FOES) foeBuild(e, own[e.type] || gltf, !!own[e.type]);
     modelReady("foes");
   });
 }

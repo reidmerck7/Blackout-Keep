@@ -27,7 +27,7 @@ JS = r"""
     player.set(e.home.x + Math.sin(yaw) * dist, e.home.y, e.home.z + Math.cos(yaw) * dist);
     ZONE.fallV = 0; knight.rig.rotation.y = direction(player, e.home);
   };
-  const fresh = () => { reset(); mode = 'play'; hp = maxHp(); };
+  const fresh = () => { if (PROG.zone) PROG.zone.gaoler = PROG.zone.gaoler5 = false; reset(); mode = 'play'; hp = maxHp(); };
   // 1. numbers
   out.numbers = {};
   for (const k in FOE_TYPES) {
@@ -52,7 +52,7 @@ JS = r"""
     if (!attack && roll <= 0 && d > 2.0 && !(e.move && d < 4 && !e.move.M.throws)) blockMove(player, vec(Math.sin(direction(player, e.p)) * sp / 60, 0, Math.cos(direction(player, e.p)) * sp / 60));
   };
   out.duels = {};
-  for (const id of ['W5d', 'C5', 'T9']) {
+  for (const id of ['W5d', 'C5', 'T9', 'G8']) {
     const r = { wins: 0, t: [], hpLost: [], passive: [] };
     for (let s = 1; s <= SEEDS; s++) {
       fresh(); seed = s * 7919;
@@ -60,7 +60,7 @@ JS = r"""
       place(e, e.D.ranged ? 5.5 : 3.2); // a Thrower is met at range
       const hp0 = hp; let t = 0;
       const B = bot(e);
-      for (; t < 60 && e.state !== 'dead' && hp > 0; t += 1 / 60) step(1, B);
+      for (; t < (e.type === 'G' ? 150 : 60) && e.state !== 'dead' && hp > 0; t += 1 / 60) step(1, B);
       if (e.state === 'dead') r.wins++;
       r.t.push(+t.toFixed(1)); r.hpLost.push(Math.round(hp0 - hp));
       // passive: how long until he dies standing still

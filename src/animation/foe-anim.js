@@ -46,8 +46,10 @@ function foeSampleOff(clip, phase, out) {
 }
 // Carriage per type (always on), and the Crawler's crawl base.
 const FOE_CARRY = {
-  W: { spine: [0.14, 0, 0], neck: [0.12, 0, 0], upperArmR: [-0.3, 0, -0.12], forearmR: [-0.75, 0, 0], upperArmL: [-0.25, 0, 0.1], forearmL: [-0.5, 0, 0] },
+  W: { spine: [0.14, 0, 0], neck: [0.12, 0, 0], upperArmR: [-0.3, 0, -0.12], forearmR: [-0.75, 0, 0], upperArmL: [-0.3, 0, 0.32], forearmL: [-0.55, 0, 0] }, // shield arm held off the hip (0.50.0)
   T: { spine: [0.2, 0, 0], chest: [0.08, 0, 0], neck: [0.15, 0, 0], upperArmR: [-0.35, 0, -0.1], forearmR: [-1.0, 0, 0], upperArmL: [-0.1, 0, 0.12], forearmL: [-0.3, 0, 0] },
+  // The Gaoler: a heavy forward hunch, the hook hanging low in the right fist, the chain coil held at the left hip.
+  G: { spine: [0.18, 0, 0], chest: [0.1, 0, 0], neck: [-0.05, 0, 0], upperArmR: [-0.15, 0, -0.15], forearmR: [-0.5, 0, 0], upperArmL: [-0.2, 0, 0.18], forearmL: [-0.9, 0, 0] },
   C: { hips: [0.75, 0, 0], spine: [0.35, 0, 0], chest: [0.3, 0, 0], neck: [-0.55, 0, 0], head: [-0.45, 0, 0],
     thighL: [-1.95, 0, 0.12], thighR: [-1.95, 0, -0.12], shinL: [2.25, 0, 0], shinR: [2.25, 0, 0], footL: [-0.5, 0, 0], footR: [-0.5, 0, 0],
     upperArmL: [-1.75, 0, 0.18], upperArmR: [-1.75, 0, -0.18], forearmL: [-0.35, 0, 0], forearmR: [-0.35, 0, 0], by: -0.52 },
@@ -481,6 +483,8 @@ function foePose(e, dt) {
   f.rig.rotation.y = e.state === "dead" ? f.rig.rotation.y : e.yaw;
   foeFeet(e, dt, Math.abs(e.v) > 0.6 || rigY > 0.02 || hop > 0); // planted feet (foe-feet.js)
   foeHands(e, dt); // weapon arm along the move's path (foe-hands.js)
+  if (e.type === "G") gaolerPose(e); // the chain-hook (foe-gaoler.js)
+  if (e.type === "W") foeShieldClear(e, dt); // the shield stays out of his body (foe-hands.js)
   f.rig.visible = (e.state !== "perched" || e.stage === "beam") && (e.state !== "hidden" || e.coffinYaw !== undefined) && sink < 1;
 }
 // Health bars over hurt or held foes, and the lock marker.
@@ -516,6 +520,7 @@ function foesPose(dt) {
     e.f.rig.matrixWorldAutoUpdate = true;
     foePose(e, dt);
     foeStrikeCapture(e); // weapon volumes for the hit test (foe-strike.js)
+    if (e.type === "T") foePotFlame(e, dt); // the lit pot (foes.js, flames.js)
     e.f.skin.castShadow = flatDist(e.p, player) < 12;
   }
   // The bar shows over the held foe, or the nearest hurt one in a fight.

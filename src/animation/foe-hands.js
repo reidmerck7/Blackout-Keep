@@ -118,7 +118,7 @@ function foeHands(e, dt) {
   const m = e.state === "attack" && e.move,
     f = e.f;
   for (const [table, arm, obj, pole] of [
-    [FOE_HAND, f.arms && f.arms[1], f.foeSword, new T.Vector3(-0.9, -0.5, -0.4)],
+    [FOE_HAND, f.arms && f.arms[1], f.foeSword || (f.foeHook && f.foeHook.userData.held && f.foeHook), new T.Vector3(-0.9, -0.5, -0.4)],
     [FOE_HAND_L, f.arms && f.arms[0], f.foeKnife, new T.Vector3(0.9, -0.5, -0.4)],
   ]) {
     const K = m && table[m.k];
@@ -142,4 +142,172 @@ function foeHands(e, dt) {
       parentW = arm.lower.getWorldQuaternion(new T.Quaternion()).invert();
     arm.hand.quaternion.slerp(parentW.multiply(goalW), w);
   }
+}
+
+// ---- the Gaoler (0.50.0): body keys and the held hook's paths (final times, Astra G1/G2; foe-gaoler.js) ----
+const G_GUARD = [[-0.25, 0.95, 0.3], [0, -0.3, 1]];
+Object.assign(FOE_HAND, {
+  // G1: lift with the knee rising while the hook is still behind him, crest, a ~0.1 s fall, the floor at 1.57, stays low.
+  gslam: [
+    [0, ...G_GUARD],
+    [0.5, [-0.25, 1.5, 0.0], [0, 0.7, -0.7]],
+    [1.1, [-0.15, 2.05, -0.25], [0, -0.2, -1]],
+    [1.35, [-0.12, 1.95, -0.2], [0, -0.4, -0.9]],
+    [1.47, [-0.05, 1.45, 0.55], [0, 0.3, 0.95]],
+    [1.57, [0, 0.55, 0.78], [0, -0.9, 0.4]],
+    [2.3, [0, 0.5, 0.72], [0, -0.85, 0.5]],
+    [3.3, ...G_GUARD],
+  ],
+  // G2: folds, low scoop across, up and reload, the arms stretched wide (the tell), the flat return.
+  gsweep: [
+    [0, ...G_GUARD],
+    [0.9, [-0.45, 1.2, -0.3], [-0.6, 0.3, -0.7]],
+    [1.5, [-0.55, 0.6, 0.1], [-0.7, -0.5, 0.4]],
+    [1.8, [0.0, 0.5, 0.78], [0.1, -0.4, 0.9]],
+    [1.95, [0.45, 1.0, 0.5], [0.7, 0.4, 0.6]],
+    [2.35, [0.6, 1.5, -0.1], [0.6, 0.6, -0.5]],
+    [2.7, [0.72, 1.2, 0.25], [1, 0, 0.1]],
+    [3.0, [0, 1.05, 0.82], [0, -0.1, 1]],
+    [3.15, [-0.6, 1.0, 0.35], [-0.9, -0.2, 0.3]],
+    [3.75, ...G_GUARD],
+  ],
+});
+Object.assign(FOE_KEYS, {
+  gslam: [[0, {}], [0.7, { spine: [-0.25, 0, 0], chest: [-0.1, 0, 0], by: 0.02 }],
+    [1.2, { spine: [-0.35, 0, 0], chest: [-0.15, 0, 0], thighR: [-1.1, 0, 0], shinR: [1.2, 0, 0] }],
+    [1.45, { spine: [-0.3, 0, 0], thighR: [-0.5, 0, 0], shinR: [0.4, 0, 0] }],
+    [1.57, { spine: [0.6, 0, 0], chest: [0.2, 0, 0], neck: [-0.3, 0, 0], by: -0.35 }],
+    [2.3, { spine: [0.55, 0, 0], chest: [0.15, 0, 0], neck: [-0.25, 0, 0], by: -0.32 }], [3.3, {}]],
+  gsweep: [[0, {}], [0.9, { spine: [0.1, -0.7, 0], chest: [0, -0.3, 0], by: -0.05 }], [1.5, { spine: [0.4, -0.5, 0], by: -0.22 }],
+    [1.8, { spine: [0.35, 0.3, 0], by: -0.2 }], [2.35, { spine: [0, 0.6, 0], chest: [0, 0.3, 0], by: -0.05 }],
+    [2.7, { spine: [0.05, 0.75, 0], chest: [0, 0.35, 0], upperArmL: [-0.2, 0, 1.2], by: -0.1 }],
+    [3.0, { spine: [0.15, -0.6, 0], chest: [0, -0.3, 0], by: -0.15 }], [3.75, {}]],
+  gcast: [[0, {}], [0.3, { spine: [0, -0.4, 0], upperArmR: [0.3, -0.6, -0.6], forearmR: [-0.6, 0, 0] }],
+    [0.45, { spine: [0.15, 0.3, 0], upperArmR: [-1.5, 0.2, -0.1], forearmR: [0, 0, 0] }],
+    [1.0, { spine: [-0.25, 0, 0], upperArmR: [-1.2, 0, -0.2], forearmR: [-0.3, 0, 0], upperArmL: [-0.9, 0, 0.2], forearmL: [-0.6, 0, 0], by: -0.12 }],
+    [1.25, { spine: [-0.35, 0.4, 0], upperArmR: [-0.4, 0.3, -0.3], forearmR: [-1.2, 0, 0], upperArmL: [-0.3, 0, 0.2], forearmL: [-1.3, 0, 0], by: -0.15 }],
+    [1.55, { spine: [0.3, -0.3, 0], upperArmR: [-1.3, -0.3, -0.4], forearmR: [0.2, 0, 0], bz: 0.1 }], [2.3, {}]],
+  gswing: [[0, {}], [0.55, { spine: [0, -0.5, 0], upperArmR: [-0.6, -0.8, -1.0] }],
+    [1.0, { spine: [0.1, -0.3, 0], upperArmR: [-1.2, -0.6, -1.2], by: -0.08 }],
+    [1.6, { spine: [0.1, 0.6, 0], upperArmR: [-1.2, 1.2, -1.2], by: -0.1 }], [2.2, { spine: [0, 0.2, 0], upperArmR: [-0.6, 0.3, -0.5] }], [2.6, {}]],
+  gdrag: [[0, {}], [0.35, { spine: [-0.1, -0.4, 0], upperArmR: [-0.2, -0.6, -0.5], forearmR: [-0.8, 0, 0] }],
+    [0.55, { spine: [0.2, 0.2, 0], upperArmR: [-1.6, 0.2, -0.2] }], [1.3, { spine: [-0.2, 0, 0], upperArmR: [-0.9, 0, -0.2], by: -0.1 }],
+    [2.0, { spine: [-0.4, -0.3, 0], upperArmR: [-0.2, -0.2, -0.3], forearmR: [-1.3, 0, 0], upperArmL: [-0.4, 0, 0.2], forearmL: [-1.2, 0, 0], by: -0.18 }], [3.0, {}]],
+  gbarge: [[0, {}], [0.4, { spine: [0.25, -0.6, 0], chest: [0, -0.3, 0], upperArmL: [-0.3, 0, 0.6], forearmL: [-1.4, 0, 0], by: -0.12 }],
+    [0.75, { spine: [0.35, -0.8, 0], chest: [0, -0.35, 0], upperArmL: [-0.4, 0, 0.7], forearmL: [-1.5, 0, 0], by: -0.18, bz: 0.15 }],
+    [1.2, { spine: [0.2, -0.4, 0], by: -0.12 }], [1.9, {}]],
+  gspin: [[0, {}], [0.4, { upperArmR: [-2.6, 0, -0.3], forearmR: [-0.3, 0, 0], spine: [-0.1, 0, 0] }],
+    [3.0, { upperArmR: [-2.7, 0, -0.3], forearmR: [-0.2, 0, 0], spine: [-0.1, 0, 0] }],
+    [3.15, { upperArmR: [-0.8, 0, -0.2], forearmR: [0.3, 0, 0], spine: [0.5, 0, 0], by: -0.2 }],
+    [3.9, { spine: [0.4, 0, 0], upperArmR: [-0.7, 0, -0.2], by: -0.18 }], [4.4, {}]],
+  gstep: [[0, {}], [0.15, { spine: [-0.15, 0, 0], by: -0.06 }], [0.95, {}]],
+});
+
+// ---- the Watchman's shield never sinks into his body (Reid, Dec 15) ----
+// Its rim (sampled) is kept outside capsules round the trunk, the head and the left thigh: while any rim point is
+// inside, the upper arm turns about the shoulder to carry the shield out along the push (a few small steps).
+const SHIELD_CLEAR = { trunk: 0.19, head: 0.14, thigh: 0.1, pad: 0.012, iters: 10, samples: 14 };
+function foeShieldRim(obj) {
+  if (obj.userData.rim) return obj.userData.rim;
+  obj.updateWorldMatrix(true, true);
+  const inv = new T.Matrix4().copy(obj.matrixWorld).invert(),
+    box = new T.Box3(),
+    b = new T.Box3();
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry.boundingBox || o.geometry.computeBoundingBox();
+    box.union(b.copy(o.geometry.boundingBox).applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld)));
+  });
+  const size = box.getSize(new T.Vector3()),
+    c = box.getCenter(new T.Vector3()),
+    axes = ["x", "y", "z"].sort((p, q) => size[q] - size[p]), // two big axes span the disc
+    r = (size[axes[0]] + size[axes[1]]) * 0.25,
+    pts = [c.clone()];
+  for (let i = 0; i < SHIELD_CLEAR.samples; i++) {
+    const a = (i / SHIELD_CLEAR.samples) * Math.PI * 2,
+      p = c.clone();
+    p[axes[0]] += Math.cos(a) * r;
+    p[axes[1]] += Math.sin(a) * r;
+    pts.push(p);
+  }
+  return (obj.userData.rim = pts);
+}
+const _sc = [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3()],
+  _scq = new T.Quaternion(),
+  _scq2 = new T.Quaternion();
+// The shield is placed, not left to the forearm's twist: in a guard the left hand comes in front of the chest by IK
+// (elbow out and down, forearm across the body, Astra W4 "the helmet stays visible above the rim") and the shield
+// stands upright on the forearm's front, face to the enemy; carried, it hangs on the forearm's outside, face out;
+// in a bash or charge it drives forward. Its world pose is set from those, so it can't turn into the body.
+const FOE_SHIELD_POSE = {
+  guardHand: [0.1, 1.2, 0.4], // rig space
+  guardPole: [1, -0.7, -0.3],
+  off: 0.07, // m from the forearm's line to the shield's back
+  tiltBack: 0.12, // rad the face leans back in a guard
+};
+const FOE_SHIELD_DRIVE = new Set(["bash", "charge"]);
+function foeShieldClear(e, dt = 1 / 60) {
+  const f = e.f,
+    c = f.ctrl,
+    sh = f.foeShield,
+    arm = f.arms && f.arms[0];
+  if (!sh || !arm || !f.rig.visible) return;
+  const m = e.state === "attack" && e.move,
+    drive = m && FOE_SHIELD_DRIVE.has(m.k),
+    guard = drive ? 0 : clamp(Math.max(e.guardW || 0, m ? 0.75 : 0), 0, 1);
+  f.rig.updateMatrixWorld(true);
+  // 1. The guard: the left hand in front of the chest.
+  if (guard > 0.01) {
+    const target = f.rig.localToWorld(_sc[0].fromArray(FOE_SHIELD_POSE.guardHand)),
+      cur = arm.hand.getWorldPosition(_sc[1]);
+    limb(arm.upper, arm.lower, arm.hand.position, cur.lerp(target, guard).clone(), _sc[2].fromArray(FOE_SHIELD_POSE.guardPole));
+    arm.upper.updateMatrixWorld(true);
+  }
+  // 2. The shield's facing: out to the side when carried, to the front in a guard or a drive (rig space, then world).
+  const out = new T.Vector3(1, 0, 0.25).normalize(),
+    front = new T.Vector3(0.15, Math.sin(FOE_SHIELD_POSE.tiltBack), 1).normalize(),
+    w = drive ? 1 : guard,
+    n = out.lerp(front, w).normalize().transformDirection(f.rig.matrixWorld),
+    up = _sc[3].set(0, 1, 0);
+  const el = arm.lower.getWorldPosition(new T.Vector3()),
+    wr = arm.hand.getWorldPosition(new T.Vector3()),
+    mid = el.lerp(wr, 0.55),
+    at = mid.addScaledVector(n, FOE_SHIELD_POSE.off);
+  // Face (+z) along n, its top toward the sky.
+  const zA = n.clone(),
+    xA = new T.Vector3().crossVectors(up, zA).normalize(),
+    yA = new T.Vector3().crossVectors(zA, xA),
+    qW = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(xA, yA, zA)),
+    parentW = sh.parent.getWorldQuaternion(new T.Quaternion()).invert();
+  sh.quaternion.copy(parentW.multiply(qW));
+  sh.position.copy(sh.parent.worldToLocal(at.clone()));
+  sh.updateMatrixWorld(true);
+  // 3. A deep fold (an overhead's follow-through) can still bring the trunk to it: slide it out along its face.
+  const k = f.rig.scale.x,
+    caps = [
+      [c.hips.getWorldPosition(new T.Vector3()), c.neck.getWorldPosition(new T.Vector3()), SHIELD_CLEAR.trunk * k],
+      [c.thighL.getWorldPosition(new T.Vector3()), c.shinL.getWorldPosition(new T.Vector3()), SHIELD_CLEAR.thigh * k],
+    ],
+    rim = foeShieldRim(sh);
+  for (let i = 0; i < 3; i++) {
+    const pen = foeShieldPen(sh, rim, caps);
+    if (pen <= 0.004) break;
+    at.addScaledVector(n, pen + 0.01);
+    sh.position.copy(sh.parent.worldToLocal(at.clone()));
+    sh.updateMatrixWorld(true);
+  }
+}
+function foeShieldPen(sh, rim, caps) {
+  let worst = 0;
+  for (const [a, b, r] of caps) {
+    const ab = _sc[0].subVectors(b, a),
+      L2 = ab.lengthSq() || 1;
+    for (const lp of rim) {
+      const p = sh.localToWorld(_sc[1].copy(lp)),
+        u = clamp(_sc[2].subVectors(p, a).dot(ab) / L2, 0, 1),
+        d = p.distanceTo(_sc[3].copy(a).addScaledVector(ab, u));
+      worst = Math.max(worst, r + SHIELD_CLEAR.pad - d);
+    }
+  }
+  return worst;
 }

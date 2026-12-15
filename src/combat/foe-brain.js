@@ -98,6 +98,7 @@ const foeRollMean = () => {
 function foeScore(e, k, d) {
   const M = FOE_MOVES[k];
   if (M.kind === "evade" || M.kind === "counter" || d < M.range[0] || d > M.range[1]) return null;
+  if (M.below && e.hp / e.D.hp >= M.below) return null; // held back until it is hurt (the Gaoler's chain spin)
   const dmg = M.hits.reduce((a, h) => a + h[2], 0) + (M.throws ? M.throws.length * CINDER[M.throws[0].kind].dmg * (M.throws[0].frac ? (travelVelocity.length() > 2 ? 0.5 : 0.25) : 0.6) : 0);
   let p = 1;
   const rollLeft = roll > 0 ? roll : 0;
@@ -139,7 +140,7 @@ function foeHold(e) {
 }
 function foeAttack(e, k) {
   const opts = {};
-  if (k === "overhead") opts.hold = foeHold(e);
+  if (FOE_MOVES[k].hold) opts.hold = foeHold(e); // a held tell (the Watchman's overhead, the Gaoler's slam)
   if (FOE_MOVES[k].throws && elapsed - foeSeen.rollAt < 0.45 && foeSeen.rollEnd) {
     opts.aim = foeSeen.rollEnd;
     foeStats.rollAims++;
@@ -150,6 +151,7 @@ function foeAttack(e, k) {
 // ---- answers ----
 function foeEvadeMove(e) {
   const t = e.type;
+  if (e.D.ans) return e.D.ans.evade; // types with their own answers (the Gaoler, foes.js FOE_TYPES.G.ans)
   if (t === "C") return Math.random() < 0.6 ? "skitter" : "hop";
   if (t === "W") return foeSeen.heavy || Math.random() < 0.5 ? "sidestep" : "backstep";
   return "backstep";
@@ -189,7 +191,7 @@ function foeBrainMoveEnded(e, M, m) {
     if (e.counterNext) {
       e.counterNext = false;
       const d = flatDist(e.p, player);
-      const k = e.type === "W" ? (d < 2.3 ? "counter" : d < 3.1 ? "thrust" : null) : e.type === "C" ? (d < 1.5 ? "bite" : d < 6 ? "pounce" : null) : d < 10 ? "flick" : null;
+      const k = e.D.ans ? e.D.ans.counter(d) : e.type === "W" ? (d < 2.3 ? "counter" : d < 3.1 ? "thrust" : null) : e.type === "C" ? (d < 1.5 ? "bite" : d < 6 ? "pounce" : null) : d < 10 ? "flick" : null;
       if (k && foeTokensFree(e, !!FOE_MOVES[k].throws)) {
         foeStats.counters++;
         foeGo(e, k);
@@ -288,7 +290,7 @@ function foeBrain(e, dt, d) {
     if (!cuts.length) e.retreated = false;
     // 3. A flask: his best gap-closer, no cooldown.
     if (foeRead(e, "drink") && d < FOE_AI.drinkReach) {
-      const k = foePick(e, d, e.type === "W" ? ["thrust", "lunge", "charge", "combo", "overhead"] : e.type === "C" ? ["pounce", "leap", "flurry", "bite"] : ["lob", "flick", "fan"]);
+      const k = foePick(e, d, e.D.ans ? e.D.ans.flask : e.type === "W" ? ["thrust", "lunge", "charge", "combo", "overhead"] : e.type === "C" ? ["pounce", "leap", "flurry", "bite"] : ["lob", "flick", "fan"]);
       if (k && foeTokensFree(e, !!FOE_MOVES[k].throws)) {
         foeStats.flask++;
         return foeAttack(e, k);
@@ -297,7 +299,7 @@ function foeBrain(e, dt, d) {
     }
     // 4. A whiff next to it: the fastest blow that reaches.
     if (foeRead(e, "whiff") && d < FOE_AI.whiffReach) {
-      const k = e.type === "W" ? (d < 2.0 ? (Math.random() < 0.5 ? "counter" : "rising") : "thrust") : e.type === "C" ? (d < 1.3 ? "snap" : d < 1.5 ? "bite" : "pounce") : d < 1.6 ? "knife" : d < 2.2 ? "panic" : Math.random() < 0.5 ? "fan" : "flick";
+      const k = e.D.ans ? e.D.ans.whiff(d) : e.type === "W" ? (d < 2.0 ? (Math.random() < 0.5 ? "counter" : "rising") : "thrust") : e.type === "C" ? (d < 1.3 ? "snap" : d < 1.5 ? "bite" : "pounce") : d < 1.6 ? "knife" : d < 2.2 ? "panic" : Math.random() < 0.5 ? "fan" : "flick";
       if (d >= FOE_MOVES[k].range[0] && d <= FOE_MOVES[k].range[1] + 0.3 && foeTokensFree(e, !!FOE_MOVES[k].throws)) {
         foeStats.whiff++;
         return foeGo(e, k);
@@ -317,14 +319,15 @@ function foeBrain(e, dt, d) {
       }
     }
     // 5. A shield held up in his face: guard breakers.
-    if (e.type === "W" && foeSeen.guardSince !== null && elapsed - foeSeen.guardSince > FOE_AI.turtle && d < 1.7 && facingMe && foeTokensFree(e) && e.cool < 0.6) {
+    if ((e.type === "W" || e.D.ans) && foeSeen.guardSince !== null && elapsed - foeSeen.guardSince > FOE_AI.turtle && d < (e.D.ans ? e.D.ans.turtleAt : 1.7) && facingMe && foeTokensFree(e) && e.cool < 0.6) {
       foeStats.turtle++;
       foeSeen.guardSince = elapsed; // one breaker per raise
+      if (e.D.ans) return foeGo(e, e.D.ans.turtle(d));
       return foeGo(e, Math.random() < 0.55 ? "kick" : "bash");
     }
     // 6. His back: pounce / lunge / thrust.
     if (foeFacingOfficer(e) < -0.3 && e.cool < 0.5 && foeTokensFree(e)) {
-      const k = e.type === "C" ? (d > 6.2 && d < 9 ? "leap" : d > 2.2 && d < 6.2 ? "pounce" : d < 1.5 ? "bite" : null) : e.type === "W" ? (d > 3.5 && d < 8 ? (Math.random() < 0.4 ? "charge" : "lunge") : d > 1.6 && d < 3.1 ? "thrust" : d < 2.4 ? "combo" : null) : null;
+      const k = e.D.ans ? e.D.ans.back(d) : e.type === "C" ? (d > 6.2 && d < 9 ? "leap" : d > 2.2 && d < 6.2 ? "pounce" : d < 1.5 ? "bite" : null) : e.type === "W" ? (d > 3.5 && d < 8 ? (Math.random() < 0.4 ? "charge" : "lunge") : d > 1.6 && d < 3.1 ? "thrust" : d < 2.4 ? "combo" : null) : null;
       if (k) {
         foeStats.back++;
         return foeAttack(e, k);
@@ -367,7 +370,7 @@ function foeBrain(e, dt, d) {
   if (careful && e.type === "W") (near = 2.6), (far = 3.4); // turtling, waiting to guard-counter
   if (careful && D.ranged) (near = 9), (far = 13);
   const ready = e.cool <= 0 && foeTokensFree(e) && !D.ranged;
-  const want = ready ? (e.type === "C" ? (d > 4 ? 3.6 : 1.3) : 1.9) : (near + far) / 2;
+  const want = ready ? (D.ans ? D.ans.ready : e.type === "C" ? (d > 4 ? 3.6 : 1.3) : 1.9) : (near + far) / 2;
   const bearing = foeSlotBearing(e);
   const target = vec(player.x + Math.sin(bearing) * want, e.p.y, player.z + Math.cos(bearing) * want);
   const off = flatDist(e.p, target);

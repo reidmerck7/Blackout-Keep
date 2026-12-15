@@ -21,7 +21,7 @@ function movement() {
 // Stamina per dodge (Reid, Dec 7: half of the old 22).
 const DODGE_COST = 11;
 function dodge() {
-  if (drinkAct || restActive()) return;
+  if (drinkAct || restActive() || gaolerHooked()) return; // on the Gaoler's chain: no roll (foe-gaoler.js)
   if (mode === "play" && roll > 0) {
     bufferPress("dodge");
     return;

@@ -28,7 +28,7 @@ const STRIKE_MOVE = {
   flare: ["cone"],
 };
 // Blows a shield parry can turn (Elden Ring rules: blades and claws yes; shields, feet, bodies, fire no).
-const STRIKE_PARRY = new Set(["sword", "clawL", "clawR", "jaw", "knife", "armR", "hook"]);
+const STRIKE_PARRY = new Set(["sword", "clawL", "clawR", "jaw", "knife", "armR", "hook", "chain"]);
 const foeStrikeBy = (e, M) => M.by || STRIKE_MOVE[M.key] || STRIKE_TYPE[e.type] || ["cone"];
 const foeHitParryable = (e, M) => (M.parry !== undefined ? !!M.parry : foeStrikeBy(e, M).every((n) => STRIKE_PARRY.has(n)));
 
@@ -80,7 +80,14 @@ function foeStrikeVolumes(e, names) {
         v = { a: p, b: p.clone(), r: A.half };
       } else v = { a: obj.localToWorld(A.a.clone()), b: obj.localToWorld(A.b.clone()), r: A.r + 0.02 };
     } else if (n === "clawL") v = strikeLimb(c, "forearmL", "handL", 0.16, 0.09);
-    else if (n === "clawR") v = strikeLimb(c, "forearmR", "handR", 0.16, 0.09);
+    else if (n === "knife") v = strikeLimb(c, "forearmL", "handL", 0.2, 0.06);
+    else if (n === "chain" && f.foeHook && !f.foeHook.userData.held && c.handR) {
+      // The outer part of a let-out chain (past 1.5 m from his fist) sweeps too.
+      const a = c.handR.getWorldPosition(new T.Vector3()),
+        b = f.foeHook.localToWorld(new T.Vector3()),
+        d = a.distanceTo(b);
+      if (d > 1.6) v = { a: a.lerp(b, 1.5 / d), b, r: 0.06 };
+    } else if (n === "clawR") v = strikeLimb(c, "forearmR", "handR", 0.16, 0.09);
     else if (n === "armR") v = strikeLimb(c, "forearmR", "handR", 0.12, 0.1);
     else if (n === "footR") v = strikeLimb(c, "shinR", "footR", 0.14, 0.09);
     else if (n === "jaw" && c.head) {

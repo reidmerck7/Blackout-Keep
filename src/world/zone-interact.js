@@ -76,7 +76,7 @@ const ZONE_ENEMY = {
 };
 // Enemy markers: a ghost body at the spawn, facing its way, a label, and its patrol loop.
 for (const [id, type, room, X, Y, Z, look, patrol] of ZONE1.enemies) {
-  if (type !== "G") continue; // 0.47.0: Watchmen, Crawlers and Throwers are real (foes.js); the Gaoler is 0.47.1
+  continue; // every type is real now (foes.js; the Gaoler 0.50.0, foe-gaoler.js)
   const E = ZONE_ENEMY[type], g = new T.Group();
   const mat = new T.MeshStandardMaterial({ color: E.color, transparent: true, opacity: 0.55, roughness: 0.7, emissive: E.color, emissiveIntensity: 0.15 });
   const body = new T.Mesh(new T.CylinderGeometry(E.r * 0.8, E.r, E.h, 12), mat);
@@ -186,7 +186,7 @@ function zoneControlText(c) {
     case "valve": return PROG.zone.p2 >= 2 ? "" : c.id === "P2a" && !PROG.zone.keys.includes("K1") ? "A valve with no handle" : "Turn the valve";
     case "rope": return done(c.target) ? "" : "Ring the bell rope";
     case "column": return PROG.zone.column ? "" : "Push the chipped column";
-    case "gaoler": return PROG.zone.gaoler ? "" : "Fell the Gaoler (greybox stand-in)";
+    case "gaoler": return ""; // the real Gaoler (0.50.0) replaces the stand-in control
     case "bracket": return planted ? "" : "A torch bracket · F to plant your torch here";
     case "panel": return done("10") ? "" : "The wall sounds hollow · strike it";
     default: return "";
