@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 STYLE = 'src/ui/style.css'
-MIME_TYPES = {'.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json', '.ogg': 'audio/ogg', '.glb': 'model/gltf-binary', '.webp': 'image/webp'}
+MIME_TYPES = {'.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json', '.ogg': 'audio/ogg', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.mp3': 'audio/mpeg'}
 
 
 def read(relative_path):

@@ -9,7 +9,7 @@
    - Objects (the portrait) with a line of description.
    Positions are plan space (zone.js: X east, Y south, Z the floor level), facings are compass letters. */
 const LORE = { ghosts: [], lamps: [], pieces: [], card: null, open: null, mat: null };
-const LORE_REACH = 1.6;
+const LORE_REACH = 2.0;
 // Written pieces. look: the way its face points (into the room). h: height of its centre above the floor.
 const LORE_PIECES = [
   { id: "W1", kind: "carved", room: 1, X: 6, Y: 117.55, Z: 6.84, h: 3.25, look: "N", w: 4.2, ht: 0.62,
@@ -37,7 +37,7 @@ const LORE_PIECES = [
 // lamp (plan metres), facing, and pose (FOE_BUSY names, or LORE_POSES below). prop: what the scene leans on.
 const LORE_LAMPS = [
   { id: "V1", room: 4, X: -46.2, Y: 82.2, Z: -6.84, line: "V1", ghosts: [{ dx: 0.9, dy: 0, look: "W", pose: "brazier" }], prop: { kind: "kettle", dx: 0.15, dy: 0 } },
-  { id: "V2", room: 3, X: -23.6, Y: 76.2, Z: -6.84, line: "V2", ghosts: [{ dx: 1.0, dy: 0.2, look: "E", pose: "roll" }] },
+  { id: "V2", room: 3, X: -16.5, Y: 85.6, Z: -6.84, line: "V2", ghosts: [{ dx: 1.0, dy: 0.2, look: "E", pose: "roll" }] },
   { id: "V3", room: 5, X: 12.2, Y: 45.0, Z: -13.68, line: "V3", ghosts: [{ dx: 1.1, dy: -0.35, look: "N", pose: "niche" }], prop: { kind: "pipe", dx: 1.1, dy: -0.95 } },
   { id: "V4", room: 6, X: 55.6, Y: 88.6, Z: -13.68, line: "V4", ghosts: [{ dx: 0, dy: -0.9, look: "E", pose: "table" }], prop: { kind: "crate", dx: 0.75, dy: -0.9 } },
   { id: "V5", room: 7, X: 55.8, Y: 30.6, Z: -13.68, line: "V5", ghosts: [{ dx: 0, dy: 0.95, look: "W", pose: "seat" }], prop: { kind: "crate", dx: 0.45, dy: 0.95 } },
@@ -224,7 +224,7 @@ function loreBuildLamp(L) {
   ring.position.y = 0.33;
   g.add(base, pane, cap, ring);
   g.rotation.z = 0.04;
-  const glow = new T.Sprite(new T.SpriteMaterial({ map: LORE_GLOW, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
+  const glow = new T.Sprite(new T.SpriteMaterial({ map: LORE_GLOW, color: 0xbfd4ff, transparent: true, opacity: 0.16, depthWrite: false, blending: T.AdditiveBlending }));
   glow.scale.setScalar(1.1);
   glow.position.y = 0.15;
   g.add(glow);
@@ -363,6 +363,7 @@ function loreLight(L, wake) {
   L.lit = true;
   L.glass.emissiveIntensity = 2.2;
   L.glow.material.opacity = 0.75;
+  L.glow.material.color.set(0xffffff);
   const S = loreState();
   if (!S.lamps.includes(L.id)) {
     S.lamps.push(L.id);
@@ -384,6 +385,15 @@ function loreUpdate(dt) {
       const fl = 0.85 + 0.1 * Math.sin(clock * 9.3 + L.X) + 0.05 * Math.sin(clock * 23.1 + L.Y);
       L.glow.material.opacity = 0.7 * fl;
       L.glass.emissiveIntensity = 2.2 * fl;
+    }
+    else {
+      // Unlit: a cold ember that flickers in the dark, and the voiced ones murmur when you come near.
+      L.glow.material.opacity = 0.16 + 0.08 * Math.sin(clock * 3.1 + L.X) * Math.sin(clock * 1.7 + L.Y);
+      if (L.line && dt > 0 && clock > (LORE.murmur || 0) && loreDistTo(L) < 7 && !voiceBusy()) {
+        LORE.murmur = clock + 5 + Math.random() * 3;
+        if (typeof sfxNoise === "function")
+          for (let k = 0; k < 3; k++) sfxNoise({ type: "bandpass", f0: 900 + 500 * Math.random(), f1: 1400 + 600 * Math.random(), q: 4, dur: 0.35 + 0.3 * Math.random(), gain: 0.025, delay: k * 0.5 + Math.random() * 0.2, attack: 0.12 });
+      }
     }
     if (L.t < 0) continue;
     L.t += dt;
@@ -428,7 +438,8 @@ function loreReset() {
     L.end = undefined;
     L.lit = S.lamps.includes(L.id);
     L.glass.emissiveIntensity = L.lit ? 2.2 : 0;
-    L.glow.material.opacity = L.lit ? 0.75 : 0;
+    L.glow.material.opacity = L.lit ? 0.75 : 0.16;
+    L.glow.material.color.set(L.lit ? 0xffffff : 0xbfd4ff);
     for (const f of L.ghostsBuilt) f.rig.visible = false;
   }
   voiceStop();
