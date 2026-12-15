@@ -57,6 +57,16 @@ Lock-on on Tab with lock-on camera settings (Reid). Plan: project files parry/pl
 - A held foe is let go past 20 m (acquiring still needs 14 m) or out of sight.
 - New src/camera/lock-on.js (`LOCK`, `lockKey`, `lockMouse`, `lockSwitch`); foeToggleLock(quiet), foeLockable(e, far).
   Check: tools/review/lock_on.py (PASS).
+## 0.50.1 · Dec 15, 2026 (review/zone1-enemies-0470)
+Gaoler retimed from Astra's G6-G9 sheets (uploads da0d453a).
+- Chain spin: a turn every 0.30 s (was 0.7) while he walks in at ~1.4 m/s on the walk clip (no more sinking hips);
+  the loop breaks at 2.6 s, slows into one wide arc with a knee lift, the arm goes up again and the slam lands
+  ~1.1 s after the break (3.62 s), then he stays folded and rises over ~1.25 s.
+- Drag: hook flies 0.33 s, he stays folded in a long lunge until the haul, hauls in 0.55 s, upright ~0.7 s later.
+- Brute footwork: corrective steps take 0.30 s (was 0.48).
+- Slam and sweep: held slam tell, sweep and barge chain on; rest between attacks 0.7-1.3 s.
+- Checks: foe_hits G reaches 2.6-3.6 m, spin misses only hugging him (0.8 m); G8 duel bot 6/6, HP lost 4.
+
 ## 0.50.0 · Dec 15, 2026 (review/zone1-enemies-0470)
 The Gaoler miniboss (approved plan, enemy-revamp/plan.md §4) plus Reid's fireball and shield notes.
 - The Gaoler (FOE_TYPES.G, src/combat/foe-gaoler.js): 130 HP, poise 3 cuts, 7 moves: held overhead slam, two-hit

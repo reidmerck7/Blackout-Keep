@@ -16,7 +16,7 @@ const GAOLER = {
   pullTo: 1.5, // m in front of him at the end of the pull
   swingR: 3.6,
   spinR: 2.6,
-  spinRev: 0.7, // s per turn
+  spinRev: 0.3, // s per turn (Astra G8: 18 frames at 60)
   links: 36,
 };
 const gaoler = { fight: null, fog: [], hooked: null };
@@ -187,36 +187,40 @@ function gaolerHookMove(e, m, t0, dt) {
       m.dragTo.y = e.p.y + 0.06;
       m.drag = { from: hand.clone() };
     }
-    if (m.drag && t < 2.3) {
+    if (m.drag && t < 2.15) {
       const back = e.p.clone().addScaledVector(gFwd(e), 0.8);
       back.y = e.p.y + 0.06;
       let p;
       if (t < 0.85) {
-        const u = clamp((t - 0.45) / 0.4, 0, 1);
+        const u = clamp((t - 0.45) / 0.33, 0, 1);
         p = m.drag.from.clone().lerp(m.dragTo, u);
         p.y += 1.2 * Math.sin(Math.PI * u);
       } else if (t < 1.3) p = m.dragTo.clone();
-      else if (t < 2.0) p = m.dragTo.clone().lerp(back, ease((t - 1.3) / 0.7));
-      else p = back.clone().lerp(hand, (t - 2.0) / 0.3);
+      else if (t < 1.85) p = m.dragTo.clone().lerp(back, ease((t - 1.3) / 0.55));
+      else p = back.clone().lerp(hand, clamp((t - 1.85) / 0.3, 0, 1));
       out = [p, t < 0.85 ? m.dragTo.clone().sub(m.drag.from) : m.dragTo.clone().sub(e.p)];
     }
   } else if (M.hook === "spin") {
-    if (t > 0.4 && t < 4.2) {
+    if (t > 0.4 && t < 5.0) {
+      // Tight turns until the break at 2.6, then the loop slows over 0.7 s into one wide arc (turn 0.3 -> 0.9 s).
       const y = e.yaw,
-        a = y - Math.PI / 2 + ((t - 0.4) / GAOLER.spinRev) * Math.PI * 2;
-      let r = t < 0.9 ? T.MathUtils.lerp(0.8, GAOLER.spinR, ease((t - 0.4) / 0.5)) : GAOLER.spinR,
-        h = 1.15 + 0.5 * Math.cos(a - y - Math.PI); // a tilted whirl: low in front, high behind
+        w0 = (Math.PI * 2) / GAOLER.spinRev,
+        w1 = (Math.PI * 2) / 0.9,
+        s = Math.max(0, Math.min(t, 3.3) - 2.6),
+        a = y - Math.PI / 2 + w0 * (Math.min(t, 2.6) - 0.4) + w0 * s + ((w1 - w0) * s * s) / 1.4;
+      let r = t < 0.9 ? T.MathUtils.lerp(0.8, GAOLER.spinR, ease((t - 0.4) / 0.5)) : t < 2.6 ? GAOLER.spinR : T.MathUtils.lerp(GAOLER.spinR, 3.1, ease(s / 0.7)),
+        h = 1.15 + 0.7 * Math.cos(a - y - Math.PI) + (t > 2.6 ? 0.6 * ease(s / 0.7) : 0); // tilted: low in front, high behind
       let p = gAround(e, a, r, h),
         dir = vec(Math.sin(a), 0, Math.cos(a));
-      if (t > 3.0) {
-        // Over the top and down in front of him; it lies there, then comes back in.
+      if (t > 3.3) {
+        // Lifted over the top and down in front of him (lands 3.62); it lies there, then comes back in.
         const slam = e.p.clone().addScaledVector(gFwd(e), 2.3);
         slam.y = e.p.y + 0.06;
-        const u = clamp((t - 3.0) / 0.22, 0, 1);
+        const u = clamp((t - 3.3) / 0.32, 0, 1);
         p = (m.spinFrom || (m.spinFrom = p.clone())).clone().lerp(slam, ease(u));
-        p.y += 1.2 * Math.sin(Math.PI * u) * (1 - u);
+        p.y += 2.2 * Math.sin(Math.PI * u) * (1 - 0.5 * u);
         dir = gFwd(e);
-        if (t > 3.7) p = slam.lerp(hand, ease((t - 3.7) / 0.5));
+        if (t > 4.5) p = slam.lerp(hand, ease(clamp((t - 4.5) / 0.5, 0, 1)));
         if (u >= 1 && !m.slammed) (m.slammed = true), sound(55, 0.5, "sine", 0.08, 30), sparks(slam.clone(), vec(0, 1, 0), 1);
       }
       out = [p, dir];
