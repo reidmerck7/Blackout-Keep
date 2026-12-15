@@ -174,6 +174,7 @@ function update(dt) {
     );
   keeperAI(dt);
   foesUpdate(dt); // zone 1 enemies (foes.js)
+  lockUpdate(dt); // lock-on (lock-on.js)
   if (roll > 0) roll = Math.max(0, roll - dt);
   if (!specialHint && player.z < 7 && phase === "walk") {
     specialHint = true;
