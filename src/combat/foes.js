@@ -43,7 +43,7 @@ const FOE_TYPES = {
   // chain (foe-gaoler.js). Miniboss: Iven's reads with fewer chains, longer recoveries, no phase two (a chain spin
   // below 40%). Poise: flinches only on a heavy or a third cut inside 2.5 s. Stays dead (PROG.zone.gaoler / gaoler5).
   G: { name: "Gaoler", hp: 130, runes: 250, r: 0.62, walk: 0.85, run: 2.3, turn: 2.4, sight: 14, cone: 0.1, hear: 9,
-    keep: [2.8, 3.8], circle: 0.7, shield: 0, flinch: 0.45, rest: [0.7, 1.3], react: 0.3, evade: 0.08, counter: 0.3,
+    keep: [2.8, 3.8], circle: 0.7, shield: 0, flinch: 0.45, rest: [0.7, 1.3], footStep: 0.3, react: 0.3, evade: 0.08, counter: 0.3,
     caution: 0, slot: "front", temp: 0.3, heavy: 1.6, poise: 3, boss: true, // rest set below
     moves: ["gslam", "gsweep", "gcast", "gswing", "gdrag", "gbarge", "gspin", "gstep"],
     ans: {
@@ -155,15 +155,17 @@ Object.assign(FOE_MOVES, {
   gswing: { dur: 2.6, track: 0.62, range: [2.2, 4.4], open: 1.85, hit: 1.15, kind: "attack", parry: true, hook: "swing", by: ["hook", "chain"],
     hits: [[1.0, 1.6, 20, "sweep", 4.4, -1]] },
   // Hook drag: thrown past him, dragged back along the floor; it hits on the way back (from behind).
-  gdrag: { dur: 3.0, track: 0.42, range: [2.6, 7.5], open: 2.15, hit: 1.6, kind: "attack", parry: false, hook: "drag",
-    hits: [[1.3, 2.0, 16, "sweep", 8, -1]] },
+  // Astra G7: ~0.33 s in flight, folded until the line is taut, a fast haul, upright ~0.7 s after it starts.
+  gdrag: { dur: 2.7, track: 0.42, range: [2.6, 7.5], open: 2.0, hit: 1.5, kind: "attack", parry: false, hook: "drag",
+    hits: [[1.3, 1.85, 16, "sweep", 8, -1]] },
   // Shoulder barge: close guard breaker.
   gbarge: { dur: 1.9, track: 0.45, range: [0, 2.2], open: 1.1, hit: 0.75, kind: "attack", parry: false, guardBreak: 1, by: ["body"],
     hits: [[0.66, 0.88, 14, "bash", 2.0, 0.4]], step: [[0.42, 0.86, 1.4]], chain: ["gslam", "gsweep"], chainAt: 1.05 },
-  // Chain spin (below 40%): whirled at body height three turns while walking in, then a slam.
-  gspin: { dur: 4.4, track: 3.3, range: [0, 6.5], open: 3.6, hit: 1.0, kind: "attack", parry: false, hook: "spin", below: 0.4, by: ["hook", "chain"],
-    hits: [[0.9, 1.6, 10, "sweep", 4, -1], [1.6, 2.3, 10, "sweep", 4, -1], [2.3, 3.0, 10, "sweep", 4, -1], [3.12, 3.34, 24, "slam", 3.0, 0.5]],
-    step: [[0.6, 3.0, 2.4]] },
+  // Chain spin (below 40%), Astra G8/G8F: a turn every 0.30 s while walking in (~1.4 m/s), the loop breaks open at
+  // 2.6, one wide arm-length arc, a lift, and the slam lands ~1.1 s after the break; ~1.25 s to stand again.
+  gspin: { dur: 5.1, track: 3.2, range: [0, 6.5], open: 3.9, hit: 1.0, kind: "attack", parry: false, hook: "spin", below: 0.4, walkIn: true, by: ["hook", "chain"],
+    hits: [[0.9, 1.5, 10, "sweep", 4, -1], [1.5, 2.1, 10, "sweep", 4, -1], [2.1, 2.6, 10, "sweep", 4, -1], [3.62, 3.84, 24, "slam", 3.0, 0.5]],
+    step: [[0.6, 2.6, 2.9], [3.0, 3.5, 0.5]] },
   gstep: { dur: 0.95, track: 0.1, range: [0, 0], open: 9, kind: "evade", evade: [0.1, 0.5], hits: [], step: [[0.1, 0.7, -1.4]] },
 });
 for (const k in FOE_MOVES) FOE_MOVES[k].key = k;

@@ -89,7 +89,7 @@ function foeFeet(e, dt, travel) {
       if (v > wv) (wv = v), (worst = i);
     });
     if (worst >= 0) {
-      const dur = FEET.stepDur * (e.D.heavy || 1);
+      const dur = e.D.footStep || FEET.stepDur * (e.D.heavy || 1); // Astra G9: a brute steps every ~0.28 s
       F[worst].sw = { from: F[worst].p.clone(), to: new T.Vector3(want[worst].x, e.p.y + e.ankleH, want[worst].z), t0: clock, t1: clock + dur, yaw: e.yaw };
     }
   }

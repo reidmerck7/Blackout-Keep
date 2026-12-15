@@ -338,7 +338,7 @@ function foePose(e, dt) {
   e.posePrev = (e.posePrev || new T.Vector3()).copy(e.p);
   let travelV = 0,
     hop = 0;
-  if (e.state === "attack" && e.move && rootV > 2.2) {
+  if (e.state === "attack" && e.move && (rootV > 2.2 || (e.move.M.walkIn && rootV > 0.5))) { // walkIn: he walks through it (the chain spin)
     if (moved.x * Math.sin(e.yaw) + moved.z * Math.cos(e.yaw) > 0.6 * moved.length()) travelV = Math.min(rootV, 5.5);
     else
       for (const [a, b, dist] of e.move.M.step || [])
