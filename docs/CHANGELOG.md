@@ -2,6 +2,10 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.50.1 · Dec 15, 2026 (review/parry-0501, on review/zone1-enemies-0470 0.50.0)
+Lock-on (0.49.2) and parry (0.49.3) rebased onto the Gaoler build. Gaoler: gsweep, gcast, gswing and gspin can be
+parried; gslam, gdrag and gbarge can't (foe-strike.js M.parry). No parry while hooked on his chain.
+
 ## 0.49.3 · Dec 15, 2026 (review/parry-0493, on review/lockon-0492)
 Shield parry and riposte (Reid; plan project files parry/plan.md, approved). Astra's sheets: project files
 parry/astra-output/parry-and-riposte.pdf (checked: times in order, 1E active marker 0.183-0.350 s matches ER's

@@ -37,7 +37,7 @@ const parryStats = { tries: 0, parried: 0, weak: 0, broken: 0, ripostes: 0 };
 
 const parryLocked = () => !!parryAct && parryAct.t < PARRY.actionable;
 const canParry = () =>
-  shieldOut && !shieldAct && !roll && !attack && !torchAct && !drinkAct && guardBroken <= 0 && !flinchLocked() && !knockActive() && !parryLocked() && !riposte;
+  shieldOut && !shieldAct && !roll && !attack && !torchAct && !drinkAct && guardBroken <= 0 && !flinchLocked() && !knockActive() && !parryLocked() && !riposte && !(typeof gaolerHooked === "function" && gaolerHooked());
 // E: parry, or interact if a prompt is on screen (doors, levers, the fire, a find).
 function parryOrInteract() {
   const prompt = document.getElementById("prompt");

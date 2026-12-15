@@ -8,6 +8,7 @@ JS = r"""
 () => {
   window.requestAnimationFrame = () => 0;
   localStorage.clear(); begin(); mode = 'play';
+  let seed = 7; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); // repeatable foe choices
   const R = {}, H = 1 / 120;
   const step = (s) => { for (let i = 0; i < Math.round(s / H); i++) { clock += H; hitStop = 0; update(H); pose(H); } };
   const duel = () => {
@@ -55,7 +56,7 @@ JS = r"""
   // Fresh break for the riposte.
   e.parries = 2; e.hp = e.D.hp; parryOrInteract(); step(0.2); strike(moveName); injure(5, 'medium', e.p, e); step(1.0);
   R.foePre = [e.state, e.reel, +(e.t || 0).toFixed(2), +flatDist(player, e.p).toFixed(2), !!parryAct, hurt.toFixed(2), +(Math.cos(direction(player, e.p) - knight.rig.rotation.y)).toFixed(2)];
-  player.set(e.p.x, e.p.y, e.p.z - 2.0); // walked in
+  player.set(e.p.x, e.p.y, e.p.z - 2.0); hurt = 0; // walked in (a stray hit from his group would flinch the officer)
   const hp0 = e.hp; swing(false); R.foeRiposte = attack && attack.move; step(1.2); R.foeImpaled = [e.reel, +(hp0 - e.hp).toFixed(1)];
   step(2.2); R.foeAfter = [e.state, e.reel, +(hp0 - e.hp).toFixed(1)];
   R.stats = parryStats;
