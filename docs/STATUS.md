@@ -30,6 +30,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
+0. **Zone 1 lore** 0.49.0 on review/zone1-lore-0490 (on 0.48.5): L1 lamps + ghosts + written pieces + voice.js (stand-in voices). Plan approved (project files lore/plan.md v3, script lore/script.md, lore bible lore/lore-bible.md). Next: L2 Elian questline (campfire catch-up, 3 speaking pipes, the cup), L3 Iven fight (Elian knocks, Iven listens, knockout with the shirt), L4 ElevenLabs voices (Reid signing up) + picks 1 2 3 5. Check: tools/review/lore.py.
 0. **Zone 1 enemies** 0.48.1 on review/zone1-enemies-0470 (0.47.1 foe AI, foe-brain.js `FOE_AI`; 0.48.0 art pass; 0.48.1 entrances from ZONE1.staging, `FOE_BUSY` poses; 0.48.3 easier, +10 attacks, modelled gear foe-gear.glb; 0.48.5 Crawler Rodin body (crawler.glb), Gaoler body ready (gaoler.glb), Astra timings in project files zone1-enemies/astra-output; NEXT: enemy animation revamp after Astra's walk; main 0.45.2 merged in) (on top of the greybox branch) (plan: project files zone1-enemies/plan.md, approved).
    No merge to main until art AND enemies are in (Reid). Built: foes.js framework, Watchman / Crawler / Thrower on
    the hollowed officer body, 43 fodder by role, density check in zone_route.py. Tune `FOE`, `FOE_TYPES`,

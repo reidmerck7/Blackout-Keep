@@ -172,6 +172,7 @@ let foeGearGlb = null;
   // production/characters/zone1-bodies/rodin_body_build.py); the Gaoler's (gaoler.glb) waits for his fight.
   Promise.all([load("hollow.glb"), load("foe-gear.glb"), load("crawler.glb")]).then(([gltf, gear, crawler]) => {
     foeGearGlb = gear && gear.scene;
+    if (gltf && typeof loreBuildGhosts === "function") loreBuildGhosts(gltf); // the lower watch's ghosts (lore.js)
     if (gltf) for (const e of FOES) foeBuild(e, e.type === "C" && crawler ? crawler : gltf, e.type === "C" && !!crawler);
     modelReady("foes");
   });

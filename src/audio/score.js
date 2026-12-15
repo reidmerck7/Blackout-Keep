@@ -123,7 +123,7 @@ function conduct() {
   const beaten = music.scene === "boss" && phase !== "duel";
   music.scene = scene;
   const attention = mode === "film" ? 0.17 : heldRope ? 0.28 : 1;
-  music.bus.gain.setTargetAtTime(document.hidden ? 0 : volume * music.gain, now, 0.34);
+  music.bus.gain.setTargetAtTime(document.hidden ? 0 : volume * music.gain * (typeof VOICE !== "undefined" ? VOICE.duck : 1), now, 0.34);
   for (const name in SCORE) {
     const track = music.tracks[name];
     if (!track || !track.buffers) continue;
