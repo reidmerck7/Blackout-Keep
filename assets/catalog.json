@@ -70,5 +70,6 @@
   "zone1-r6.glb": "assets/zone1/r6.glb",
   "zone1-r6-light.webp": "assets/zone1/r6-light.webp",
   "zone1-r5.glb": "assets/zone1/r5.glb",
-  "zone1-r5-light.webp": "assets/zone1/r5-light.webp"
+  "zone1-r5-light.webp": "assets/zone1/r5-light.webp",
+  "foe-gear.glb": "assets/props/foe-gear.glb"
 }

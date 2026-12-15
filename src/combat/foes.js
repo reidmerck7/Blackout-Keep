@@ -28,17 +28,17 @@ const FOE_TYPES = {
   // react: s late it sees what the officer does (Iven 0.18). evade: chance to step out of a swing it reads;
   // counter: chance to strike out of the evade / a block. caution: HP share below which it turns careful.
   W: { name: "Watchman", hp: 25, runes: 30, r: 0.4, walk: 1.35, run: 3.4, turn: 5, sight: 11, cone: 0.15, hear: 6,
-    keep: [1.9, 2.8], circle: 1.15, shield: 0.55, flinch: 0.5, rest: [0.7, 1.6], react: 0.22, evade: 0.3, counter: 0.7,
-    caution: 0.35, slot: "front", temp: 0.22,
-    moves: ["combo", "overhead", "thrust", "bash", "kick", "lunge", "counter", "backstep", "sidestep"] },
+    keep: [1.9, 2.8], circle: 1.15, shield: 0.55, flinch: 0.5, rest: [0.7, 1.6], react: 0.26, evade: 0.22, counter: 0.55,
+    caution: 0.35, slot: "front", temp: 0.32,
+    moves: ["combo", "overhead", "thrust", "bash", "kick", "lunge", "sweep", "charge", "feint", "rising", "counter", "backstep", "sidestep"] },
   C: { name: "Crawler", hp: 15, runes: 20, r: 0.42, walk: 1.7, run: 4.6, turn: 9, sight: 8, cone: 0.25, hear: 5,
-    keep: [2.6, 4.2], circle: 2.2, shield: 0, flinch: 0.55, rest: [0.5, 1.2], react: 0.18, evade: 0.45, counter: 0.65,
-    caution: 0.4, slot: "back", temp: 0.25, low: true,
-    moves: ["pounce", "flurry", "bite", "skitter", "hop"] },
+    keep: [2.6, 4.2], circle: 2.2, shield: 0, flinch: 0.55, rest: [0.5, 1.2], react: 0.22, evade: 0.35, counter: 0.5,
+    caution: 0.4, slot: "back", temp: 0.35, low: true,
+    moves: ["pounce", "flurry", "bite", "leap", "rake", "snap", "skitter", "hop"] },
   T: { name: "Cinder Thrower", hp: 15, runes: 45, r: 0.36, walk: 1.4, run: 2.8, turn: 6, sight: 16, cone: 0.1, hear: 6,
-    keep: [7, 11], circle: 1.0, shield: 0, flinch: 0.5, rest: [0.9, 1.9], react: 0.25, evade: 0.45, counter: 0.5,
+    keep: [7, 11], circle: 1.0, shield: 0, flinch: 0.5, rest: [0.9, 1.9], react: 0.28, evade: 0.38, counter: 0.45,
     caution: 0.5, slot: "far", temp: 0.25, ranged: true,
-    moves: ["lob", "flick", "scatter", "flare", "panic", "backstep"] },
+    moves: ["lob", "flick", "scatter", "fan", "fireline", "flare", "panic", "knife", "backstep"] },
 };
 // Attacks. hits: [t0, t1, damage, blow type (shield cost / flinch size), reach (m from centre), arc (cos)];
 // step: [t0, t1, metres, side] (side: 0 forward/back, +-1 sideways); track: turns toward you until this time;
@@ -50,25 +50,38 @@ const FOE_TYPES = {
 const FOE_MOVES = {
   // Watchman
   combo: { dur: 2.05, track: 0.5, range: [0, 2.5], open: 1.45, hit: 0.62, kind: "attack",
-    hits: [[0.62, 0.78, 15, "sweep", 2.05, 0.35], [1.2, 1.36, 15, "sweep", 2.05, 0.35]],
+    hits: [[0.62, 0.78, 13, "sweep", 2.05, 0.35], [1.2, 1.36, 13, "sweep", 2.05, 0.35]],
     step: [[0.45, 0.7, 0.55], [1.02, 1.24, 0.5]], track2: [0.95, 1.08], chain: ["thrust"], chainAt: 1.5 },
   overhead: { dur: 1.95, track: 0.72, range: [0, 2.7], open: 1.15, hit: 0.95, armor: [0.6, 1.1], kind: "attack", hold: [0.85, 0.8],
-    hits: [[0.95, 1.08, 22, "slam", 2.2, 0.6]], step: [[0.72, 0.98, 0.6]] },
+    hits: [[0.95, 1.08, 20, "slam", 2.2, 0.6]], step: [[0.72, 0.98, 0.6]] },
   thrust: { dur: 1.35, track: 0.4, range: [1.6, 3.1], open: 0.78, hit: 0.5, kind: "attack",
-    hits: [[0.5, 0.62, 16, "cast", 2.9, 0.8]], step: [[0.38, 0.6, 0.85]] },
+    hits: [[0.5, 0.62, 14, "cast", 2.9, 0.8]], step: [[0.38, 0.6, 0.85]] },
   bash: { dur: 1.2, track: 0.3, range: [0, 1.6], open: 0.62, hit: 0.36, kind: "attack", guardBreak: 1,
     hits: [[0.36, 0.5, 10, "bash", 1.45, 0.5]], step: [[0.25, 0.45, 0.55]], chain: ["combo", "thrust"], chainAt: 0.7 },
   kick: { dur: 1.0, track: 0.25, range: [0, 1.5], open: 0.5, hit: 0.3, kind: "attack", guardBreak: 1,
     hits: [[0.3, 0.42, 8, "kick", 1.4, 0.5]], step: [[0.2, 0.36, 0.35]], chain: ["overhead", "thrust"], chainAt: 0.55 },
   lunge: { dur: 1.7, track: 0.5, range: [3.2, 8], open: 1.0, hit: 0.72, kind: "gap",
-    hits: [[0.72, 0.88, 18, "sweep", 2.1, 0.4]], step: [[0.1, 0.78, 4.6]] },
+    hits: [[0.72, 0.88, 16, "sweep", 2.1, 0.4]], step: [[0.1, 0.78, 4.6]] },
   counter: { dur: 1.05, track: 0.22, range: [0, 2.3], open: 0.62, hit: 0.28, kind: "counter",
     hits: [[0.28, 0.4, 14, "sweep", 2.1, 0.35]], step: [[0.15, 0.32, 0.45]] },
   backstep: { dur: 0.62, track: 0.05, range: [0, 0], open: 9, kind: "evade", evade: [0.02, 0.4], hits: [], step: [[0.02, 0.42, -2.0]] },
+  // 0.48.2 variety (Reid: "a larger variety of attacks")
+  // Sweep: a low flat cut across the whole front; sidestepping doesn't clear it, back off or roll.
+  sweep: { dur: 1.75, track: 0.55, range: [0, 2.4], open: 1.05, hit: 0.78, kind: "attack",
+    hits: [[0.78, 0.98, 14, "sweep", 2.25, -0.2]], step: [[0.6, 0.9, 0.4]] },
+  // Shield charge: runs in behind the shield; breaks a guard and knocks him over if it lands.
+  charge: { dur: 1.8, track: 0.75, range: [3.5, 9], open: 1.2, hit: 0.85, kind: "gap", guardBreak: 1, knock: 1, armor: [0.3, 1.0],
+    hits: [[0.85, 1.05, 12, "bash", 1.5, 0.5]], step: [[0.25, 1.0, 5.2]] },
+  // Feint: the overhead's wind-up, held, then a quick thrust under it instead.
+  feint: { dur: 1.75, track: 0.95, range: [1.2, 2.9], open: 1.15, hit: 1.0, kind: "attack",
+    hits: [[1.0, 1.12, 14, "cast", 2.8, 0.75]], step: [[0.85, 1.05, 0.7]] },
+  // Rising cut: fast up from the guard, short reach; flows into the overhead.
+  rising: { dur: 1.1, track: 0.25, range: [0, 2.0], open: 0.6, hit: 0.32, kind: "attack",
+    hits: [[0.32, 0.44, 11, "sweep", 1.95, 0.45]], step: [[0.2, 0.38, 0.45]], chain: ["overhead"], chainAt: 0.62 },
   sidestep: { dur: 0.55, track: 0.05, range: [0, 0], open: 9, kind: "evade", evade: [0.02, 0.36], hits: [], step: [[0.02, 0.4, 1.7, 1]] },
   // Crawler
   pounce: { dur: 1.9, track: 0.42, range: [2.2, 6.2], open: 0.95, hit: 0.55, kind: "gap", knock: 1,
-    hits: [[0.55, 0.86, 16, "leap", 1.05, 0.2]], step: [[0.45, 0.86, 3.8]], air: [0.48, 0.84, 0.55] },
+    hits: [[0.55, 0.86, 14, "leap", 1.05, 0.2]], step: [[0.45, 0.86, 3.8]], air: [0.48, 0.84, 0.55] },
   flurry: { dur: 1.55, track: 0.32, range: [0, 1.9], open: 1.05, hit: 0.42, kind: "attack", stopOnRoll: 1,
     hits: [[0.42, 0.52, 8, "cast", 1.35, 0.4], [0.68, 0.76, 7, "cast", 1.35, 0.4], [0.86, 0.94, 7, "cast", 1.35, 0.4]],
     step: [[0.3, 0.9, 0.8]] },
@@ -76,6 +89,15 @@ const FOE_MOVES = {
     hits: [[0.24, 0.32, 8, "cast", 1.3, 0.45]], step: [[0.12, 0.28, 0.4]], chain: ["skitter", "hop"], chainAt: 0.45 },
   skitter: { dur: 0.45, track: 0, range: [0, 0], open: 9, kind: "evade", evade: [0.0, 0.34], hits: [], step: [[0.0, 0.38, 2.3, 1]] },
   hop: { dur: 0.5, track: 0, range: [0, 0], open: 9, kind: "evade", evade: [0.0, 0.36], hits: [], step: [[0.03, 0.4, -2.4]], air: [0.05, 0.4, 0.3] },
+  // Leap: a high bound from far off, both claws on landing (wide), knocks him down.
+  leap: { dur: 2.1, track: 0.62, range: [5, 9], open: 1.3, hit: 0.95, kind: "gap", knock: 1,
+    hits: [[0.95, 1.15, 15, "leap", 1.5, -0.1]], step: [[0.4, 1.0, 6.6]], air: [0.4, 1.0, 1.4] },
+  // Rake: scuttles across his front, claws trailing.
+  rake: { dur: 1.2, track: 0.15, range: [0, 1.9], open: 0.85, hit: 0.35, kind: "attack",
+    hits: [[0.35, 0.6, 9, "cast", 1.5, 0.1]], step: [[0.25, 0.65, 1.9, 1]] },
+  // Ankle snap: very fast, low, short.
+  snap: { dur: 0.7, track: 0.15, range: [0, 1.3], open: 0.42, hit: 0.18, kind: "attack",
+    hits: [[0.18, 0.26, 6, "cast", 1.25, 0.4]], chain: ["bite", "skitter"], chainAt: 0.36 },
   // Thrower
   lob: { dur: 1.6, track: 0.82, range: [3.5, 17], open: 1.0, hit: 0.85, kind: "ranged", hits: [], throws: [{ at: 0.85, kind: "lob" }] },
   flick: { dur: 1.0, track: 0.4, range: [2.5, 10], open: 0.6, hit: 0.42, kind: "ranged", hits: [], throws: [{ at: 0.42, kind: "flick" }] },
@@ -83,11 +105,20 @@ const FOE_MOVES = {
     throws: [{ at: 1.08, kind: "lob", spread: -0.38 }, { at: 1.14, kind: "lob", spread: 0 }, { at: 1.2, kind: "lob", spread: 0.38 }] },
   flare: { dur: 1.15, track: 0.3, range: [0, 2.8], open: 0.7, hit: 0.45, kind: "attack", flare: 1,
     hits: [[0.45, 0.6, 12, "shoulder", 2.7, 0.3]] },
+  // Fan: three quick flicks, left, centre, right.
+  fan: { dur: 1.35, track: 0.5, range: [3, 9], open: 0.95, hit: 0.45, kind: "ranged", hits: [],
+    throws: [{ at: 0.45, kind: "flick", spread: -0.22 }, { at: 0.62, kind: "flick", spread: 0 }, { at: 0.79, kind: "flick", spread: 0.22 }] },
+  // Fire line: three pots short of him, a burning line across his approach.
+  fireline: { dur: 1.8, track: 0.9, range: [5, 12], open: 1.25, hit: 1.0, kind: "ranged", hits: [],
+    throws: [{ at: 0.98, kind: "lob", spread: -0.3, frac: 0.6 }, { at: 1.04, kind: "lob", spread: 0, frac: 0.55 }, { at: 1.1, kind: "lob", spread: 0.3, frac: 0.6 }] },
+  // Knife: a quick belt-knife jab when he's on top of it.
+  knife: { dur: 0.9, track: 0.2, range: [0, 1.6], open: 0.5, hit: 0.28, kind: "attack",
+    hits: [[0.28, 0.38, 10, "cast", 1.5, 0.5]], step: [[0.18, 0.34, 0.3]], chain: ["backstep"], chainAt: 0.55 },
   panic: { dur: 1.25, track: 0.3, range: [0, 2.2], open: 0.68, hit: 0.42, kind: "attack",
     hits: [[0.42, 0.56, 14, "sweep", 1.6, 0.4]], step: [[0.3, 0.5, 0.35]] },
 };
 const CINDER = {
-  lob: { dmg: 16, speed: 0, flight: [0.7, 0.045], radius: 1.2, fire: 2.6, fireR: 1.1, fireDps: 8 },
+  lob: { dmg: 14, speed: 0, flight: [0.7, 0.045], radius: 1.2, fire: 2.6, fireR: 1.1, fireDps: 8 },
   flick: { dmg: 12, speed: 15, flight: null, radius: 0.7, fire: 0, fireR: 0, fireDps: 0 },
 };
 // Shield costs of their blows (shield.js): a kick or a bash breaks a guard unless he has the stamina for it.
@@ -306,7 +337,9 @@ function foeAttackUpdate(e, dt) {
   for (const [i, T0] of (M.throws || []).entries()) {
     if (m.thrown.has(i) || m.t < T0.at) continue;
     m.thrown.add(i);
-    foeThrow(e, T0.kind, T0.spread || 0, m.aim);
+    let aim = m.aim;
+    if (T0.frac) aim = e.p.clone().lerp(m.aim || player.clone().addScaledVector(travelVelocity, 0.35), T0.frac);
+    foeThrow(e, T0.kind, T0.spread || 0, aim);
   }
   // Flow into a follow-up when the brain wants one.
   if (M.chain && !m.chained && m.t >= M.chainAt) {

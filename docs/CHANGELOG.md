@@ -2,6 +2,21 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.48.3 · Dec 15, 2026 (review/zone1-enemies-0470)
+Reid on 0.48.1: AI "great, but almost a little too difficult", wants "a larger variety of attacks", and enemy
+shield and weapon models. (Animation revamp waits for Astra's walk; art gaps + torch are the art thread's.)
+- Easier by ~15%: reads later (react W 0.26, C 0.22, T 0.28), fewer evades (W 0.22, C 0.35, T 0.38) and counters,
+  Watchman blows 13/20/14/16, pounce 14, lob 14. Picks a little more varied (temp W 0.32, C 0.35).
+- New attacks (`FOE_MOVES`, keys in foe-anim.js): Watchman sweep (wide low cut: back off or roll), shield charge
+  (gap closer, guard break, knockdown), feint (overhead wind-up into a thrust), rising cut (fast, into the
+  overhead); Crawler leap (long high bound, knockdown), rake (lateral claw pass), ankle snap (fast, chains); Thrower
+  fan (three flicks), fire line (three pots short of you across your approach; `throws[].frac`), knife jab. The
+  reads use them too (flask: charge/leap/fan; whiff: rising/snap/knife; back: charge/leap).
+- Modelled gear (assets/props/foe-gear.glb, production/props/foe-gear/foe_gear_build.py, ~4.8k tris): plank shield
+  with iron rim, boss, rivets and straps; nicked arming sword; riveted kettle helm; clay fire pot with rope sling and
+  burning rag; Thrower's belt knife (left hand). Built stand-ins remain as the fallback.
+- Bot duels (6 seeds): Watchman 5/6 bot wins, Crawler 3/6, Thrower 6/6; all trigger checks pass.
+
 ## 0.48.2 · Dec 15, 2026 (review/zone1-enemies-0470)
 - Fix (Reid's playtest): the torch was invisible from the first spawn until a death. The zone's chapel cull
   (zone-interact.js) collected the torch with the chapel because it starts on the landing; it now skips the torch.

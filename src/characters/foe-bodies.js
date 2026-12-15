@@ -67,26 +67,41 @@ function foeGear(e) {
       parent.add(m);
       return m;
     };
+  // Modelled gear (assets/props/foe-gear.glb, production/props/foe-gear/foe_gear_build.py) when it loaded,
+  // else the built stand-ins below.
+  const glb = (name) => {
+    const src = foeGearGlb && foeGearGlb.getObjectByName(name);
+    if (!src) return null;
+    const m = src.clone();
+    m.traverse((o) => o.isMesh && (o.castShadow = true));
+    return m;
+  };
   if (e.type === "W") {
-    add(c.head, G.helm, G.iron, [0, 0.1, 0.005], [-0.12, 0, 0]);
+    const helm = glb("w_helm");
+    if (helm) c.head.add(helm), helm.position.set(0, 0.1, 0.005), helm.rotation.set(-0.12, 0, 0);
+    else add(c.head, G.helm, G.iron, [0, 0.1, 0.005], [-0.12, 0, 0]);
     const s = new T.Group();
-    add(s, G.shield, G.wood);
-    add(s, G.boss, G.iron);
-    add(s, G.rim, G.rust);
+    const sh = glb("w_shield");
+    if (sh) s.add(sh);
+    else add(s, G.shield, G.wood), add(s, G.boss, G.iron), add(s, G.rim, G.rust);
     c.forearmL.add(s);
     s.position.fromArray(SHIELD_MOUNT.arm.p);
     s.quaternion.fromArray(SHIELD_MOUNT.arm.q);
     const w = new T.Group();
-    add(w, G.blade, G.rust);
-    add(w, G.guard, G.iron);
-    add(w, G.grip, G.wood);
+    const sw = glb("w_sword");
+    if (sw) w.add(sw);
+    else add(w, G.blade, G.rust), add(w, G.guard, G.iron), add(w, G.grip, G.wood);
     c.handR.add(w);
     w.position.set(0.0, -0.075, 0.02);
     f.foeSword = w;
   } else if (e.type === "T") {
     add(c.head, G.hood, G.cloth, [0, 0.02, 0], [-0.25, 0, 0]);
     add(c.hips, G.satchel, G.cloth, [0.22, 0.02, 0.05], [0, 0, 0.15]);
-    f.foePot = add(c.handR, G.pot, G.ember, [0, -0.1, 0.03]);
+    const pot = glb("t_pot");
+    if (pot) c.handR.add(pot), pot.position.set(0, -0.1, 0.03), (f.foePot = pot);
+    else f.foePot = add(c.handR, G.pot, G.ember, [0, -0.1, 0.03]);
+    const kn = glb("t_knife");
+    if (kn) c.handL.add(kn), kn.position.set(0, -0.075, 0.02);
   }
 }
 // Close the fists (the finger chains of officer-hands.js, bent once).
@@ -136,15 +151,18 @@ function foeBuild(e, gltf) {
   f.rig.rotation.y = e.yaw;
   f.rig.visible = e.state !== "perched";
 }
-new GLTFLoader(loadManager).load(
-  (window.EMBED || {})["hollow.glb"] || window.assetPaths["hollow.glb"],
-  (gltf) => {
-    for (const e of FOES) foeBuild(e, gltf);
+let foeGearGlb = null;
+{
+  const load = (name) =>
+    new Promise((res) =>
+      new GLTFLoader(loadManager).load((window.EMBED || {})[name] || window.assetPaths[name], res, undefined, (e) => {
+        console.error(name + " failed to load", e);
+        res(null);
+      }),
+    );
+  Promise.all([load("hollow.glb"), load("foe-gear.glb")]).then(([gltf, gear]) => {
+    foeGearGlb = gear && gear.scene;
+    if (gltf) for (const e of FOES) foeBuild(e, gltf);
     modelReady("foes");
-  },
-  undefined,
-  (e) => {
-    console.error("hollow.glb failed to load", e);
-    modelReady("foes");
-  },
-);
+  });
+}

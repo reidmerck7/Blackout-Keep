@@ -98,7 +98,7 @@ const foeRollMean = () => {
 function foeScore(e, k, d) {
   const M = FOE_MOVES[k];
   if (M.kind === "evade" || M.kind === "counter" || d < M.range[0] || d > M.range[1]) return null;
-  const dmg = M.hits.reduce((a, h) => a + h[2], 0) + (M.throws ? M.throws.length * CINDER[M.throws[0].kind].dmg * 0.6 : 0);
+  const dmg = M.hits.reduce((a, h) => a + h[2], 0) + (M.throws ? M.throws.length * CINDER[M.throws[0].kind].dmg * (M.throws[0].frac ? (travelVelocity.length() > 2 ? 0.5 : 0.25) : 0.6) : 0);
   let p = 1;
   const rollLeft = roll > 0 ? roll : 0;
   if (rollLeft > (M.hit || 0.5) * 0.8) p *= 0.25; // it would land inside his roll
@@ -288,7 +288,7 @@ function foeBrain(e, dt, d) {
     if (!cuts.length) e.retreated = false;
     // 3. A flask: his best gap-closer, no cooldown.
     if (foeRead(e, "drink") && d < FOE_AI.drinkReach) {
-      const k = foePick(e, d, e.type === "W" ? ["thrust", "lunge", "combo", "overhead"] : e.type === "C" ? ["pounce", "flurry", "bite"] : ["lob", "flick"]);
+      const k = foePick(e, d, e.type === "W" ? ["thrust", "lunge", "charge", "combo", "overhead"] : e.type === "C" ? ["pounce", "leap", "flurry", "bite"] : ["lob", "flick", "fan"]);
       if (k && foeTokensFree(e, !!FOE_MOVES[k].throws)) {
         foeStats.flask++;
         return foeAttack(e, k);
@@ -297,7 +297,7 @@ function foeBrain(e, dt, d) {
     }
     // 4. A whiff next to it: the fastest blow that reaches.
     if (foeRead(e, "whiff") && d < FOE_AI.whiffReach) {
-      const k = e.type === "W" ? (d < 2.3 ? "counter" : "thrust") : e.type === "C" ? (d < 1.5 ? "bite" : "pounce") : d < 2.2 ? "panic" : "flick";
+      const k = e.type === "W" ? (d < 2.0 ? (Math.random() < 0.5 ? "counter" : "rising") : "thrust") : e.type === "C" ? (d < 1.3 ? "snap" : d < 1.5 ? "bite" : "pounce") : d < 1.6 ? "knife" : d < 2.2 ? "panic" : Math.random() < 0.5 ? "fan" : "flick";
       if (d >= FOE_MOVES[k].range[0] && d <= FOE_MOVES[k].range[1] + 0.3 && foeTokensFree(e, !!FOE_MOVES[k].throws)) {
         foeStats.whiff++;
         return foeGo(e, k);
@@ -324,7 +324,7 @@ function foeBrain(e, dt, d) {
     }
     // 6. His back: pounce / lunge / thrust.
     if (foeFacingOfficer(e) < -0.3 && e.cool < 0.5 && foeTokensFree(e)) {
-      const k = e.type === "C" ? (d > 2.2 && d < 6.2 ? "pounce" : d < 1.5 ? "bite" : null) : e.type === "W" ? (d > 3.2 && d < 8 ? "lunge" : d > 1.6 && d < 3.1 ? "thrust" : d < 2.4 ? "combo" : null) : null;
+      const k = e.type === "C" ? (d > 6.2 && d < 9 ? "leap" : d > 2.2 && d < 6.2 ? "pounce" : d < 1.5 ? "bite" : null) : e.type === "W" ? (d > 3.5 && d < 8 ? (Math.random() < 0.4 ? "charge" : "lunge") : d > 1.6 && d < 3.1 ? "thrust" : d < 2.4 ? "combo" : null) : null;
       if (k) {
         foeStats.back++;
         return foeAttack(e, k);
