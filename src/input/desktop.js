@@ -34,6 +34,9 @@ addEventListener("keydown", (e) => {
     case "Space":
       dodge();
       break;
+    case "KeyC":
+      walkToggle = !walkToggle;
+      break;
     case "KeyJ":
       swing(false);
       break;

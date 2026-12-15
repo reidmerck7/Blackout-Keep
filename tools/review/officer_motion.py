@@ -2,7 +2,7 @@
 Numbers only. For each case: slip = metres a planted ankle (within 2 cm of its resting height) travels across
 the floor, peak = its fastest planted frame (m/s), turn = how far the rig yawed during the case.
 Run `python3 -m http.server 8000` from the repo root first.
-usage: python3 tools/review/officer_motion.py [case ...]"""
+usage: python3 tools/review/officer_motion.py [case ...]   (TUNE='js' runs a snippet after setup, e.g. walkToggle = true)"""
 import asyncio, os, sys
 from playwright.async_api import async_playwright
 
@@ -73,6 +73,7 @@ async def main():
         await pg.wait_for_function("() => typeof knight !== 'undefined' && !!knight.officerModel && typeof iven !== 'undefined' && !!iven.ivenModel", timeout=90000)
         await pg.wait_for_timeout(1500)
         await pg.evaluate(SETUP)
+        if os.environ.get("TUNE"): await pg.evaluate(os.environ["TUNE"])
         if os.environ.get('V'): await pg.evaluate('window.__verbose = true')
         print(f"{'case':16s} {'slip m':>7s} {'peak m/s':>9s} {'turn deg':>9s} {'foot max m/s':>12s}")
         tot = 0

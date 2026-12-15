@@ -30,6 +30,12 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
+0. **Officer walk + stairs + ER speeds** 0.47.0 on review/officer-walk-0470, awaiting Reid's preview (not merged).
+   Default move is now the run (3.05), sprint 4.6, C toggles the 1.75 walk (`MOVE`, simulation.js). Walk: `WALK`
+   (officer-walk.js, `?walk=old` for A/B); stairs: `STAIR` + `officerStairs` (officer-anim.js). Check
+   `tools/review/officer_walk.py`. Known: explore run start with a 180 turn slides 0.33 m. Re-check Iven
+   balance against the faster sprint and zone 1 pacing (~15 min between bosses) against the faster default.
+
 0. **Slimmer officer chest + V taper** 0.45.1 merged Dec 14 (to tune, re-run
    production/characters/officer/slim/chest_slim.py with new SZ/SX on the main-0.44.5 officer.glb to tune; never run it twice on the same file).
 

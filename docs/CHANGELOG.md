@@ -2,6 +2,29 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.47.0 · Dec 14, 2026 (review/officer-walk-0470, on main 0.45.1)
+New officer walk, smooth stairs, and Elden Ring movement speeds (refs: Astra's frame-stepped ER light-weapon
+movement, project files officer-walk/; plan officer-walk/plan.md, Reid approved).
+- **Speeds** (Reid: "check base speed against similar games"): like ER, the default is the run, exploring and
+  fighting alike, 3.05 m/s (ER run ~3.0 scaled to 1.8 m); sprint 3.9 -> 4.6 (ER ~4.7); **C toggles the walk**
+  (1.75, Reid's pick). Exploring used to default to the 1.75 walk. `MOVE` in simulation.js.
+- **Walk**: an authored cycle (`officer-walk.js`, `WALK` table) replaces the CMU walk for the officer (Iven keeps
+  it; `?walk=old` for A/B). Footprints that never slide, each foot rocking heel -> flat -> ball; pelvis as high as
+  the planted legs allow; mocap upper body re-phased. Steps 0.68 -> 0.87 m, 2.6 -> 2.0 steps/s at 1.75 m/s
+  (ER-length steps at this speed would need a longer leg), ankles 14 cm apart (was 26), head bob 5.5 -> 4.9 cm,
+  walk jerk peak 114 -> 91 m/s^2, toe clearance >= 4 cm.
+- **Stairs**: each foot keeps its own tread offset; a planted foot keeps the tread it landed on (never toes in a
+  riser), a swinging foot looks ahead and rises in time; the offset is rate-limited (2.6 m/s) so no foot jumps a
+  riser in one frame (was ~0.18 m/frame at every tread edge). Feet now sit on the tread at the foot, not at the
+  hips. Small extra lean climbing at speed (`STAIR`). Worst jerk on the stairs ~1400 -> 300-450 m/s^2 (walk, run,
+  sprint, up and down; flat-ground run/sprint 150-220).
+- **Transitions** checked (walk <-> idle, run, sprint, roll, attack, lock-on strafe, 90/180 turns): worst jerk
+  equal or lower than the old walk in every case (walk stop 431 -> 171). officer_motion.py total slip 1.19 m
+  (baseline 1.21).
+- Known: starting off from standing with a 180 turn now happens at run speed and slides the planted feet 0.33 m
+  (0.05 when walking); `officerStandLag` was tuned for the walk start.
+- New check `tools/review/officer_walk.py [walk run sprint stairs trans]`; officer_motion.py takes TUNE.
+
 ## 0.45.1 · Dec 9, 2026 (review/slim-chest-0450, merged to main Dec 14)
 Reid on 0.45.0: "fantastic", keep a mild athletic V taper.
 - chest_slim.py now tapers with height: the upper chest keeps nearly its full width (SX_CHEST 0.97) and a fuller

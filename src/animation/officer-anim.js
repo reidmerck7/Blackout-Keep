@@ -22,6 +22,8 @@ const OFFICER_STAIR_POLE = new T.Vector3(0, 0.04, 1);
 function officerJoints(f) {
   return officerClips.controls.map((name) => f.ctrl[name]);
 }
+// The officer's clip for a gait: his own authored walk (officer-walk.js) in place of the mocap walk.
+const officerClip = (k) => officerClips.clips[k === "walk" ? WALK_KEY : k];
 // Sample one clip at a phase (0..1) into quaternion and offset arrays.
 function sampleOfficerClip(clip, phase, qs, off) {
   const rows = clip.frames,
@@ -104,6 +106,7 @@ function officerBase(dt) {
   const f = knight,
     A = officerAnim,
     joints = officerJoints(f);
+  officerWalkReady(f);
   for (const j of joints) j.quaternion.identity();
   f.body.quaternion.identity();
   f.body.position.set(0, 0, 0);
@@ -188,7 +191,7 @@ function officerBase(dt) {
   let stride = 0,
     moving = 0;
   for (const k of ["walk", "jog", "run"]) {
-    stride += W[k] * officerClips.clips[k].stride * (k === "run" ? 1 + (reach - 1) * UPRIGHT.reachStride : k === "walk" ? UPRIGHT.walkStride : 1);
+    stride += W[k] * officerClip(k).stride * (k === "run" ? 1 + (reach - 1) * UPRIGHT.reachStride : k === "walk" && WALK_KEY === "walk" ? UPRIGHT.walkStride : 1);
     moving += W[k];
   }
   // The cycle advances by the travel along the way the legs point, so it runs backwards in a backpedal
@@ -208,14 +211,14 @@ function officerBase(dt) {
   for (const k of ["stand", "walk", "jog", "run"]) {
     const w = W[k];
     if (w < 1e-3) continue;
-    sampleOfficerClip(officerClips.clips[k], k === "stand" ? 0 : A.phase, qs, off);
+    sampleOfficerClip(officerClip(k), k === "stand" ? 0 : A.phase, qs, off);
     qs.forEach((q, i) => {
       const a = acc[i],
         s = a.x * q.x + a.y * q.y + a.z * q.z + a.w * q.w < 0 ? -w : w;
       a.set(a.x + q.x * s, a.y + q.y * s, a.z + q.z * s, a.w + q.w * s);
     });
     offset.addScaledVector(off, w);
-    ground += w * officerClipGround(f, k);
+    ground += w * officerClipGround(f, k === "walk" ? WALK_KEY : k);
   }
   joints.forEach((j, i) => j.quaternion.copy(acc[i].normalize()));
   // Standing still: breathe, settle the weight, let the head wander a little.
@@ -351,7 +354,8 @@ function officerUpright(f, A, W, reach, dt) {
   // legs are already straight), capped at UPRIGHT.lift; the planted legs are re-solved to keep their feet
   // where the clip put them, so the foot lock sees the same footprints. The swinging leg just rides up.
   A.lift = 0;
-  if (g <= 1e-3) A.liftS = 0;
+  // (the authored walk already carries its own pelvis height: only the mocap walk needs the lift)
+  if (g <= 1e-3 || WALK_KEY !== "walk") A.liftS = 0;
   else {
     f.rig.updateMatrixWorld(true);
     const pre = f.legs.map((l) => l.ankle.getWorldPosition(new T.Vector3())),
@@ -499,7 +503,7 @@ function officerFootTable(f, name) {
 // Set the walk phase to where the feet are now, choosing the half of the cycle in which the
 // rear foot is the next to swing.
 function officerMatchPhase(f, A) {
-  const table = officerFootTable(f, "walk"),
+  const table = officerFootTable(f, WALK_KEY),
     inv = new T.Matrix4().copy(f.rig.matrixWorld).invert(),
     l = A.lastFeet[0].w.clone().applyMatrix4(inv),
     r = A.lastFeet[1].w.clone().applyMatrix4(inv),
@@ -531,29 +535,60 @@ function officerCarry(f) {
   // forward with the grip square across the palm (SWORD_GRIP.pitch).
   sword.hand.quaternion.slerpQuaternions(e(-0.15 + 0.3, 0, 0), sword.hand.quaternion.clone(), 0.3);
 }
-// On the stairs, put each foot on its own tread and drop the pelvis for the lower one.
+// On the stairs, put each foot on its own tread and drop the pelvis for the lower one (0.47.0 rework).
+// Each foot carries its own tread offset (height of the tread under it against the smooth stair line the
+// body follows). A planted foot keeps the tread it landed on; a swinging foot looks ahead along its travel
+// and rises in time to clear the next nose. The offset never moves faster than STAIR.rate, so no foot
+// jumps a riser in one frame (it used to: ~0.18 m/frame at every tread edge, the "choppy" stair sprint).
+// Elden Ring keeps the plain run/sprint cycle on a flight (Astra, throne stairs: same 0.68 s cycle, no
+// gathering steps), so the legs are only lifted onto the treads; the cycle itself is untouched.
+const STAIR = { rate: 2.6, ahead: 0.09, toe: 0.2, heel: 0.05, clear: 0.025, lean: 0.07 };
 function officerStairs(f, dt) {
   const p = f.rig.position,
-    A = officerAnim;
+    A = officerAnim,
+    step = dt || 1 / 60;
   const onStairs = !(Math.abs(stairPitch(p.z) - floorHeight(p.z)) < 1e-3 && p.z < 7.5);
   // On the stairs the pelvis sits a fixed amount lower so either foot can reach its tread. It
   // used to follow the lower foot, which jumps a tread at a time; that read as camera shake.
-  A.stairDrop = T.MathUtils.lerp(A.stairDrop || 0, onStairs ? -0.085 : 0, 1 - Math.exp(-(dt || 1 / 60) * 5));
+  A.stairDrop = T.MathUtils.lerp(A.stairDrop || 0, onStairs ? -0.085 : 0, 1 - Math.exp(-step * 5));
   if (!onStairs) {
     f.body.position.y += A.stairDrop;
+    A.stairFeet = null;
     return;
   }
   f.rig.updateMatrixWorld(true);
-  const feet = f.legs.map((l) => {
-    const w = l.ankle.getWorldPosition(new T.Vector3());
-    return { l, w, d: floorHeight(w.z + 0.05) - stairPitch(w.z) };
+  const groundY = (z) => floorHeight(z) - stairPitch(z);
+  const feet = f.legs.map((l, i) => {
+    const w = l.ankle.getWorldPosition(new T.Vector3()),
+      high = w.y - stairPitch(p.z) - 0.1,
+      prev = A.stairFeet && A.stairFeet[i],
+      vz = prev ? (w.z - prev.z) / step : 0,
+      planted = high < 0.03;
+    // Planted: the tread under the ball of the foot. Swinging: the highest tread under the foot over the
+    // next moment of travel, plus clearance.
+    let want;
+    if (planted) want = Math.max(groundY(w.z - 0.02), groundY(w.z + STAIR.toe)); // never toes in a riser
+    else {
+      const z2 = w.z + vz * STAIR.ahead;
+      want = Math.max(groundY(w.z - STAIR.heel), groundY(w.z + STAIR.toe), groundY(z2 - STAIR.heel), groundY(z2 + STAIR.toe)) + STAIR.clear * clamp(high / 0.06, 0, 1);
+    }
+    let d = prev ? prev.d : want;
+    d += clamp(want - d, -STAIR.rate * step, STAIR.rate * step);
+    return { l, w, d, z: w.z };
   });
+  A.stairFeet = feet.map(({ d, z }) => ({ d, z }));
   f.body.position.y += A.stairDrop;
+  // Going up at speed the trunk tips into the climb a little more.
+  const up = clamp((A.vel ? A.vel.z : 0) / 3, -1, 1);
+  f.ctrl.spine.rotation.x += STAIR.lean * up * clamp(((A.vel ? A.vel.length() : 0) - 1.5) / 2, 0, 1);
   f.rig.updateMatrixWorld(true);
   for (const { l, w, d } of feet) {
     const target = w.clone();
-    target.y += d;
+    target.y += d + stairPitch(w.z) - stairPitch(p.z); // onto the tread at the foot, not at the hips
+    const footQ = l.ankle.getWorldQuaternion(new T.Quaternion());
     limb(l.thigh, l.shin, l.ankle.position, target, OFFICER_STAIR_POLE);
+    f.rig.updateMatrixWorld(true);
+    l.ankle.quaternion.copy(l.shin.getWorldQuaternion(new T.Quaternion()).invert().multiply(footQ));
     f.rig.updateMatrixWorld(true);
   }
 }
