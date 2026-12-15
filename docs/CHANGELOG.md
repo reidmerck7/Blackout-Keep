@@ -2,6 +2,15 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.49.2 · Dec 15, 2026 (review/parry-lockon-0492, on review/zone1-enemies-0470 0.49.1)
+Lock-on on Tab with lock-on camera settings (Reid). Plan: project files parry/plan.md (parry follows as its own build).
+- Tab toggles lock-on (Iven in the duel, the zone foe nearest the middle of the view); Q still works as a backup.
+- New settings (Controls & settings, saved in localStorage "bk.lock"): Toggle / Hold Tab; switch target with a
+  mouse flick (140 px within 0.18 s, picks the next foe on that side); lock the next enemy when yours falls (ER);
+  lock-on camera distance Close 3.5 / Standard 4.15 / Far 5.0 m.
+- A held foe is let go past 20 m (acquiring still needs 14 m) or out of sight.
+- New src/camera/lock-on.js (`LOCK`, `lockKey`, `lockMouse`, `lockSwitch`); foeToggleLock(quiet), foeLockable(e, far).
+  Check: tools/review/lock_on.py (PASS).
 ## 0.50.0 · Dec 15, 2026 (review/zone1-enemies-0470)
 The Gaoler miniboss (approved plan, enemy-revamp/plan.md §4) plus Reid's fireball and shield notes.
 - The Gaoler (FOE_TYPES.G, src/combat/foe-gaoler.js): 130 HP, poise 3 cuts, 7 moves: held overhead slam, two-hit

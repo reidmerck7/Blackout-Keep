@@ -15,7 +15,7 @@
         <div class="sigil" aria-hidden="true">♜</div>
         <div class="kicker">THE CHAPEL WATCH</div>
         <h1>Blackout<br />Keep</h1>
-        <div class="build-version">Build 0.50.0</div>
+        <div class="build-version">Build 0.49.2</div>
         <div class="rule"></div>
         <p>Find the chapel bell. Signal the missing surveyor.</p>
         <button id="begin" disabled>Opening the gate…</button
@@ -81,8 +81,8 @@
           <dl>
             <dt>Move / look</dt>
             <dd>W A S D / mouse or ← → · Shift to sprint · C to walk</dd>
-            <dt>Focus Iven</dt>
-            <dd>Q</dd>
+            <dt>Lock on</dt>
+            <dd>Tab (or Q) · flick the mouse to switch target</dd>
             <dt>Cut / heavy blow</dt>
             <dd>Click / right-click or J / K</dd>
             <dt>Dodge</dt>
@@ -124,6 +124,32 @@
               value=".56"
               step=".02"
           /></label>
+          <label
+            >Lock-on
+            <select id="lockMode">
+              <option value="toggle">Toggle (Tab on / off)</option>
+              <option value="hold">Hold Tab</option>
+            </select></label
+          ><label
+            >Switch target with a mouse flick
+            <select id="lockFlick">
+              <option value="on">On</option>
+              <option value="off">Off</option>
+            </select></label
+          ><label
+            >Lock the next enemy when yours falls
+            <select id="lockRelock">
+              <option value="on">On</option>
+              <option value="off">Off</option>
+            </select></label
+          ><label
+            >Lock-on camera distance
+            <select id="lockDist">
+              <option value="close">Close</option>
+              <option value="standard">Standard</option>
+              <option value="far">Far</option>
+            </select></label
+          >
           <details>
             <summary>Art &amp; credits</summary>
             <p>
@@ -225,6 +251,7 @@
 <script src="src/combat/foe-brain.js"></script>
 <script src="src/combat/foe-strike.js"></script>
 <script src="src/combat/foe-gaoler.js"></script>
+<script src="src/camera/lock-on.js"></script>
 <script src="src/characters/foe-bodies.js"></script>
 <script src="src/animation/foe-anim.js"></script>
 <script src="src/animation/foe-hands.js"></script>
