@@ -52,5 +52,9 @@
   "chapel_furniture.glb": "assets/props/chapel/chapel_furniture.glb",
   "chapel_dressing.glb": "assets/props/chapel/chapel_dressing.glb",
   "campfire.glb": "assets/props/campfire.glb",
-  "hollow.glb": "assets/characters/hollow.glb"
+  "hollow.glb": "assets/characters/hollow.glb",
+  "zone1-r1.glb": "assets/zone1/r1.glb",
+  "zone1-r1-light.webp": "assets/zone1/r1-light.webp",
+  "zone1-r2.glb": "assets/zone1/r2.glb",
+  "zone1-r2-light.webp": "assets/zone1/r2-light.webp"
 }

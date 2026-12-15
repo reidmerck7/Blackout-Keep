@@ -49,7 +49,9 @@ function zoneSpiralZ(s, smooth) {
 // Every walk surface at plan (X, Y): [{ Z, room }].
 function zoneSurfaces(X, Y, smooth = false) {
   const out = [];
-  for (const [room, Z, x0, x1, y0, y1] of ZONE1.plates) if (X >= x0 && X <= x1 && Y >= y0 && Y <= y1) out.push({ Z, room });
+  ZONE1.plates.forEach(([room, Z, x0, x1, y0, y1], i) => {
+    if (X >= x0 && X <= x1 && Y >= y0 && Y <= y1) out.push({ Z, room, plate: i });
+  });
   for (const k of ZONE.dyn) {
     const [room, Z, ...r] = ZONE1.dyn[k];
     if (zIn(r, X, Y)) out.push({ Z, room });
@@ -100,6 +102,9 @@ const zoneSegs = ZONE1.walls.map(([a, b, c, d, z, h]) => ({ a, b, c, d, z0: z, z
     zoneSegs.push({ a: e, b: f, c: g, d: h, z0: -7, z1: 11.1, outer: true });
   }
 }
+// Props that block (0.48.0 art pass: tables, columns, barricades, coffins...): four short walls each, their own height.
+for (const [x0, x1, y0, y1, Z, h] of ZONE1.blocks || [])
+  for (const [a, b, c, d] of [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]]) zoneSegs.push({ a, b, c, d, z0: Z - 0.2, z1: Z + h, prop: true });
 // Which way an opening's wall runs: the static walls stop either side of it, so look for wall ends there.
 function zoneOpeningAxis(X, Y, Z, w) {
   const onWall = (x, y) =>
@@ -189,6 +194,12 @@ function zoneBlock(p, delta) {
   } else if (p === player) ZONE.fallV = 0;
   p.set(r[0], zgy(Z), zgz(r[1]));
 }
+// Height of a plate's vault (zone1_layout.py VAULTS: segmental barrel across the short span, or flat) at plan X, Y.
+function zoneVaultH(v, X, Y) {
+  if (!v || v.rise <= 0) return v ? v.spring : 99;
+  const u = (v.axis === "x" ? Y : X) - v.c, hs = v.span / 2, r = v.rise, R = (hs * hs + r * r) / (2 * r);
+  return v.spring + Math.sqrt(Math.max(R * R - u * u, 0)) - (R - r);
+}
 // Camera: pulled in front of walls between it and the officer, and kept under the room's ceiling.
 function zoneCamera(focus, desired) {
   const fx = focus.x, fy = focus.z - ZONE.oy, Zf = player.y - ZONE.oz;
@@ -210,8 +221,9 @@ function zoneCamera(focus, desired) {
   }
   const s = zonePick(desired.x, desired.z - ZONE.oy, Zf);
   if (s) {
-    const clear = s.stair ? 4.2 : (ZONE1.rooms[s.room] || {}).clear || 5.6;
-    desired.y = Math.min(desired.y, zgy(s.Z) + clear - 0.35);
+    let top = zgy(s.Z) + (s.stair ? 4.2 : (ZONE1.rooms[s.room] || {}).clear || 5.6);
+    if (s.plate !== undefined && ZONE1.vaults) top = Math.min(top, zgy(zoneVaultH(ZONE1.vaults[s.plate], desired.x, desired.z - ZONE.oy))); // the art pass's vaults
+    desired.y = Math.min(desired.y, top - 0.35);
   }
 }
 
@@ -304,6 +316,7 @@ function zoneMesh(B, parent) {
   g.setAttribute("uv", new T.Float32BufferAttribute(B.uv, 2));
   g.setAttribute("color", new T.Float32BufferAttribute(B.c, 3));
   const m = new T.Mesh(g, zoneMat);
+  m.userData.greybox = true; // hidden when the room's baked art arrives (zone-model.js)
   m.receiveShadow = true;
   m.castShadow = false;
   parent.add(m);

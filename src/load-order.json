@@ -24,6 +24,7 @@
   "src/world/chapel-fight-light.js",
   "src/world/campfire.js",
   "src/world/zone-interact.js",
+  "src/world/zone-model.js",
   "src/characters/iven-model.js",
   "src/world/flood-marks-and-pipe.js",
   "src/animation/walk-clip.js",

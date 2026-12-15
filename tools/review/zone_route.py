@@ -102,7 +102,7 @@ JS = r"""
     }
     return [...seen.values()];
   };
-  const reachIn = (cells, X, Y, Z) => cells.some(([x, y, z]) => Math.hypot(x - X, y - Y) <= 1.6 && Math.abs(z - Z) < 1.3);
+  const reachIn = (cells, X, Y, Z) => cells.some(([x, y, z]) => Math.hypot(x - X, y - Y) <= 2.0 && Math.abs(z - Z) < 1.3); // 2 m: a foe in a coffin (0.48.0 staging) lies inside its footprint
   const sp = ZONE1.spawn;
   const all = flood([Math.round(sp[0]), Math.round(sp[1]), sp[2]]);
   const targets = [].concat(
