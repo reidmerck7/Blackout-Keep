@@ -74,5 +74,11 @@
   "zone1-r5-light.webp": "assets/zone1/r5-light.webp",
   "foe-gear.glb": "assets/props/foe-gear.glb",
   "crawler.glb": "assets/characters/crawler.glb",
-  "gaoler.glb": "assets/characters/gaoler.glb"
+  "gaoler.glb": "assets/characters/gaoler.glb",
+  "voice/V1.mp3": "assets/voice/V1.mp3",
+  "voice/V2.mp3": "assets/voice/V2.mp3",
+  "voice/V3.mp3": "assets/voice/V3.mp3",
+  "voice/V4.mp3": "assets/voice/V4.mp3",
+  "voice/V5.mp3": "assets/voice/V5.mp3",
+  "voice/V6.mp3": "assets/voice/V6.mp3"
 }

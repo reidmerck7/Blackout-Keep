@@ -2,6 +2,14 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.49.1 · Dec 15, 2026 (review/zone1-lore-0490)
+Reid on 0.49.0: heard no voices, saw no ghosts (the lamps were too easy to miss).
+- Real voices for the six ghosts: ElevenLabs (multilingual v2, premade voices: Will, George, Bill, Lily, Harry,
+  Callum), assets/voice/V1-V6.mp3, ~1,000 characters of the free tier's 10,000. The Web Audio listener now follows
+  the camera, so each line comes from its ghost.
+- Unlit lamps show a cold flickering ember, and the voiced ones murmur when you're within 7 m; E reaches 2 m.
+- The roll-call lamp (V2) moved next to the descent-stair route.
+
 ## 0.49.0 · Dec 15, 2026 (review/zone1-lore-0490, on 0.48.5)
 Zone 1 lore, build L1 of the approved lore plan (project files lore/plan.md v3, script lore/script.md, world
 lore/lore-bible.md). A mix of voice, paper, paint and stone, so nothing is all notes or all voice.

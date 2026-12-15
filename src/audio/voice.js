@@ -56,7 +56,7 @@ function voiceSay(id, at, done = () => {}) {
     done();
   };
   cur.end = end;
-  const file = (window.assetPaths || {})["voice/" + id + ".mp3"];
+  const file = (window.EMBED || {})["voice/" + id + ".mp3"] || (window.assetPaths || {})["voice/" + id + ".mp3"];
   if (file && audioCtx) {
     const play = (buf) => {
       if (VOICE.cur !== cur) return;
@@ -67,9 +67,9 @@ function voiceSay(id, at, done = () => {}) {
       pan.panningModel = "HRTF";
       pan.distanceModel = "inverse";
       pan.refDistance = 2.5;
-      pan.rolloffFactor = 0.8;
+      pan.rolloffFactor = 0.5;
       if (at) pan.positionX.value = at.x, pan.positionY.value = at.y, pan.positionZ.value = at.z;
-      amp.gain.value = volume * 1.1;
+      amp.gain.value = volume * 1.6;
       src.connect(pan).connect(amp);
       const bus = typeof sfxBus === "function" && sfxBus();
       amp.connect(bus || audioCtx.destination);
@@ -109,6 +109,7 @@ function voiceStop() {
   voiceSubs("");
 }
 const voiceBusy = () => !!VOICE.cur;
+const _voiceV = new T.Vector3();
 // Three knocks on iron, a pause, three more: "crew present" (the signal board in the guardroom teaches it).
 // level 0..1: how clearly it comes through the pipe (faint and dull far away).
 function knockSignal(level = 1, delay = 0) {
@@ -124,6 +125,16 @@ function knockSignal(level = 1, delay = 0) {
 }
 // Each frame: the music ducks under a line; the speech voice pauses with the game.
 function voiceUpdate(dt) {
+  // The ear follows the camera, so a ghost's voice comes from where the ghost stands.
+  if (audioCtx && audioCtx.listener.positionX) {
+    const Ls = audioCtx.listener, f = camera.getWorldDirection(_voiceV), t = audioCtx.currentTime;
+    Ls.positionX.setTargetAtTime(camera.position.x, t, 0.05);
+    Ls.positionY.setTargetAtTime(camera.position.y, t, 0.05);
+    Ls.positionZ.setTargetAtTime(camera.position.z, t, 0.05);
+    Ls.forwardX.setTargetAtTime(f.x, t, 0.05);
+    Ls.forwardY.setTargetAtTime(f.y, t, 0.05);
+    Ls.forwardZ.setTargetAtTime(f.z, t, 0.05);
+  }
   const want = VOICE.cur ? 0.32 : 1;
   VOICE.duck += (want - VOICE.duck) * (1 - Math.exp(-dt * (want < VOICE.duck ? 6 : 1.5)));
   const hold = mode === "pause" || mode === "cover";
