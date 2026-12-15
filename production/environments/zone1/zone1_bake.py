@@ -138,6 +138,12 @@ for o in list(bpy.data.objects):
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.export_scene.gltf(filepath=f"{OUT}/r{ROOM}.glb", export_format="GLB", use_selection=True, export_materials="NONE",
                           export_texcoords=True, export_normals=True, export_yup=True, export_apply=True, export_attributes=False)
+# quantize positions/normals (KHR_mesh_quantization, native in three r160), keep UVs as floats: ~25% smaller
+import subprocess, shutil
+gp = shutil.which("gltfpack") or "/tmp/gp/node_modules/.bin/gltfpack"
+if os.path.exists(gp) or shutil.which("gltfpack"):
+    subprocess.run([gp, "-i", f"{OUT}/r{ROOM}.glb", "-o", f"{OUT}/r{ROOM}.q.glb", "-kn", "-kv", "-vtf"], check=False)
+    if os.path.exists(f"{OUT}/r{ROOM}.q.glb"): os.replace(f"{OUT}/r{ROOM}.q.glb", f"{OUT}/r{ROOM}.glb")
 print("exported", f"{OUT}/r{ROOM}.glb", os.path.getsize(f"{OUT}/r{ROOM}.glb") // 1024, "KB")
 # list the room's files in the asset catalog (build.py embeds them; zone-model.js finds them by name)
 cat_path = os.path.normpath(os.path.join(HERE, "..", "..", "..", "assets", "catalog.json"))

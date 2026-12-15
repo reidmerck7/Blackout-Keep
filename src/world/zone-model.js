@@ -82,11 +82,12 @@ function zoneArtReady(room, gltf, lightMap) {
     mats = {};
   shell.traverse((o) => {
     if (!o.isMesh) return;
-    const name = (o.name || "").replace(/^z\d+_/, "").replace(/[_.]\d+$/, "");
+    const own = /^z\d+_/.test(o.name || "") ? o.name : (o.parent && o.parent.name) || ""; // gltfpack nests the mesh under its named node
+    const name = own.replace(/^z\d+_/, "").replace(/[_.]\d+$/, "");
     o.material = mats[name] ||= zoneArtMaterial(name, lightMap);
     o.receiveShadow = true;
     o.castShadow = false; // shells never shadow themselves: the torch cube would redraw them six times
-    o.matrixAutoUpdate = false;
+    o.matrixAutoUpdate = false; // static; quantized meshes carry their dequantize scale in the node transform
     o.updateMatrix();
   });
   const g = ZONE.rooms[room];
@@ -155,10 +156,45 @@ function zoneArtLights() {
     l.intensity = ZONE_ART_TUNE.poolIntensity * fade * (0.86 + 0.09 * Math.sin(clock * 13 + i * 1.7) + 0.05 * Math.sin(clock * 31 + i * 3.1));
   });
 }
+// Perf (0.48.0): a neighbouring room is drawn only while you're within ZONE_ART_TUNE.peek of a doorway into it
+// (the greybox drew every neighbour: from the guardroom that was the whole cellars and ossuary, ~600k triangles),
+// and foes outside the drawn rooms or past ZONE_ART_TUNE.foeFar are hidden; only foes within foeShadow cast
+// the torch's shadow (each caster is drawn into all six faces of its cube).
+ZONE_ART_TUNE.peek = 26;
+ZONE_ART_TUNE.foeFar = 38;
+ZONE_ART_TUNE.foeShadow = 9;
+const zoneDoorsTo = {};
+for (const [, a, b, X, Y, Z] of ZONE1.openings) {
+  (zoneDoorsTo[a + ":" + b] = zoneDoorsTo[a + ":" + b] || []).push([X, Y, Z]);
+  (zoneDoorsTo[b + ":" + a] = zoneDoorsTo[b + ":" + a] || []).push([X, Y, Z]);
+}
+function zoneArtCull() {
+  if (!ZONE.inside) return;
+  const here = ZONE.room, px = player.x, py = player.z - ZONE.oy, pz = player.y - ZONE.oz;
+  for (const r in ZONE.rooms) {
+    const n = Number(r);
+    if (n === here || !ZONE.rooms[r].visible) continue;
+    const doors = zoneDoorsTo[here + ":" + n] || [];
+    ZONE.rooms[r].visible = doors.some(([X, Y, Z]) => Math.hypot(X - px, Y - py) < ZONE_ART_TUNE.peek && Math.abs(Z - pz) < 9);
+  }
+  if (typeof FOES === "undefined") return;
+  for (const e of FOES) {
+    if (!e.f) continue;
+    const g = ZONE.rooms[e.room], d = Math.hypot(e.p.x - player.x, e.p.y - player.y, e.p.z - player.z);
+    const show = e.state !== "perched" && (d < 14 || (g && g.visible && d < ZONE_ART_TUNE.foeFar));
+    if (e.f.rig.visible !== show) e.f.rig.visible = show;
+    const cast = d < ZONE_ART_TUNE.foeShadow;
+    if (e._cast !== cast) {
+      e._cast = cast;
+      e.f.rig.traverse((o) => o.isMesh && (o.castShadow = cast));
+    }
+  }
+}
 {
   const base = zoneUpdate;
   zoneUpdate = function (dt) {
     base(dt);
+    zoneArtCull();
     zoneArtStream();
     zoneArtLights();
     if (ZONE.inside && ZONE_ART.rooms[ZONE.room]) zoneHemi.intensity = ZONE_ART_TUNE.hemi; // baked rooms are dark: the torch matters

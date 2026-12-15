@@ -2,6 +2,22 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.48.0 · Dec 15, 2026 (review/zone1-art-0480 → review/zone1-enemies-0470)
+Zone 1 art pass, first build (Reid: "same level of detail as the Iven arena… perf passes… entrances finalized";
+plan: project files zone1-art/plan.md, no approval needed).
+- All 9 rooms rebuilt in Blender from the layout: closed shells (no square tubes): brick barrel vaults with stone
+  ribs on pilasters, recessed wall bays, plinths and cornices, coursed door jambs with segmental arches, cut-stone
+  stairs with raking vaults, open spiral tower (sector treads, parapet, ribbed dome with oculus), cistern pit.
+- 67 Blender props (tables, braziers, shrine, coffins, beams, barricades, crates, carts, racks, bone walls, breaches,
+  columns, well chain) + sconces; Cycles-baked light/AO/grime per room (webp lightmaps).
+- Entrance staging: `ZONE1.staging` (40 rows: drop-in beams, crawl holes, wall breach, coffins, seats, doors, idle
+  props, perches, braziers) for the enemies thread; props nudged off the route (zone_route: 0 failures).
+- Perf: per-room streaming, one shared shader program, 4-light sconce pool (no light toggles), neighbour rooms drawn
+  only near a connecting door, far foes hidden and only near foes cast shadows, quantized meshes (78 MB). Frame tris
+  roughly halved (0.5-1.3M, 74-191 draws); no big shader compile at Iven's door.
+- Known: room 5 hairline gaps (leak check), coffin lids/plank doors/C5 water still greybox-level, 2 missing-file
+  404s in the console.
+
 ## 0.47.1 · Dec 15, 2026 (review/zone1-enemies-0470; main 0.45.2 merged in)
 Foe AI pass (Reid on 0.47.0: "same sophisticated level as Iven… almost pvp… complete moveset… focused on killing me
 and staying alive"; plan + research: project files zone1-enemies/ai-plan.md, no approval needed).

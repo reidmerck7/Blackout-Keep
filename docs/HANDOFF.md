@@ -113,6 +113,12 @@ the entrance lane (both in `chapel-architecture.js`). The Blender shell (`chapel
   (`chapel_build.py`), 3 materials (8 CC0 Poly Haven sets in `assets/chapel/kit`), 4 props (`chapel_props.py`; set dressing in `production/props/chapel/dressing_build.py`),
   5 baked light (`chapel_bake.py`, Cycles, ~5 min, writes `chapel-light.png`: RGB bounce, A grime),
   6 atmosphere (in game code). Run build → props → bake.
+- **Zone 1 rooms** (`environments/zone1`): `zone1_layout.py` (Astra tables → greybox + art tables: vaults, wall
+  runs, openings, fixtures, props, `ZONE1.staging` entrance rows; rerun after layout edits) → `zone1_build.py`
+  (one Blender process per room; stone-kit walls/vaults/stairs/spiral tower + `zone1_props.py`) → `zone1_bake.py`
+  (Cycles light/AO/grime per room → `assets/zone1/r<N>.glb` + `r<N>-light.webp`, gltfpack-quantized). Runtime:
+  `src/world/zone-model.js` (streaming, shared shader, sconce light pool, room/foe culling; tune `ZONE_ART_TUNE`).
+  Checks: `tools/review/zone_route.py`, `zone_art.py` (draws/tris per spot), `zone_leak.py` (ray leak check).
 
 ## The Rodin officer
 
