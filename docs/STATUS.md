@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.47.0 on review/zone1-enemies-0470 (on top of review/zone1-greybox-0460 0.46.2); main is 0.45.1
+**Current build:** 0.49.1 on review/zone1-enemies-0470; main is 0.45.2
 **Main branch:** 0.45.1, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -30,6 +30,11 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
+0. **Enemy revamp** 0.49.1 on review/zone1-enemies-0470 (plan: project files enemy-revamp/plan.md): weapon hitboxes
+   (foe-strike.js), Astra timings (foe-timing.js), planted feet (foe-feet.js), sword/knife arm paths (foe-hands.js).
+   Checks: tools/review/foe_hits.py, foe_feet.py, foes.py. NEXT: Gaoler fight 0.50.x (plan section 4, approved by Reid
+   Dec 15; Astra brief enemy-revamp/astra-gaoler-brief.md for chain moves); Crawler feet (not planted yet); strafe
+   circling still uses the forward walk with hips turned. Parry + lock-on live in their own thread (0.49.2+).
 0. **Zone 1 enemies** 0.48.1 on review/zone1-enemies-0470 (0.47.1 foe AI, foe-brain.js `FOE_AI`; 0.48.0 art pass; 0.48.1 entrances from ZONE1.staging, `FOE_BUSY` poses; 0.48.3 easier, +10 attacks, modelled gear foe-gear.glb; 0.48.5 Crawler Rodin body (crawler.glb), Gaoler body ready (gaoler.glb), Astra timings in project files zone1-enemies/astra-output; NEXT: enemy animation revamp after Astra's walk; main 0.45.2 merged in) (on top of the greybox branch) (plan: project files zone1-enemies/plan.md, approved).
    No merge to main until art AND enemies are in (Reid). Built: foes.js framework, Watchman / Crawler / Thrower on
    the hollowed officer body, 43 fodder by role, density check in zone_route.py. Tune `FOE`, `FOE_TYPES`,

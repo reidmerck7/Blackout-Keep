@@ -256,6 +256,43 @@ const FOE_BUSY = {
     upperArmL: [-0.5, 0, 0.2], forearmL: [-1.1, 0, 0] }),
   door: (c, w) => ({ spine: [0.12, 0, 0], neck: [0.1, 0.45, 0], upperArmL: [-0.95, 0, 0.3], forearmL: [-0.5, 0, 0] }),
 };
+// Keyed poses with a wave and weight (0.49.1): each joint reads the keys a little later the farther it is from the
+// hips (hips -> chest -> arm -> hand, 2-5 frames), and rides a slightly underdamped spring, so a strike overshoots
+// and settles and a stop carries on through the arms instead of freezing on the key.
+const FOE_LAG = { chest: 0.02, upperChest: 0.025, neck: 0.035, head: 0.045, clavicleL: 0.03, clavicleR: 0.03, upperArmL: 0.045, upperArmR: 0.045, forearmL: 0.065, forearmR: 0.065, handL: 0.08, handR: 0.08 };
+const FOE_SPRING = { w: 2 * Math.PI * 5, z: 0.55 };
+function foeKeyLayer(e, K, t, dt, acc) {
+  const S = e.spr || (e.spr = {}),
+    c = e.f.ctrl,
+    names = new Set(Object.keys(S));
+  if (K) for (const k of K) for (const j in k[1]) names.add(j);
+  const kk = FOE_SPRING.w * FOE_SPRING.w,
+    cc = 2 * FOE_SPRING.z * FOE_SPRING.w,
+    n = Math.max(1, Math.ceil(dt / 0.02)),
+    h = dt / n;
+  for (const j of names) {
+    const scalar = j === "by" || j === "bz";
+    let tgt = scalar ? [0] : [0, 0, 0];
+    if (K) {
+      const P = foeKeyPose(K, Math.max(0, t - (FOE_LAG[j] || 0))),
+        a = P.a[j],
+        b = P.b[j];
+      tgt = scalar ? [T.MathUtils.lerp(a || 0, b || 0, P.u)] : [0, 1, 2].map((i) => T.MathUtils.lerp(a ? a[i] : 0, b ? b[i] : 0, P.u));
+    }
+    const st = S[j] || (S[j] = { x: tgt.map(() => 0), v: tgt.map(() => 0) });
+    for (let s = 0; s < n; s++)
+      for (let i = 0; i < tgt.length; i++) {
+        st.v[i] += (kk * (tgt[i] - st.x[i]) - cc * st.v[i]) * h;
+        st.x[i] += st.v[i] * h;
+      }
+    if (!K && st.x.every((x, i) => Math.abs(x) < 1e-3 && Math.abs(st.v[i]) < 1e-2)) {
+      delete S[j];
+      continue;
+    }
+    if (scalar) acc[j] = (acc[j] || 0) + st.x[0];
+    else if (c[j]) c[j].quaternion.multiply(_fq.setFromEuler(_fe.set(st.x[0], st.x[1], st.x[2])));
+  }
+}
 function foeKeyPose(keys, t) {
   let a = keys[0],
     b = keys[keys.length - 1];
@@ -293,7 +330,19 @@ function foePose(e, dt) {
   const acc = { by: 0, bz: 0 };
   const crawl = e.type === "C";
   // 1. locomotion
-  const v = e.state === "attack" || e.state === "dead" ? 0 : e.speed;
+  // Travel inside a move: a running lunge or a charge runs (clip), a fast step back or aside is a low hop.
+  const moved = e.posePrev ? _fv.set(e.p.x - e.posePrev.x, 0, e.p.z - e.posePrev.z) : _fv.set(0, 0, 0),
+    rootV = dt > 1e-3 ? moved.length() / dt : 0;
+  e.posePrev = (e.posePrev || new T.Vector3()).copy(e.p);
+  let travelV = 0,
+    hop = 0;
+  if (e.state === "attack" && e.move && rootV > 2.2) {
+    if (moved.x * Math.sin(e.yaw) + moved.z * Math.cos(e.yaw) > 0.6 * moved.length()) travelV = Math.min(rootV, 5.5);
+    else
+      for (const [a, b, dist] of e.move.M.step || [])
+        if (e.move.t > a && e.move.t < b && Math.abs(dist) / (b - a) > 2.2) hop = Math.sin((Math.PI * (e.move.t - a)) / (b - a));
+  }
+  const v = e.state === "dead" ? 0 : e.state === "attack" ? travelV : e.speed;
   e.v = T.MathUtils.lerp(e.v || 0, v, 1 - Math.exp(-dt * 8));
   if (crawl) {
     e.leg += (Math.abs(e.v) * dt) / 1.3;
@@ -368,17 +417,13 @@ function foePose(e, dt) {
   let rigY = 0;
   if (e.state === "attack" && e.move) {
     const K = FOE_KEYS[e.move.k];
-    if (K) {
-      const P = foeKeyPose(K, e.move.t);
-      foeLayer(f, P.a, P.b, P.u, 1, acc);
-    }
+    if (K) foeKeyLayer(e, K, e.move.t, dt, acc);
     // A held tell trembles a little.
     if (e.move.M.hold && e.move.held > 0 && e.move.held < e.move.hold) foeLayer(f, { upperArmR: [0.02 * Math.sin(clock * 37), 0, 0] }, {}, 0, 1, acc);
     const air = e.move.M.air;
     if (air && e.move.t > air[0] && e.move.t < air[1]) rigY = air[2] * Math.sin((Math.PI * (e.move.t - air[0])) / (air[1] - air[0]));
   } else if (e.state === "stagger") {
-    const P = foeKeyPose(FOE_KEYS.stagger, e.t);
-    foeLayer(f, P.a, P.b, P.u, 1, acc);
+    foeKeyLayer(e, FOE_KEYS.stagger, e.t, dt, acc);
   } else if (e.state === "asleep" || e.state === "rise") {
     const w = e.state === "asleep" ? 1 : 1 - ease(clamp(e.t / 1.2, 0, 1));
     foeLayer(f, FOE_KEYS.sit[0][1], FOE_KEYS.sit[0][1], 0, w, acc);
@@ -413,6 +458,11 @@ function foePose(e, dt) {
     const land = clamp((e.t - ft) / 0.4, 0, 1);
     if (e.t > ft - 0.05) acc.by -= 0.25 * Math.sin(Math.PI * land);
   }
+  if (!(e.state === "attack" && FOE_KEYS[e.move && e.move.k]) && e.state !== "stagger") foeKeyLayer(e, null, 0, dt, acc); // settle
+  if (hop && !crawl) {
+    rigY += 0.1 * hop;
+    foeLayer(f, { thighL: [-0.35, 0, 0], thighR: [-0.35, 0, 0], shinL: [0.6, 0, 0], shinR: [0.6, 0, 0] }, {}, 0, hop, acc);
+  }
   c.body.position.y += acc.by;
   c.body.position.z += acc.bz;
   if (crawl) c.body.position.y = Math.max(c.body.position.y, -0.6);
@@ -429,6 +479,8 @@ function foePose(e, dt) {
   }
   f.rig.position.set(e.p.x, e.p.y + rigY - sink * 0.6, e.p.z);
   f.rig.rotation.y = e.state === "dead" ? f.rig.rotation.y : e.yaw;
+  foeFeet(e, dt, Math.abs(e.v) > 0.6 || rigY > 0.02 || hop > 0); // planted feet (foe-feet.js)
+  foeHands(e, dt); // weapon arm along the move's path (foe-hands.js)
   f.rig.visible = (e.state !== "perched" || e.stage === "beam") && (e.state !== "hidden" || e.coffinYaw !== undefined) && sink < 1;
 }
 // Health bars over hurt or held foes, and the lock marker.
@@ -463,6 +515,7 @@ function foesPose(dt) {
     }
     e.f.rig.matrixWorldAutoUpdate = true;
     foePose(e, dt);
+    foeStrikeCapture(e); // weapon volumes for the hit test (foe-strike.js)
     e.f.skin.castShadow = flatDist(e.p, player) < 12;
   }
   // The bar shows over the held foe, or the nearest hurt one in a fight.

@@ -2,6 +2,28 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.49.1 · Dec 15, 2026 (review/zone1-enemies-0470)
+Enemy combat revamp, pass 1 (Reid: blades hit him without touching; enemies slide; wind-ups too quick). Plan: project
+files enemy-revamp/plan.md. (0.49.0 = lore, 0.49.2 = lock-on: other branches.)
+- Hitboxes from the real weapon (src/combat/foe-strike.js): a blow lands only when the posed sword, shield, claws,
+  jaw, knife, kicking foot or charging body touches the officer's capsule, swept between frames in 5 sub-steps.
+  The old reach/arc cone only when a foe wasn't posed lately. tools/review/foe_hits.py: before, 209 of 700 test
+  swings "hit" with the blade nowhere near. For the parry: foeStrikeVolumes, foeStrikeContact, foeStrikeBy,
+  foeHitParryable; injure() gets the foe as a 4th argument.
+- Timings from Astra's frame-stepped references (src/animation/foe-timing.js, ?foetime=old for A/B): Watchman
+  2-hit 1.05/1.85 s (was 0.62/1.2), overhead 1.26 (0.95), bash 0.78 (0.36); Crawler leap strike 0.85-1.04, double
+  claw ~0.45 s apart, back hop 0.95 s; Thrower lob release 0.73, panic 0.56; the rest stretched per type (W x1.6
+  wind-up, C x1.25, T x1.3). Every recovery holds low before rising.
+- Planted feet (src/animation/foe-feet.js): leg IK onto world anchors; an attack's step-in is real footwork (lead
+  foot plants before the body arrives, the back foot drags up after), corrective steps on turns, hips drop for
+  long stances, rear heel lifts, hips sway over the supporting foot. Running lunges/charges use the run clip, fast
+  back/side steps hop. tools/review/foe_feet.py: worst planted-foot slide 1 cm over every W/T move and a 120 deg turn.
+- Sword and knife arms follow authored paths by IK (src/animation/foe-hands.js): wound behind the shoulder, full
+  reach at contact, follow-through low across the body. Keyed poses ride a hip->chest->arm lag (2-5 frames) and an
+  underdamped spring (overshoot and settle). Step-ins and move ranges matched to blade reach.
+- Bot duels (foes.py, 6 seeds) vs 0.48.5: Watchman bot wins 4/6 (6/6), Crawler 4/6 (3/6), Thrower 6/6 (6/6, HP
+  lost 2 vs 14: its slower throws don't get off before the bot closes; foes.py flags it).
+
 ## 0.48.5 · Dec 15, 2026 (review/zone1-enemies-0470)
 Astra's zone 1 enemy package checked (project files zone1-enemies/astra-output/: timings PDF + turnarounds zip; all
 14 moves + 2 encounters and all 10 sheets present; reach/travel and tracking mostly unmeasurable, set by design).

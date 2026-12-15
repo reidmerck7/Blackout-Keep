@@ -87,6 +87,7 @@ function foeGear(e) {
     c.forearmL.add(s);
     s.position.fromArray(SHIELD_MOUNT.arm.p);
     s.quaternion.fromArray(SHIELD_MOUNT.arm.q);
+    f.foeShield = s;
     const w = new T.Group();
     const sw = glb("w_sword");
     if (sw) w.add(sw);
@@ -101,7 +102,7 @@ function foeGear(e) {
     if (pot) c.handR.add(pot), pot.position.set(0, -0.1, 0.03), (f.foePot = pot);
     else f.foePot = add(c.handR, G.pot, G.ember, [0, -0.1, 0.03]);
     const kn = glb("t_knife");
-    if (kn) c.handL.add(kn), kn.position.set(0, -0.075, 0.02);
+    if (kn) c.handL.add(kn), kn.position.set(0, -0.075, 0.02), (f.foeKnife = kn);
   }
 }
 // Close the fists (the finger chains of officer-hands.js, bent once).
