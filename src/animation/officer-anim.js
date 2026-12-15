@@ -535,7 +535,7 @@ function officerCarry(f) {
   // forward with the grip square across the palm (SWORD_GRIP.pitch).
   sword.hand.quaternion.slerpQuaternions(e(-0.15 + 0.3, 0, 0), sword.hand.quaternion.clone(), 0.3);
 }
-// On the stairs, put each foot on its own tread and drop the pelvis for the lower one (0.47.0 rework).
+// On the stairs, put each foot on its own tread and drop the pelvis for the lower one (0.45.2 rework).
 // Each foot carries its own tread offset (height of the tread under it against the smooth stair line the
 // body follows). A planted foot keeps the tread it landed on; a swinging foot looks ahead along its travel
 // and rises in time to clear the next nose. The offset never moves faster than STAIR.rate, so no foot

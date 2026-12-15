@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.47.0 · Dec 14, 2026 (review/officer-walk-0470, on main 0.45.1)
+## 0.45.2 · Dec 14, 2026 (review/officer-walk-0470, merged to main Dec 14; built as 0.47.0, renumbered: zone 1 branches use 0.47.0)
 New officer walk, smooth stairs, and Elden Ring movement speeds (refs: Astra's frame-stepped ER light-weapon
 movement, project files officer-walk/; plan officer-walk/plan.md, Reid approved).
 - **Speeds** (Reid: "check base speed against similar games"): like ER, the default is the run, exploring and

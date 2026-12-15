@@ -1,4 +1,4 @@
-/* The officer's walk (0.47.0): an authored cycle built from Elden Ring's light-weapon walk, frame-stepped
+/* The officer's walk (0.45.2): an authored cycle built from Elden Ring's light-weapon walk, frame-stepped
    by Astra (project files officer-walk/, ref aRRBR4JKEBA ~0:16). It replaces the old CMU walk for the
    officer only (Iven keeps it; `?walk=old` brings it back for A/B).
 

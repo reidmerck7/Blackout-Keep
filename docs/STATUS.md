@@ -30,7 +30,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-0. **Officer walk + stairs + ER speeds** 0.47.0 on review/officer-walk-0470, awaiting Reid's preview (not merged).
+0. **Officer walk + stairs + ER speeds** 0.45.2 merged Dec 14 (Reid).
    Default move is now the run (3.05), sprint 4.6, C toggles the 1.75 walk (`MOVE`, simulation.js). Walk: `WALK`
    (officer-walk.js, `?walk=old` for A/B); stairs: `STAIR` + `officerStairs` (officer-anim.js). Check
    `tools/review/officer_walk.py`. Known: explore run start with a 180 turn slides 0.33 m. Re-check Iven

@@ -1,7 +1,7 @@
 // Steering while exploring: turn rate (rad/s) of the travel direction for small heading changes.
 const STEER_RATE = 7,
   STEER_BEND = 0.6;
-// Movement speeds (m/s), set against Elden Ring (0.47.0; Astra's frame-stepped light-weapon refs, scaled to a
+// Movement speeds (m/s), set against Elden Ring (0.45.2; Astra's frame-stepped light-weapon refs, scaled to a
 // 1.8 m body: walk ~1.35, run ~3.0, sprint ~4.7). Like ER, the default is the run, exploring and fighting
 // alike (exploring used to default to a 1.75 walk); C toggles the walk; Shift sprints.
 const MOVE = { walk: 1.75, run: 3.05, sprint: 4.6 };

@@ -1,4 +1,4 @@
-"""Officer walk / stairs / speed check (0.47.0). Numbers only, summary lines.
+"""Officer walk / stairs / speed check (0.45.2). Numbers only, summary lines.
 Run `python3 -m http.server 8000` from the repo root first.
 usage: python3 tools/review/officer_walk.py [case ...]   cases: walk run sprint stairs trans  (default: all)
 QUERY='?walk=old' compares with the old mocap walk. TUNE='js' runs a snippet after setup (e.g. WALK.step = 0.75).
