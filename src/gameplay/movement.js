@@ -22,6 +22,7 @@ function movement() {
 const DODGE_COST = 11;
 function dodge() {
   if (drinkAct || restActive()) return;
+  if (mode === "play" && parryBuffer("dodge")) return; // rolls at the parry's cancel point (parry.js)
   if (mode === "play" && roll > 0) {
     bufferPress("dodge");
     return;

@@ -2,6 +2,24 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.49.3 · Dec 15, 2026 (review/parry-0493, on review/lockon-0492)
+Shield parry and riposte (Reid; plan project files parry/plan.md, approved). Astra's sheets: project files
+parry/astra-output/parry-and-riposte.pdf (checked: times in order, 1E active marker 0.183-0.350 s matches ER's
+4/6/14 f within a frame; angles, shield face and riposte input window were not measurable, set by design).
+- E with the shield on the arm parries (an interact prompt on screen keeps E as interact). Active 0.15-0.35 s,
+  actionable at 0.80 s, 14 stamina; earlier in the startup it half-blocks (50% chip), later it is a clean hit.
+  Presses during a swing/roll are buffered; attack/dodge pressed in the recovery fire at 0.80 s.
+- Parryable: Watchman sword, Crawler claws/bite, Thrower knife (foeHitParryable, the revamp's blade test);
+  Iven's sweep, hook and upswing. Not: bash, kick, charge, pots, Iven's slam, leap, skyfall, whirl, shoulder, cast.
+- Reid's rule: each enemy counts parries (no decay); 1st and 2nd make him reel 1 s, the 3rd breaks his stance:
+  arched open, down on the right knee by 0.85 s, open 3.2 s, up by 4.3 s. Attack within 2.3 m in front
+  (Iven 2.7 m) = the riposte: step in, draw back, stab at 1.05 s, held on the blade, pulled out at 3.0 s
+  (damage 35% / 65% of 3x an opening cut), back in guard at 3.7 s, 4.0 s total; nothing lands on the officer
+  meanwhile. The victim is jerked up on the blade, then thrown back onto his haunches (or dies at the pull).
+- New src/combat/parry.js (`PARRY`), OFFICER_MOVES.riposte, PARRY_POSE layer (officer-shield.js), FOE_KEYS
+  reel_parried / reel_broken / reel_impaled / reel_shoved, Iven ivenReelPose (iven-anim.js, knee IK, clapper
+  grounded). Check: tools/review/parry.py (PASS).
+
 ## 0.49.2 · Dec 15, 2026 (review/lockon-0492, on review/zone1-enemies-0470 0.49.1)
 Lock-on on Tab with lock-on camera settings (Reid). Plan: project files parry/plan.md (parry follows as its own build).
 - Tab toggles lock-on (Iven in the duel, the zone foe nearest the middle of the view); Q still works as a backup.

@@ -578,7 +578,8 @@ function ivenPose(dt) {
 // buckles and the yoke tips toward it, the chest turns away and leans back, his weight drops, and the
 // near boot steps back to catch him, then returns. across: which way the blade travelled (+1 toward
 // the officer's left, i.e. it met Iven's left side first; 0 straight down).
-const IVEN_REACT = { guard: 0.42, stagger: 1.0 };
+const IVEN_REACT = { guard: 0.42, stagger: 1.0, parried: 1.0, broken: 4.3, impaled: 4.0, shoved: 2.0 }; // parry.js kinds
+const IVEN_REEL = new Set(["parried", "broken", "impaled", "shoved"]);
 function ivenReact(kind, across) {
   ivenAnim.react = { kind, side: across, t: 0, pushed: 0 };
 }
@@ -591,6 +592,7 @@ function ivenReactPose(f, dt) {
     ivenAnim.react = null;
     return;
   }
+  if (IVEN_REEL.has(R.kind)) return ivenReelPose(f, R, u);
   const s = R.side; // +1: his left side was hit
   if (R.kind === "guard") {
     const env = u < 0.06 ? u / 0.06 : Math.exp(-(u - 0.06) * 8);
@@ -650,4 +652,92 @@ function ivenMoveSide(m, t0, t1) {
   const a = ivenMoveTime({ ...m, t: t0 }, M),
     b = ivenMoveTime({ ...m, t: t1 }, M);
   return (moveAt(M.rootX, b)[0] - moveAt(M.rootX, a)[0]) * IVEN_SIZE;
+}
+
+// Parry reactions (parry.js, 0.49.3), timed from Astra's sheets (project files parry/astra-output):
+// parried: the clapper rebounds up and out, the chest arches, a step back, settled by 1 s (2A/2B, shortened);
+// broken (third parry): arch 0.15-0.45 s, fold from 0.67 s, down on his right knee by 0.85 s with the head over
+// the lead thigh and the clapper's head grounded, held, then up again from 3.2 s (2B/2C);
+// impaled (riposte): still kneeling, jerked up and back on the stab (1.05 s), hunched on the blade, then
+// pitched back off it at the pull (3.0 s); shoved: down low, then back on his feet by 2 s (3).
+function ivenReelPose(f, R, u) {
+  const seg = (a, b) => ease(clamp((u - a) / (b - a), 0, 1));
+  let kneel = 0, arch = 0, fold = 0, push = 0, swing = 0;
+  if (R.kind === "parried") {
+    arch = seg(0, 0.14) * (1 - seg(0.3, 0.6));
+    fold = seg(0.3, 0.55) * (1 - seg(0.6, 1.0)) * 0.6;
+    kneel = 0.18 * seg(0.25, 0.5) * (1 - seg(0.55, 1.0));
+    push = 0.32 * seg(0, 0.45);
+    swing = arch;
+  } else if (R.kind === "broken") {
+    arch = seg(0, 0.15) * (1 - seg(0.45, 0.7));
+    swing = arch;
+    fold = seg(0.5, 0.9) * (1 - seg(3.2, 4.0));
+    kneel = seg(0.6, 0.88) * (1 - seg(3.25, 4.1));
+    push = 0.25 * seg(0, 0.5);
+  } else if (R.kind === "impaled") {
+    const jerk = seg(1.0, 1.15) * (1 - seg(1.4, 1.9) * 0.6);
+    arch = jerk * (1 - seg(2.9, 3.1)) + 0.7 * seg(3.0, 3.25);
+    fold = 1 - seg(1.0, 1.12) + 0.75 * seg(1.4, 1.9) * (1 - seg(2.9, 3.1));
+    kneel = 1 - 0.45 * seg(1.0, 1.15) * (1 - seg(3.0, 3.4)) + 0.25 * seg(3.1, 3.6);
+    push = 0.35 * seg(3.0, 3.5);
+  } else {
+    // shoved: low and arched back off the blade, then rising
+    arch = 0.7 * (1 - seg(0.6, 1.3));
+    kneel = 1.25 * (1 - seg(0.9, 1.9));
+    fold = 0.4 * seg(0.6, 1.1) * (1 - seg(1.3, 1.9));
+  }
+  const S = IVEN_SIZE;
+  if (!R.feet) {
+    f.rig.updateMatrixWorld(true);
+    R.feet = f.legs.map((l) => l.ankle.getWorldPosition(new T.Vector3()));
+  }
+  // Real travel away from the officer.
+  const away = new T.Vector3(keeper.x - player.x, 0, keeper.z - player.z);
+  if (away.lengthSq() > 1e-6 && push > R.pushed) {
+    away.normalize().multiplyScalar((push - R.pushed) * S);
+    keeper.add(away);
+    R.feet.forEach((p) => p.add(away));
+    R.pushed = push;
+  }
+  // Body: down onto the knee, chest thrown open, then folded over the lead thigh.
+  f.body.position.y -= 0.42 * kneel;
+  f.body.position.z -= 0.08 * kneel;
+  f.ctrl.spine.rotateX(0.5 * fold - 0.3 * arch);
+  f.ctrl.chest.rotateX(0.25 * fold - 0.22 * arch);
+  f.ctrl.upperChest.rotateZ(0.06 * arch);
+  f.ctrl.head.rotateX(0.35 * fold - 0.35 * arch);
+  if (f.ctrl.clavicleR) f.ctrl.clavicleR.rotateZ(0.25 * swing);
+  if (f.ctrl.clavicleL) f.ctrl.clavicleL.rotateZ(-0.12 * swing);
+  // Legs: the lead (left) foot stays planted ahead, the right knee goes to the floor, the foot behind it.
+  f.rig.updateMatrixWorld(true);
+  const rigQ = f.rig.getWorldQuaternion(new T.Quaternion()),
+    fwd = new T.Vector3(0, 0, 1).applyQuaternion(rigQ),
+    left = new T.Vector3(1, 0, 0).applyQuaternion(rigQ);
+  f.legs.forEach((l, i) => {
+    const lead = l.s > 0,
+      at = R.feet[i].clone();
+    if (lead) at.addScaledVector(fwd, 0.16 * S * Math.min(1, kneel));
+    else {
+      const hipW = f.rig.position.clone().addScaledVector(left, -0.1 * S).addScaledVector(fwd, -0.22 * S);
+      at.lerp(new T.Vector3(hipW.x, at.y + 0.04 * S, hipW.z), Math.min(1, kneel));
+    }
+    const footQ = l.ankle.getWorldQuaternion(new T.Quaternion());
+    limb(l.thigh, l.shin, l.ankle.position, at, new T.Vector3(l.s * 0.15, lead ? 0.05 : -0.4, 1));
+    f.rig.updateMatrixWorld(true);
+    l.ankle.quaternion.copy(l.shin.getWorldQuaternion(new T.Quaternion()).invert().multiply(footQ));
+  });
+  // The clapper: rebounding up and out on a parry; on the knee its head rests on the floor ahead-right.
+  if (ivenAnim.hold && (kneel > 0.05 || swing > 0.05)) {
+    const g = clapperState.grip.clone(),
+      down = Math.max(0, Math.min(1, kneel));
+    const low = keeper.clone().addScaledVector(fwd, 0.42 * S).addScaledVector(left, -0.22 * S);
+    low.y += 0.55 * S;
+    g.lerp(low, down);
+    g.y += 0.25 * S * swing * (1 - down);
+    // aim runs from the head toward the hands (placeClapper): the head goes forward, right and down.
+    const aim = fwd.clone().multiplyScalar(-0.55).addScaledVector(left, 0.25).add(new T.Vector3(0, 0.8, 0)).normalize();
+    const was = new T.Vector3(0, -1, 0).applyQuaternion(clapper.quaternion);
+    placeClapper(g, was.lerp(aim, down).normalize(), null);
+  }
 }

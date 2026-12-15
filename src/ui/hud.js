@@ -9,7 +9,7 @@ function updateHud() {
   el("stance").textContent = shieldOut
     ? guardBroken > 0
       ? "Guard broken"
-      : "Sword and shield  ·  hold right click to block"
+      : "Sword and shield  ·  hold right click to block  ·  E to parry"
     : planted
     ? "Two-handed  ·  torch planted  ·  X for the shield"
     : "Watch sword  ·  torch carried";

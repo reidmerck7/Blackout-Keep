@@ -54,6 +54,8 @@ const FOE_CARRY = {
 };
 const FOE_GUARD = { upperArmL: [-0.75, 0.25, 0.3], forearmL: [-1.05, 0, 0] }; // the Watchman's shield raised
 // Attack keys: [time, pose]. Poses add to the carriage.
+// The stance-broken kneel (parry.js): right knee down, left foot planted ahead, head over the lead thigh.
+const KNEEL = { spine: [0.6, 0.1, 0], chest: [0.25, 0, 0], neck: [0.35, 0, 0], upperArmR: [0.35, 0, -0.25], forearmR: [0.2, 0, 0], upperArmL: [0.2, 0, 0.3], thighL: [-1.45, 0, 0], shinL: [1.5, 0, 0], thighR: [0.05, 0, 0], shinR: [1.75, 0, 0], by: -0.45, bz: -0.12 };
 const FOE_KEYS = {
   combo: [
     [0, {}],
@@ -168,6 +170,46 @@ const FOE_KEYS = {
     [0.4, { spine: [0.1, 0, 0], upperArmR: [-1.0, 0.9, -0.2], forearmR: [-1.2, 0, 0], upperArmL: [-0.9, 0.2, 0.3], forearmL: [-1.0, 0, 0] }], [0.6, {}]],
   alertT: [[0, {}], [0.3, { upperArmR: [-1.3, 0.4, -0.2], forearmR: [-1.5, 0, 0], upperArmL: [-1.2, -0.3, 0.2], forearmL: [-1.2, 0, 0], neck: [0.2, 0, 0] }], [0.6, {}]],
   alertC: [[0, {}], [0.2, { neck: [-0.6, 0, 0], head: [-0.4, 0, 0], chest: [-0.3, 0, 0], by: 0.1 }], [0.45, {}]],
+  // Parry reactions (parry.js, 0.49.3; Astra parry sheets 2A-2C and 3). Times from the parry (or the riposte).
+  // parried: weapon arm thrown up and out, chest arched, then a short fold and back to guard by 1 s.
+  reel_parried: [
+    [0, {}],
+    [0.12, { upperArmR: [-1.1, 0, -0.6], forearmR: [-0.3, 0, 0], spine: [-0.3, 0.25, 0], chest: [-0.15, 0.1, 0], neck: [-0.25, 0, 0], by: -0.03, bz: -0.1 }],
+    [0.25, { upperArmR: [-1.15, 0, -0.65], forearmR: [-0.25, 0, 0], spine: [-0.28, 0.2, 0], chest: [-0.12, 0.1, 0], neck: [-0.22, 0, 0], by: -0.04, bz: -0.12 }],
+    [0.5, { upperArmR: [-0.45, 0, -0.4], spine: [0.25, 0.1, 0], chest: [0.1, 0, 0], neck: [0.2, 0, 0], thighL: [-0.3, 0, 0], shinL: [0.4, 0, 0], by: -0.12, bz: -0.12 }],
+    [1.0, {}],
+  ],
+  // broken (third parry): arched open to 0.45 s, folding from 0.67 s, on the right knee by 0.85 s, head over
+  // the lead thigh, held; up from 3.2 s (PARRY.open), standing by 4.3 s.
+  reel_broken: [
+    [0, {}],
+    [0.15, { upperArmR: [-1.2, 0, -0.7], forearmR: [-0.3, 0, 0], upperArmL: [-0.6, 0, 0.5], spine: [-0.35, 0, 0], chest: [-0.2, 0, 0], neck: [-0.3, 0, 0], by: -0.02, bz: -0.1 }],
+    [0.45, { upperArmR: [-0.9, 0, -0.6], upperArmL: [-0.4, 0, 0.4], spine: [-0.25, 0, 0], chest: [-0.1, 0, 0], neck: [-0.2, 0, 0], by: -0.06, bz: -0.14 }],
+    [0.67, { spine: [0.35, 0, 0], chest: [0.15, 0, 0], neck: [0.25, 0, 0], upperArmR: [0.1, 0, -0.2], upperArmL: [0.1, 0, 0.2], thighL: [-0.8, 0, 0], shinL: [0.9, 0, 0], thighR: [-0.2, 0, 0], shinR: [0.9, 0, 0], by: -0.25, bz: -0.14 }],
+    [0.85, KNEEL],
+    [3.2, { ...KNEEL, spine: [0.55, 0.1, 0], neck: [0.25, 0, 0] }],
+    [3.8, { spine: [0.3, 0, 0], neck: [0.1, 0, 0], thighL: [-0.9, 0, 0], shinL: [1.0, 0, 0], thighR: [-0.5, 0, 0], shinR: [0.8, 0, 0], by: -0.25 }],
+    [4.3, {}],
+  ],
+  // impaled (riposte clock): kneeling, jerked up and back on the stab at 1.05 s, hunched on the blade, pulled
+  // toward the officer at 2.6-2.9 s; the pull at 3.0 s hands over to reel_shoved.
+  reel_impaled: [
+    [0, KNEEL],
+    [1.0, KNEEL],
+    [1.12, { spine: [-0.2, 0, 0], chest: [-0.2, 0, 0], neck: [-0.4, 0, 0], upperArmR: [-0.5, 0, -0.4], upperArmL: [-0.5, 0, 0.4], thighL: [-1.0, 0, 0], shinL: [1.1, 0, 0], thighR: [-0.4, 0, 0], shinR: [1.3, 0, 0], by: -0.28, bz: 0.04 }],
+    [1.6, { spine: [0.45, 0, 0], chest: [0.2, 0, 0], neck: [0.2, 0, 0], upperArmR: [0.5, 0, -0.1], upperArmL: [0.5, 0, 0.1], forearmR: [0.4, 0, 0], forearmL: [0.4, 0, 0], thighL: [-1.0, 0, 0], shinL: [1.1, 0, 0], thighR: [-0.4, 0, 0], shinR: [1.3, 0, 0], by: -0.3, bz: 0.05 }],
+    [2.6, { spine: [0.5, 0, 0], chest: [0.22, 0, 0], neck: [0.25, 0, 0], upperArmR: [0.55, 0, -0.1], upperArmL: [0.55, 0, 0.1], forearmR: [0.45, 0, 0], forearmL: [0.45, 0, 0], thighL: [-1.05, 0, 0], shinL: [1.15, 0, 0], thighR: [-0.4, 0, 0], shinR: [1.35, 0, 0], by: -0.32, bz: 0.06 }],
+    [2.95, { spine: [0.62, 0, 0], chest: [0.25, 0, 0], neck: [0.3, 0, 0], upperArmR: [0.6, 0, -0.1], upperArmL: [0.6, 0, 0.1], thighL: [-1.1, 0, 0], shinL: [1.2, 0, 0], thighR: [-0.4, 0, 0], shinR: [1.4, 0, 0], by: -0.33, bz: 0.1 }],
+    [4.0, { spine: [0.62, 0, 0], by: -0.33 }],
+  ],
+  // shoved (from the pull): thrown back off the blade onto his haunches, then up by 2 s.
+  reel_shoved: [
+    [0, { spine: [0.62, 0, 0], chest: [0.25, 0, 0], neck: [0.3, 0, 0], thighL: [-1.1, 0, 0], shinL: [1.2, 0, 0], thighR: [-0.4, 0, 0], shinR: [1.4, 0, 0], by: -0.33 }],
+    [0.2, { spine: [-0.4, 0, 0], chest: [-0.25, 0, 0], neck: [-0.35, 0, 0], upperArmR: [-0.6, 0, -0.6], upperArmL: [-0.6, 0, 0.6], thighL: [-1.4, 0, 0], shinL: [1.6, 0, 0], thighR: [-1.3, 0, 0], shinR: [1.6, 0, 0], by: -0.55, bz: -0.15 }],
+    [0.9, { spine: [0.2, 0, 0], neck: [0.2, 0, 0], upperArmR: [0.3, 0, -0.2], upperArmL: [0.3, 0, 0.2], thighL: [-1.4, 0, 0], shinL: [1.6, 0, 0], thighR: [-1.3, 0, 0], shinR: [1.6, 0, 0], by: -0.55, bz: -0.15 }],
+    [1.5, { spine: [0.35, 0, 0], thighL: [-0.9, 0, 0], shinL: [1.0, 0, 0], thighR: [-0.5, 0, 0], shinR: [0.8, 0, 0], by: -0.25 }],
+    [2.0, {}],
+  ],
   stagger: [[0, {}], [0.08, { spine: [-0.32, 0.15, 0], chest: [-0.15, 0, 0], neck: [-0.3, 0, 0], upperArmL: [-0.5, 0, 0.5], upperArmR: [-0.5, 0, -0.5], by: -0.05, bz: -0.05 }], [0.6, {}]],
   // 0.48.2 variety (first-pass keys; the full animation revamp follows Astra's walk)
   sweep: [
@@ -423,7 +465,7 @@ function foePose(e, dt) {
     const air = e.move.M.air;
     if (air && e.move.t > air[0] && e.move.t < air[1]) rigY = air[2] * Math.sin((Math.PI * (e.move.t - air[0])) / (air[1] - air[0]));
   } else if (e.state === "stagger") {
-    foeKeyLayer(e, FOE_KEYS.stagger, e.t, dt, acc);
+    foeKeyLayer(e, (e.reel && FOE_KEYS["reel_" + e.reel]) || FOE_KEYS.stagger, e.t, dt, acc);
   } else if (e.state === "asleep" || e.state === "rise") {
     const w = e.state === "asleep" ? 1 : 1 - ease(clamp(e.t / 1.2, 0, 1));
     foeLayer(f, FOE_KEYS.sit[0][1], FOE_KEYS.sit[0][1], 0, w, acc);

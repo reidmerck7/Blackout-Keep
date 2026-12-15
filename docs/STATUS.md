@@ -30,11 +30,10 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-0. **Parry + Tab lock-on** (plan: project files parry/plan.md, Astra brief parry/astra-parry-brief.md). 0.49.2 lock-on
-   on review/lockon-0492 (on the testing branch 0.49.1): Tab, settings, flick switch, relock, check
-   tools/review/lock_on.py. Next: parry (E with the shield out, ER small shield 4/6/14 f, 3 parries = stance break +
-   riposte stab) once Reid approves and Astra's refs arrive; uses the revamp thread's foeStrikeContact + injure 4th arg.
-
+0. **Parry + Tab lock-on** (plan: project files parry/plan.md, approved; Astra: parry/astra-output). 0.49.2 lock-on on
+   review/lockon-0492 (check tools/review/lock_on.py); 0.49.3 parry + 3-parry stance break + riposte on
+   review/parry-0493 (src/combat/parry.js `PARRY`, OFFICER_MOVES.riposte, check tools/review/parry.py). Awaiting
+   Reid's playtest; both go onto the testing branch review/zone1-enemies-0470 when he OKs (not main).
 0. **Enemy revamp** 0.49.1 on review/zone1-enemies-0470 (plan: project files enemy-revamp/plan.md): weapon hitboxes
    (foe-strike.js), Astra timings (foe-timing.js), planted feet (foe-feet.js), sword/knife arm paths (foe-hands.js).
    Checks: tools/review/foe_hits.py, foe_feet.py, foes.py. NEXT: Gaoler fight 0.50.x (plan section 4, approved by Reid

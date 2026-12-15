@@ -50,7 +50,7 @@ addEventListener("keydown", (e) => {
       plantTorch();
       break;
     case "KeyE":
-      interact();
+      parryOrInteract(); // shield out and no prompt: parry (parry.js)
       break;
     case "KeyR":
       // R drinks a flask (progress.js), except at the rope, where it rings.

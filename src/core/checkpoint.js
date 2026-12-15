@@ -7,6 +7,7 @@ function reset(near = false, keepKit = false) {
   hp = maxHp(); // levels (progress.js)
   stamina = maxStamina();
   drinkAct = restAct = null;
+  parryReset(); // parry.js
   el("rest").hidden = true;
   el("restVeil").classList.remove("shown");
   knight.rig.visible = torch.visible = true;

@@ -233,6 +233,7 @@ function keeperAI(dt) {
   if (!move || move.type !== "skyfall") ivenAir = 0;
   skyWaveHit(dt);
   punishWaveHit(dt);
+  if (ivenReelUpdate(dt)) return; // reeling from a parry or on a knee (parry.js)
   ivenAIWatch(dt); // 0.42.0: reads the officer a reaction time late (iven-ai.js)
   let d = flatDist(keeper, player);
   if (!move && punishState.pending && !playerDown()) {

@@ -44,6 +44,8 @@ function expireBuffer() {
 }
 function swing(heavy, chained = false) {
   if (drinkAct || restActive()) return; // drinking or at the fire (progress.js, rest.js)
+  if (mode === "play" && !chained && tryRiposte()) return; // in front of a broken stance: the riposte (parry.js)
+  if (mode === "play" && parryBuffer(heavy ? "heavy" : "light")) return; // in a parry's recovery
   if (roll > 0 && mode === "play" && !chained) {
     bufferPress(heavy ? "heavy" : "light");
     return;
@@ -134,7 +136,8 @@ function resolveHit() {
   if (Math.cos(delta) < 0.32) return false;
   let exposed =
     (!!move && move.t > move.wind + move.active - 0.03) ||
-    (broken && cooldown > 0.6);
+    (broken && cooldown > 0.6) ||
+    !!ivenReel; // reeling from a parry (parry.js)
   // Caught in the grate (0.42.1): the stance-break crit, x1.8 on the opening (ER ripostes run 2.6-4x a hit).
   const crit = broken && cooldown > 0.6 && !!move && move.stuck ? 1.8 : 1;
   const damage = (exposed ? M.opening * crit : M.damage) * mightMul(); // Might (progress.js)
@@ -185,9 +188,12 @@ function knockOutIven() {
 }
 // `from`: where the blow comes from (a zone enemy, foes.js); Iven when left out.
 let blowFrom = null;
-function injure(amount, type, from) {
+function injure(amount, type, from, foe) {
   if (hurt > 0 || roll > 0 || knockActive()) return null; // down: nothing lands until he is up
   blowFrom = from || null;
+  // A parry in its window turns the blow; locked in a riposte nothing lands (parry.js).
+  const parried = parryCheck(amount, type, from, foe);
+  if (parried) return parried === "riposte" ? null : parried;
   // A raised shield facing the blow takes it (shield.js): chip damage, no stagger.
   amount *= guardMul(); // Guard (progress.js)
   const chip = blockHit(amount, type);

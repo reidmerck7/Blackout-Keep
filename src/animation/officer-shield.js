@@ -21,6 +21,22 @@ const SHIELD_POSE = {
   reach: [0.13, 0.2, -0.17], reachPole: [1, 0.8, 0.1], // over the left shoulder, to the back
   flung: [0.5, 0.12, 0.05], flungPole: [0.6, -0.8, -0.4], // guard break
 };
+// The parry (parry.js, 0.49.3), keyed from Astra's sheet 1E (Elden Ring small-shield Parry with the active
+// marker, 60 fps) and 1A-1D: the shoulder winds the shield inward across the belt, then the hand sweeps up past
+// the face and out beside the left shoulder (arm lifted ~80 degrees, the shield 0.35-0.40 BH out from the chest),
+// holds, folds at the elbow and settles low by the hip. The chest coils right and unwinds left over bent knees;
+// the sword elbow tucks to the ribs with the blade turned up. Active window (white) 0.15-0.35 s, wide at 0.43 s.
+// hand / pole: upper chest frame like SHIELD_POSE; body: [t, chestYaw, hipYaw, drop].
+const PARRY_POSE = {
+  hand: [[0, 0.3, -0.19, 0.25], [0.033, 0.26, -0.17, 0.28], [0.167, -0.02, -0.12, 0.32], [0.233, 0.02, -0.02, 0.38], [0.3, 0.14, 0.12, 0.38], [0.433, 0.5, 0.12, 0.24], [0.567, 0.52, 0.1, 0.22], [0.767, 0.42, -0.02, 0.2], [0.9, 0.36, -0.12, 0.22], [1.033, 0.3, -0.19, 0.25], [1.25, 0.3, -0.19, 0.25]],
+  pole: [[0, 0.2, -1, -0.4], [0.167, 1, -1, 0], [0.3, 1, -0.5, 0.1], [0.433, 0.3, -0.6, -0.8], [0.767, 0.3, -0.8, -0.6], [1.033, 0.2, -1, -0.4], [1.25, 0.2, -1, -0.4]],
+  body: [[0, 0, 0, 0], [0.167, -0.35, -0.15, 0.03], [0.233, -0.3, -0.12, 0.05], [0.433, 0.3, 0.12, 0.07], [0.567, 0.28, 0.1, 0.07], [0.9, 0.08, 0.03, 0.04], [1.167, 0, 0, 0], [1.25, 0, 0, 0]],
+  face: 0.5, // rad: the shield face opened to the left of straight ahead at full width
+  sword: [-0.2, -0.15, 0.16], swordPole: [-0.6, -0.9, -0.3], point: [0.1, 1, 0.25],
+};
+// Parry layer weight and clock, kept after the parry ends so a cancel blends out instead of popping.
+let parryPoseW = 0,
+  parryPoseT = 0;
 // The shield: Reid's Rodin model (production/props/officer-shield, 0.62 m round with a boss), origin on
 // the back where the forearm lies, +z out of the face, the forearm along x. It loads with the rest of the
 // game (the menu waits for it), so it is in place before he first appears; nothing stands in for it.
@@ -220,6 +236,17 @@ function officerShield(f, A, dt) {
   blendQ(f.ctrl.chest, [0, 0.35, 0], broke + 0.2 * reach);
   blendQ(f.ctrl.head, [P.headPitch, P.headYaw, 0], brace);
   blendQ(f.ctrl.head, [-0.08, 0, 0], jolt);
+  // The parry: chest and hips coil right then open left, knees flexing (parry.js).
+  parryPoseW = parryAct ? Math.min(1, parryPoseW + dt / 0.05) : Math.max(0, parryPoseW - dt / 0.18);
+  parryPoseT = parryAct ? parryAct.t : parryPoseT + dt;
+  const pw = parryPoseW;
+  let pBody = null;
+  if (pw > 1e-3) {
+    pBody = moveAt(PARRY_POSE.body, Math.min(parryPoseT, 1.25));
+    f.body.position.y -= pBody[2] * pw;
+    blendQ(f.ctrl.hips, [0, pBody[1], 0], pw);
+    blendQ(f.ctrl.chest, [0, pBody[0], 0], pw);
+  }
   // Feet: re-reach the floor, widened and staggered when standing braced (less while stepping, so the
   // cycle keeps its stride); the back foot turns out. Feet never cross: both offsets point outward.
   f.rig.updateMatrixWorld(true);
@@ -248,11 +275,24 @@ function officerShield(f, A, dt) {
   pole = lean(pole, P.flungPole, broke);
   hand = lean(hand, P.reach, reach);
   pole = lean(pole, P.reachPole, reach);
+  if (pw > 1e-3) {
+    const t = Math.min(parryPoseT, 1.25);
+    hand = lean(hand, moveAt(PARRY_POSE.hand, t), pw);
+    pole = lean(pole, moveAt(PARRY_POSE.pole, t), pw);
+  }
   handToward(f, 0, hand, pole, Math.max(carried, reach));
   shieldForearmTwist(f, dt);
   // At rest the forearm is turned in its straps so the shield hangs upright (its rim's top straight up);
   // fades out as it rises into the brace, the guard break or the draw.
-  shieldRestTwist(f, carried * (1 - brace) * (1 - broke) * (1 - reach));
+  shieldRestTwist(f, carried * (1 - brace) * (1 - broke) * (1 - reach) * (1 - pw));
+  // Parrying, the face turns out toward the blow, opening to the left as the arm goes wide.
+  if (pw > 1e-3) {
+    const t = Math.min(parryPoseT, 1.25),
+      open = PARRY_POSE.face * segment(t, 0.233, 0.433) * (1 - segment(t, 0.767, 1.033)),
+      y = f.rig.rotation.y + open;
+    shieldAlign(f, new T.Vector3(0, 0, 1), new T.Vector3(Math.sin(y), 0.1, Math.cos(y)).normalize(), 0.8 * pw);
+    handToward(f, 1, PARRY_POSE.sword, PARRY_POSE.swordPole, 0.7 * pw);
+  }
   // Sword arm: drawn back by the hip, point forward, while braced.
   handToward(f, 1, P.sword, P.swordPole, brace * 0.9);
   // ...and the point turned forward and a little up beside the shield (the blade runs down the
