@@ -2,6 +2,18 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.48.5 · Dec 15, 2026 (review/zone1-enemies-0470)
+Astra's zone 1 enemy package checked (project files zone1-enemies/astra-output/: timings PDF + turnarounds zip; all
+14 moves + 2 encounters and all 10 sheets present; reach/travel and tracking mostly unmeasurable, set by design).
+- Crawler and Gaoler bodies: Rodin Gen-2.5 Low from the turnarounds (sources: project files zone1-enemies/rodin/),
+  rigged on the officer skeleton by production/characters/zone1-bodies/rodin_body_build.py (scale to 1.91 m,
+  decimate to 18k, joints moved onto the body's landmarks, symmetrised, nearest-limb weights, 1K JPEG maps):
+  assets/characters/crawler.glb, gaoler.glb. The Crawler now uses its own body in game (open hooked hands,
+  rig scaled to 1.7 m upright); the Gaoler's body waits for his fight.
+- Crawler eased a touch (react 0.24, evade 0.30, counter 0.45), Watchman evade 0.25. Bot duels: W 5/6, C 2/6, T 6/6.
+- Astra's timings show ER wind-ups 1.5-2.5x ours (combo hit ~1.1 s vs 0.62, overhead 1.3 vs 0.95, leap 0.95 vs
+  0.55): folded into the enemy animation revamp after the walk.
+
 ## 0.48.4 · Dec 15, 2026 (review/zone1-enemies-0470)
 Art gaps from Reid's playtest of 0.48.1.
 - Doors and gates modelled (new production/environments/zone1/zone1_mech.py -> assets/zone1/mech.glb): plank double

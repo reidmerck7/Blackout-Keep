@@ -116,12 +116,20 @@ function foeFists(f) {
   }
 }
 const foeMats = {};
-function foeBuild(e, gltf) {
+const FOE_BODY_SCALE = { C: 1.7 / 1.91, G: 2.1 / 1.91 };
+function foeBuild(e, gltf, own) {
   const f = figure();
   e.f = f;
   const scene0 = foeCloneScene(gltf.scene);
   const { skin, ctrl } = bindRiggedModel(f, { scene: scene0 }, OFFICER_JOINTS.concat(OFFICER_FINGERS), "foe-" + e.id);
-  if (!foeMats[e.type]) {
+  if (own) {
+    // its own textures; 1.7 m upright (the skeleton is the officer's 1.91)
+    f.rig.scale.setScalar(FOE_BODY_SCALE[e.type] || 1);
+    skin.geometry.boundingSphere = new T.Sphere(new T.Vector3(0, 0.9, 0), 1.7);
+    skin.frustumCulled = true;
+    skin.castShadow = true;
+    skin.material.color.multiplyScalar(0.8); // Rodin's skin reads too pale in the torchlight
+  } else if (!foeMats[e.type]) {
     const m = skin.material.clone();
     m.color.set(FOE_TINT[e.type]);
     m.metalness = 1;
@@ -129,7 +137,7 @@ function foeBuild(e, gltf) {
     m.envMapIntensity = 0.6;
     foeMats[e.type] = m;
   }
-  skin.material = foeMats[e.type];
+  if (!own) skin.material = foeMats[e.type];
   // Culled by a generous sphere round the body (the bind-pose bounds don't follow the skinning).
   skin.geometry.boundingSphere = new T.Sphere(new T.Vector3(0, 0.9, 0), 1.7);
   skin.frustumCulled = true;
@@ -145,7 +153,7 @@ function foeBuild(e, gltf) {
     { thigh: ctrl.thighL, shin: ctrl.shinL, ankle: ctrl.footL, s: 1 },
   ];
   f.skin = skin;
-  foeFists(f);
+  if (!own) foeFists(f); // the Crawler keeps its hooked fingers open
   foeGear(e);
   f.rig.position.copy(e.p);
   f.rig.rotation.y = e.yaw;
@@ -160,9 +168,11 @@ let foeGearGlb = null;
         res(null);
       }),
     );
-  Promise.all([load("hollow.glb"), load("foe-gear.glb")]).then(([gltf, gear]) => {
+  // The Crawler has its own body (0.48.4: Rodin from Astra's turnaround, rigged on the officer skeleton by
+  // production/characters/zone1-bodies/rodin_body_build.py); the Gaoler's (gaoler.glb) waits for his fight.
+  Promise.all([load("hollow.glb"), load("foe-gear.glb"), load("crawler.glb")]).then(([gltf, gear, crawler]) => {
     foeGearGlb = gear && gear.scene;
-    if (gltf) for (const e of FOES) foeBuild(e, gltf);
+    if (gltf) for (const e of FOES) foeBuild(e, e.type === "C" && crawler ? crawler : gltf, e.type === "C" && !!crawler);
     modelReady("foes");
   });
 }

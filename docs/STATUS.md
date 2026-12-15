@@ -30,7 +30,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-0. **Zone 1 enemies** 0.48.1 on review/zone1-enemies-0470 (0.47.1 foe AI, foe-brain.js `FOE_AI`; 0.48.0 art pass; 0.48.1 entrances from ZONE1.staging, `FOE_BUSY` poses; 0.48.3 easier, +10 attacks, modelled gear foe-gear.glb; NEXT: enemy animation revamp after Astra's walk; main 0.45.2 merged in) (on top of the greybox branch) (plan: project files zone1-enemies/plan.md, approved).
+0. **Zone 1 enemies** 0.48.1 on review/zone1-enemies-0470 (0.47.1 foe AI, foe-brain.js `FOE_AI`; 0.48.0 art pass; 0.48.1 entrances from ZONE1.staging, `FOE_BUSY` poses; 0.48.3 easier, +10 attacks, modelled gear foe-gear.glb; 0.48.5 Crawler Rodin body (crawler.glb), Gaoler body ready (gaoler.glb), Astra timings in project files zone1-enemies/astra-output; NEXT: enemy animation revamp after Astra's walk; main 0.45.2 merged in) (on top of the greybox branch) (plan: project files zone1-enemies/plan.md, approved).
    No merge to main until art AND enemies are in (Reid). Built: foes.js framework, Watchman / Crawler / Thrower on
    the hollowed officer body, 43 fodder by role, density check in zone_route.py. Tune `FOE`, `FOE_TYPES`,
    `FOE_MOVES`, `CINDER` (foes.js), poses `FOE_CARRY` / `FOE_KEYS` (foe-anim.js), placements in

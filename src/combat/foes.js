@@ -28,11 +28,11 @@ const FOE_TYPES = {
   // react: s late it sees what the officer does (Iven 0.18). evade: chance to step out of a swing it reads;
   // counter: chance to strike out of the evade / a block. caution: HP share below which it turns careful.
   W: { name: "Watchman", hp: 25, runes: 30, r: 0.4, walk: 1.35, run: 3.4, turn: 5, sight: 11, cone: 0.15, hear: 6,
-    keep: [1.9, 2.8], circle: 1.15, shield: 0.55, flinch: 0.5, rest: [0.7, 1.6], react: 0.26, evade: 0.22, counter: 0.55,
+    keep: [1.9, 2.8], circle: 1.15, shield: 0.55, flinch: 0.5, rest: [0.7, 1.6], react: 0.26, evade: 0.25, counter: 0.55,
     caution: 0.35, slot: "front", temp: 0.32,
     moves: ["combo", "overhead", "thrust", "bash", "kick", "lunge", "sweep", "charge", "feint", "rising", "counter", "backstep", "sidestep"] },
   C: { name: "Crawler", hp: 15, runes: 20, r: 0.42, walk: 1.7, run: 4.6, turn: 9, sight: 8, cone: 0.25, hear: 5,
-    keep: [2.6, 4.2], circle: 2.2, shield: 0, flinch: 0.55, rest: [0.5, 1.2], react: 0.22, evade: 0.35, counter: 0.5,
+    keep: [2.6, 4.2], circle: 2.2, shield: 0, flinch: 0.55, rest: [0.5, 1.2], react: 0.24, evade: 0.3, counter: 0.45,
     caution: 0.4, slot: "back", temp: 0.35, low: true,
     moves: ["pounce", "flurry", "bite", "leap", "rake", "snap", "skitter", "hop"] },
   T: { name: "Cinder Thrower", hp: 15, runes: 45, r: 0.36, walk: 1.4, run: 2.8, turn: 6, sight: 16, cone: 0.1, hear: 6,
