@@ -30,6 +30,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
+0. **Zone 1 lore** 0.49.0 on review/zone1-lore-0490 (on 0.48.5): L1 lamps + ghosts + written pieces + voice.js (stand-in voices). Plan approved (project files lore/plan.md v3, script lore/script.md, lore bible lore/lore-bible.md). Next: L2 Elian questline (campfire catch-up, 3 speaking pipes, the cup), L3 Iven fight (Elian knocks, Iven listens, knockout with the shirt), L4 ElevenLabs voices (Reid signing up) + picks 1 2 3 5. Check: tools/review/lore.py.
 0. **Parry + Tab lock-on** (plan: project files parry/plan.md, approved; Astra: parry/astra-output). 0.49.2 lock-on on
    review/lockon-0492 (check tools/review/lock_on.py); 0.49.3 parry + 3-parry stance break + riposte on
    review/parry-0493, both rebased onto the Gaoler 0.50.0 as 0.50.1 on review/parry-0501 (src/combat/parry.js `PARRY`, OFFICER_MOVES.riposte, check tools/review/parry.py). Awaiting

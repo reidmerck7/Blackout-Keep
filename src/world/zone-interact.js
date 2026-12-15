@@ -3,12 +3,8 @@
    relic shards, keys, notes), the spawn and campfire starts, enemy markers (placed only; enemies come in their
    own build), the bell views and a stand-in bell tower. State is saved with the progress (PROG.zone). */
 const ZONE_REACH = 1.7;
-const ZONE_NOTES = {
-  n2: "Scratched into the table: “Third bell, no relief. Captain says the keeper still rings for us.”",
-  n5: "A sluice tally, the last line in another hand: “The water knows the order. West, then east.”",
-};
 function newZoneProgress() {
-  return { open: [], keys: [], shards: 0, taken: [], gaoler: false, p2: 0, column: false };
+  return { open: [], keys: [], shards: 0, taken: [], gaoler: false, p2: 0, column: false, lore: { lamps: [], read: [] } };
 }
 function zoneLoadState() {
   const Z = PROG.zone || (PROG.zone = newZoneProgress());
@@ -102,7 +98,8 @@ for (const [id, type, room, X, Y, Z, look, patrol] of ZONE1.enemies) {
 }
 // Pickups: a glint you search with E.
 const ZONE_PICK = { runes: 0xffd27a, shard: 0x7fe0ff, key: 0xd8d8e0, note: 0xf0ead8 };
-const zonePickups = ZONE1.pickups.map(([id, kind, room, X, Y, Z, detail]) => {
+// The two greybox notes (n2, n5) gave way to the lore pieces in lore.js (0.49.0).
+const zonePickups = ZONE1.pickups.filter((r) => r[1] !== "note").map(([id, kind, room, X, Y, Z, detail]) => {
   const m = new T.Mesh(new T.OctahedronGeometry(kind === "shard" ? 0.2 : 0.14), new T.MeshBasicMaterial({ color: ZONE_PICK[kind] }));
   m.position.copy(zP(X, Y, Z + 0.5));
   (ZONE.rooms[room] || zoneMarkRoot).add(m);
@@ -210,8 +207,7 @@ function zoneTake(p) {
   } else if (p.kind === "key") {
     PROG.zone.keys.push(p.id);
     announce(p.detail === "handle" ? "A valve handle, cast in bronze." : "An iron gate key, the bow shaped like a bell.", 4);
-  } else if (p.kind === "note") announce(ZONE_NOTES[p.detail] || "", 7);
-  saveProgress();
+  }   saveProgress();
   event("zone take " + p.id);
 }
 function zoneInteract() {

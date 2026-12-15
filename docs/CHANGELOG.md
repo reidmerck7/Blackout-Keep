@@ -2,6 +2,22 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.49.0 · Dec 15, 2026 (review/zone1-lore-0490, on 0.48.5)
+Zone 1 lore, build L1 of the approved lore plan (project files lore/plan.md v3, script lore/script.md, world
+lore/lore-bible.md). A mix of voice, paper, paint and stone, so nothing is all notes or all voice.
+- voice.js: one spoken line at a time, the music ducks under it (score.js), subtitles off by default (?subs).
+  Recorded lines will be assets/voice/<id>.mp3 (ElevenLabs, L4), panned in the room through the impact reverb;
+  until then the browser's speech voice reads them as a stand-in. knockSignal(): three knocks, a pause, three.
+- lore.js: 9 crew lamps, dark for 112 years. E with the torch in hand lights one; a ghost of the lower watch rises
+  (the hollow body, a cold fresnel rim, posed in their last hours) and speaks: Tomas the cook (cellars), the roll
+  call (descent stair), the pump hand who teaches the knock and then knocks (lower cistern), the woman tying the
+  cup (ossuary), the one who's sure Mara will come (armoury), the bell ringing "accounted for" (chapel approach,
+  last before Iven). Three silent scenes: two men on a seized wheel, a woman listening at a crack, three passing
+  a cup. Lit lamps are saved; ghosts are built hidden at load so the shader warm-up compiles them.
+- Written pieces (E to read on a card; walking off closes it): the carved lie over the gatehouse door, Elian's
+  field note, the painted chapel signal board (teaches three-wait-three = crew present), the crew book, the
+  rubbed-smooth portrait, the chairs report, the compensation ledger page. The greybox notes n2/n5 are gone.
+- Check: tools/review/lore.py (placement on floors and walls, lamp use, silent scene, save/reload, card).
 ## 0.50.1 · Dec 15, 2026 (review/parry-0501, on review/zone1-enemies-0470 0.50.0)
 Lock-on (0.49.2) and parry (0.49.3) rebased onto the Gaoler build. Gaoler: gsweep, gcast, gswing and gspin can be
 parried; gslam, gdrag and gbarge can't (foe-strike.js M.parry). No parry while hooked on his chain.
