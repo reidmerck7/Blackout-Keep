@@ -8,7 +8,7 @@
    Live light: the torch, the campfire light and ZONE_ART.pool point lights that follow the nearest sconces
    (moved and dimmed, never toggled: a light count change recompiles every shader). */
 const ZONE_ART = { rooms: {}, loading: {}, tex: {}, pool: [], fixtures: [], ready: 0 };
-const ZONE_ART_TINT = { brick: 0x8c8a86, block: 0x9a958e, floor: 0x8c8782, rubble: 0x8e8a86, plaster: 0x7d776f, wood: 0x8a7e72, planks: 0x857a6e, rust: 0x6e6c6a };
+const ZONE_ART_TINT = { brick: 0x8c8a86, block: 0x8a8d90, floor: 0x8c8782, rubble: 0x8e8a86, plaster: 0x7d776f, wood: 0x8a7e72, planks: 0x857a6e, rust: 0x6e6c6a };
 const ZONE_ART_TUNE = { lightScale: 4.0 * 1.3, hemi: 0.16, pool: 4, poolIntensity: 9, poolRange: 7.5, flameScale: 1.1 };
 function zoneArtTex(name, kind, color) {
   const k = name + "-" + kind;
