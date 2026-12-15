@@ -2,7 +2,7 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.49.2 · Dec 15, 2026 (review/parry-lockon-0492, on review/zone1-enemies-0470 0.49.1)
+## 0.49.2 · Dec 15, 2026 (review/lockon-0492, on review/zone1-enemies-0470 0.49.1)
 Lock-on on Tab with lock-on camera settings (Reid). Plan: project files parry/plan.md (parry follows as its own build).
 - Tab toggles lock-on (Iven in the duel, the zone foe nearest the middle of the view); Q still works as a backup.
 - New settings (Controls & settings, saved in localStorage "bk.lock"): Toggle / Hold Tab; switch target with a
