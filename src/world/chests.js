@@ -19,7 +19,7 @@ const CHEST = {
 // should have more in it").
 const CHEST_LOOT = {
   F1: { runes: 30, jar: 1 }, R1b: { runes: 15 }, R2c: { runes: 15, ward: 1 }, R3: { runes: 45, jar: 2 },
-  S4: { ward: 1 }, R4s: { runes: 15 }, K1: { jar: 1 }, S5: { jar: 1 }, R5: { runes: 80, ward: 1 },
+  S4: { ward: 1 }, R4s: { runes: 15 }, K1: { jar: 1 }, S5: { jar: 1 }, R5: { runes: 80, ward: 1, cup: 1 },
   L5: { runes: 35, jar: 2, ward: 1 }, K2: {}, S6: { jar: 1 }, R7: { runes: 65, jar: 2 }, R7b: { runes: 35 },
   R9: { runes: 55, ward: 1 }, R9b: { runes: 20, jar: 1 },
 };
@@ -176,6 +176,11 @@ function chestOpen(C) {
     const n = Math.min(L.ward, CHEST.ward.max - PROG.zone.items.ward);
     PROG.zone.items.ward += n;
     said.push(n > 0 ? "Ward resin (2 to rub in)" : "Ward resin (you can't carry more)");
+  }
+  if (L.cup && typeof elianState === "function") {
+    const E = elianState();
+    E.cup = Math.max(E.cup, 1);
+    said.push("A tin cup, a second wire loop by the handle");
   }
   if (L.runes) gainRunes(L.runes, "A watch strongbox");
   if (said.length) announce(said.join("  ·  ") + ".", 4);

@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.50.1 on review/zone1-enemies-0470; main is 0.45.2
+**Current build:** 0.52.0 on review/zone1-draft-0520 (zone 1 final rough draft); testing branch review/zone1-enemies-0470; main is 0.45.2
 **Main branch:** 0.45.1, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -30,13 +30,11 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-0. **Zone 1 lore** 0.49.0 on review/zone1-lore-0490 (on 0.48.5): L1 lamps + ghosts + written pieces + voice.js (stand-in voices). Plan approved (project files lore/plan.md v3, script lore/script.md, lore bible lore/lore-bible.md). Next: L2 Elian questline (campfire catch-up, 3 speaking pipes, the cup), L3 Iven fight (Elian knocks, Iven listens, knockout with the shirt), L4 ElevenLabs voices (Reid signing up) + picks 1 2 3 5. Check: tools/review/lore.py.
+0. **Zone 1 final rough draft** 0.52.0 on review/zone1-draft-0520 (parry 0.50.1 + Gaoler retime + lore, plan: project files lore/zone1-draft-plan.md): Elian questline and Iven fight (elian.js), 36 Elian/Iven voices + voice rooms, ghost animation, chests + ember jars + ward resin (chests.js), rune tuning + Iven level scaling (progress.js IVEN_LEVEL), stairs feet + camera, column, levers, coffin fix. Checks: tools/review/lore.py, chests.py, elian.py, zone_stairs.py, zone_route.py, foes.py. NEXT: merge the Gatefront thread's 0.51.1-0.51.3 (enemies) as 0.52.1; Reid's playtest; then onto the testing branch.
 0. **Parry + Tab lock-on** (plan: project files parry/plan.md, approved; Astra: parry/astra-output). 0.49.2 lock-on on
    review/lockon-0492 (check tools/review/lock_on.py); 0.49.3 parry + 3-parry stance break + riposte on
    review/parry-0493, both rebased onto the Gaoler 0.50.0 as 0.50.1 on review/parry-0501 (src/combat/parry.js `PARRY`, OFFICER_MOVES.riposte, check tools/review/parry.py). Awaiting
    Reid's playtest; both go onto the testing branch review/zone1-enemies-0470 when he OKs (not main).
-0. **Enemy revamp** 0.49.1 on review/zone1-enemies-0470 (plan: project files enemy-revamp/plan.md): weapon hitboxes
-0. **Enemy revamp** 0.50.0 (Gaoler, fireballs, shield fix) on review/zone1-enemies-0470 (plan: project files enemy-revamp/plan.md): weapon hitboxes
 0. **Enemy revamp** 0.50.1 (Gaoler with Astra G6-G9 timings, fireballs, shield fix; next: Gatefront plan, project files enemy-revamp/gatefront-plan.md, awaiting Reid) on review/zone1-enemies-0470 (plan: project files enemy-revamp/plan.md): weapon hitboxes
    (foe-strike.js), Astra timings (foe-timing.js), planted feet (foe-feet.js), sword/knife arm paths (foe-hands.js).
    Checks: tools/review/foe_hits.py, foe_feet.py, foes.py. NEXT: Gaoler fight 0.50.x (plan section 4, approved by Reid

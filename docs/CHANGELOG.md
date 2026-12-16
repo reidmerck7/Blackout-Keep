@@ -2,33 +2,65 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.49.1 · Dec 15, 2026 (review/zone1-lore-0490)
-Reid on 0.49.0: heard no voices, saw no ghosts (the lamps were too easy to miss).
-- Real voices for the six ghosts: ElevenLabs (multilingual v2, premade voices: Will, George, Bill, Lily, Harry,
-  Callum), assets/voice/V1-V6.mp3, ~1,000 characters of the free tier's 10,000. The Web Audio listener now follows
-  the camera, so each line comes from its ghost.
-- Unlit lamps show a cold flickering ember, and the voiced ones murmur when you're within 7 m; E reaches 2 m.
-- The roll-call lamp (V2) moved next to the descent-stair route.
+## 0.52.0 · Dec 15, 2026 (review/zone1-draft-0520: parry 0.50.1 + Gaoler retime + lore 0.49.x)
+Zone 1's final rough draft (plan: project files lore/zone1-draft-plan.md).
+- Elian Rusk (src/characters/elian.js, assets/characters/elian.glb: Astra's turnaround -> Rodin Low -> rigged on the
+  officer skeleton). Met at campfire A with her ear to a pipe; the catch-up when you sit (C1-C5, E2, E3); three
+  speaking-pipe junctions (cellars, cistern, ossuary); campfire reactions; the tin cup from the Gaoler's vault
+  strongbox; the shirt at campfire C; she joins you for Iven. In the fight she knocks twice (about 70% and 35% of
+  his guard, or when you're low): he freezes 2.5 s to listen and every cut is an opening; his guard is 20% deeper
+  only while she's there. The knockout: she kneels with the shirt (E23, I6, E24); without her, I6 alone. Iven
+  speaks I1 (entering), I2 (wrist catch), I3 (second wind).
+- Voices: 36 ElevenLabs takes for Elian (Alice) and Iven (Brian). Every voice now has its own room in
+  voice.js: the dead are a shade slower, doubled, hollowed, warbling, with a long cavern tail and a far echo;
+  Iven slower and heavier; Elian only the room. Ghosts quieter (Reid).
+- Ghost animation (Reid: "zero animation"): breath, weight shifts, drifting heads, each scene's own work looped
+  (hands over the kettle, the roll call, the pump hand's three-and-three, rocking, cranking, tracing the crack,
+  shivering), and gestures with the words driven by the voice level.
+- Chests (src/world/chests.js, mech.glb chest_base/chest_lid): every rune cache, shard and key glint is an
+  iron-bound strongbox snapped against a wall or prop (floor under all four feet, a metre clear in front, clear of
+  doors, posts, lamps, controls and fires), plus a new one in the lower cistern. Ember jars (1: thrown, burst and
+  a burning patch) and ward resin (2: 20 s of 25% less damage), max 5 each, with a small HUD.
+- Rune tuning: fodder W 15, C 10, T 22, G 125, chests x0.55, the stair purse 150: a first pass reaches level 7,
+  Iven's 800 takes you to 9. Level scaling (progress.js IVEN_LEVEL): Iven tuned to a level-7 build; -3% dealt /
+  +4% taken per level under 7.
+- Valve order note moved up beside the valves (W8); the greybox note sat at the bottom past the gates it opens.
+- The chipped column (P5): the chapel ring column's recipe at 6.6 m (mech.glb "column").
+- Shortcut levers X1/X2 moved off their gates onto side walls, with a real lever model.
+- Coffin Crawlers climb out clear of the box (C6c's 45-degree coffin trapped him) and guard the spot they climbed
+  out to.
+- Zone stairs: the body rides the pitch line, the feet probe along his facing and ease out at landings (foot jump
+  0.47 -> 0.13 m per frame); the camera never ends up under a stair or landing.
+- Checks: tools/review/chests.py, elian.py, zone_stairs.py (new); zone_route.py updated for the moved lever and
+  the real Gaoler.
 
-## 0.49.0 · Dec 15, 2026 (review/zone1-lore-0490, on 0.48.5)
-Zone 1 lore, build L1 of the approved lore plan (project files lore/plan.md v3, script lore/script.md, world
-lore/lore-bible.md). A mix of voice, paper, paint and stone, so nothing is all notes or all voice.
-- voice.js: one spoken line at a time, the music ducks under it (score.js), subtitles off by default (?subs).
-  Recorded lines will be assets/voice/<id>.mp3 (ElevenLabs, L4), panned in the room through the impact reverb;
-  until then the browser's speech voice reads them as a stand-in. knockSignal(): three knocks, a pause, three.
-- lore.js: 9 crew lamps, dark for 112 years. E with the torch in hand lights one; a ghost of the lower watch rises
-  (the hollow body, a cold fresnel rim, posed in their last hours) and speaks: Tomas the cook (cellars), the roll
-  call (descent stair), the pump hand who teaches the knock and then knocks (lower cistern), the woman tying the
-  cup (ossuary), the one who's sure Mara will come (armoury), the bell ringing "accounted for" (chapel approach,
-  last before Iven). Three silent scenes: two men on a seized wheel, a woman listening at a crack, three passing
-  a cup. Lit lamps are saved; ghosts are built hidden at load so the shader warm-up compiles them.
-- Written pieces (E to read on a card; walking off closes it): the carved lie over the gatehouse door, Elian's
-  field note, the painted chapel signal board (teaches three-wait-three = crew present), the crew book, the
-  rubbed-smooth portrait, the chairs report, the compensation ledger page. The greybox notes n2/n5 are gone.
-- Check: tools/review/lore.py (placement on floors and walls, lamp use, silent scene, save/reload, card).
 ## 0.50.1 · Dec 15, 2026 (review/parry-0501, on review/zone1-enemies-0470 0.50.0)
 Lock-on (0.49.2) and parry (0.49.3) rebased onto the Gaoler build. Gaoler: gsweep, gcast, gswing and gspin can be
 parried; gslam, gdrag and gbarge can't (foe-strike.js M.parry). No parry while hooked on his chain.
+
+## 0.50.1 · Dec 15, 2026 (review/zone1-enemies-0470)
+Gaoler retimed from Astra's G6-G9 sheets (uploads da0d453a).
+- Chain spin: a turn every 0.30 s (was 0.7) while he walks in at ~1.4 m/s on the walk clip (no more sinking hips);
+  the loop breaks at 2.6 s, slows into one wide arc with a knee lift, the arm goes up again and the slam lands
+  ~1.1 s after the break (3.62 s), then he stays folded and rises over ~1.25 s.
+- Drag: hook flies 0.33 s, he stays folded in a long lunge until the haul, hauls in 0.55 s, upright ~0.7 s later.
+- Brute footwork: corrective steps take 0.30 s (was 0.48).
+- Slam and sweep: held slam tell, sweep and barge chain on; rest between attacks 0.7-1.3 s.
+- Checks: foe_hits G reaches 2.6-3.6 m, spin misses only hugging him (0.8 m); G8 duel bot 6/6, HP lost 4.
+
+## 0.50.0 · Dec 15, 2026 (review/zone1-enemies-0470)
+The Gaoler miniboss (approved plan, enemy-revamp/plan.md §4) plus Reid's fireball and shield notes.
+- The Gaoler (FOE_TYPES.G, src/combat/foe-gaoler.js): 130 HP, poise 3 cuts, 7 moves: held overhead slam, two-hit
+  sweep (chains into barge or slam), hook cast (catches, holds and yanks the officer in; no roll or swing while
+  hooked), chain swing (misses inside ~1.2 m: roll in), drag, shoulder barge (guard break), and the chain spin
+  below 40% HP. Fog seals rooms 8 and 5, boss bar "WARDEN OF THE LOWER CELLS", felled banner, stays dead on reload,
+  opens door 27. Hook and chain are real meshes; the chain is a sagging instanced line hand to hook.
+- Fireballs (src/render/flames.js): a sprite pool of flame, ember, smoke and core. The lit pot burns in the hand,
+  flies as a ball of fire with a trail, bursts and leaves a burning patch. The orange sphere is gone.
+- Watchman shield: placed from the forearm with its face out, then slid out until clear of trunk, head and thighs.
+  Guard holds it upright in front of the chest; carried, it hangs at the side. 0 clipping frames of 1,919 checked.
+- Checks: foes.py G8 duel added (the bot dodger wins 6/6 losing 3 HP, a passive officer lasts 21 s). Known fails:
+  "Thrower run down doesn't fight back" (since 0.49.1); Crawler duel now 1/6 for the bot.
 
 ## 0.49.3 · Dec 15, 2026 (review/parry-0493, on review/lockon-0492)
 Shield parry and riposte (Reid; plan project files parry/plan.md, approved). Astra's sheets: project files
@@ -57,29 +89,13 @@ Lock-on on Tab with lock-on camera settings (Reid). Plan: project files parry/pl
 - A held foe is let go past 20 m (acquiring still needs 14 m) or out of sight.
 - New src/camera/lock-on.js (`LOCK`, `lockKey`, `lockMouse`, `lockSwitch`); foeToggleLock(quiet), foeLockable(e, far).
   Check: tools/review/lock_on.py (PASS).
-## 0.50.1 · Dec 15, 2026 (review/zone1-enemies-0470)
-Gaoler retimed from Astra's G6-G9 sheets (uploads da0d453a).
-- Chain spin: a turn every 0.30 s (was 0.7) while he walks in at ~1.4 m/s on the walk clip (no more sinking hips);
-  the loop breaks at 2.6 s, slows into one wide arc with a knee lift, the arm goes up again and the slam lands
-  ~1.1 s after the break (3.62 s), then he stays folded and rises over ~1.25 s.
-- Drag: hook flies 0.33 s, he stays folded in a long lunge until the haul, hauls in 0.55 s, upright ~0.7 s later.
-- Brute footwork: corrective steps take 0.30 s (was 0.48).
-- Slam and sweep: held slam tell, sweep and barge chain on; rest between attacks 0.7-1.3 s.
-- Checks: foe_hits G reaches 2.6-3.6 m, spin misses only hugging him (0.8 m); G8 duel bot 6/6, HP lost 4.
-
-## 0.50.0 · Dec 15, 2026 (review/zone1-enemies-0470)
-The Gaoler miniboss (approved plan, enemy-revamp/plan.md §4) plus Reid's fireball and shield notes.
-- The Gaoler (FOE_TYPES.G, src/combat/foe-gaoler.js): 130 HP, poise 3 cuts, 7 moves: held overhead slam, two-hit
-  sweep (chains into barge or slam), hook cast (catches, holds and yanks the officer in; no roll or swing while
-  hooked), chain swing (misses inside ~1.2 m: roll in), drag, shoulder barge (guard break), and the chain spin
-  below 40% HP. Fog seals rooms 8 and 5, boss bar "WARDEN OF THE LOWER CELLS", felled banner, stays dead on reload,
-  opens door 27. Hook and chain are real meshes; the chain is a sagging instanced line hand to hook.
-- Fireballs (src/render/flames.js): a sprite pool of flame, ember, smoke and core. The lit pot burns in the hand,
-  flies as a ball of fire with a trail, bursts and leaves a burning patch. The orange sphere is gone.
-- Watchman shield: placed from the forearm with its face out, then slid out until clear of trunk, head and thighs.
-  Guard holds it upright in front of the chest; carried, it hangs at the side. 0 clipping frames of 1,919 checked.
-- Checks: foes.py G8 duel added (the bot dodger wins 6/6 losing 3 HP, a passive officer lasts 21 s). Known fails:
-  "Thrower run down doesn't fight back" (since 0.49.1); Crawler duel now 1/6 for the bot.
+## 0.49.1 · Dec 15, 2026 (review/zone1-lore-0490)
+Reid on 0.49.0: heard no voices, saw no ghosts (the lamps were too easy to miss).
+- Real voices for the six ghosts: ElevenLabs (multilingual v2, premade voices: Will, George, Bill, Lily, Harry,
+  Callum), assets/voice/V1-V6.mp3, ~1,000 characters of the free tier's 10,000. The Web Audio listener now follows
+  the camera, so each line comes from its ghost.
+- Unlit lamps show a cold flickering ember, and the voiced ones murmur when you're within 7 m; E reaches 2 m.
+- The roll-call lamp (V2) moved next to the descent-stair route.
 
 ## 0.49.1 · Dec 15, 2026 (review/zone1-enemies-0470)
 Enemy combat revamp, pass 1 (Reid: blades hit him without touching; enemies slide; wind-ups too quick). Plan: project
@@ -103,6 +119,22 @@ files enemy-revamp/plan.md. (0.49.0 = lore, 0.49.2 = lock-on: other branches.)
 - Bot duels (foes.py, 6 seeds) vs 0.48.5: Watchman bot wins 4/6 (6/6), Crawler 4/6 (3/6), Thrower 6/6 (6/6, HP
   lost 2 vs 14: its slower throws don't get off before the bot closes; foes.py flags it).
 
+## 0.49.0 · Dec 15, 2026 (review/zone1-lore-0490, on 0.48.5)
+Zone 1 lore, build L1 of the approved lore plan (project files lore/plan.md v3, script lore/script.md, world
+lore/lore-bible.md). A mix of voice, paper, paint and stone, so nothing is all notes or all voice.
+- voice.js: one spoken line at a time, the music ducks under it (score.js), subtitles off by default (?subs).
+  Recorded lines will be assets/voice/<id>.mp3 (ElevenLabs, L4), panned in the room through the impact reverb;
+  until then the browser's speech voice reads them as a stand-in. knockSignal(): three knocks, a pause, three.
+- lore.js: 9 crew lamps, dark for 112 years. E with the torch in hand lights one; a ghost of the lower watch rises
+  (the hollow body, a cold fresnel rim, posed in their last hours) and speaks: Tomas the cook (cellars), the roll
+  call (descent stair), the pump hand who teaches the knock and then knocks (lower cistern), the woman tying the
+  cup (ossuary), the one who's sure Mara will come (armoury), the bell ringing "accounted for" (chapel approach,
+  last before Iven). Three silent scenes: two men on a seized wheel, a woman listening at a crack, three passing
+  a cup. Lit lamps are saved; ghosts are built hidden at load so the shader warm-up compiles them.
+- Written pieces (E to read on a card; walking off closes it): the carved lie over the gatehouse door, Elian's
+  field note, the painted chapel signal board (teaches three-wait-three = crew present), the crew book, the
+  rubbed-smooth portrait, the chairs report, the compensation ledger page. The greybox notes n2/n5 are gone.
+- Check: tools/review/lore.py (placement on floors and walls, lamp use, silent scene, save/reload, card).
 ## 0.48.5 · Dec 15, 2026 (review/zone1-enemies-0470)
 Astra's zone 1 enemy package checked (project files zone1-enemies/astra-output/: timings PDF + turnarounds zip; all
 14 moves + 2 encounters and all 10 sheets present; reach/travel and tracking mostly unmeasurable, set by design).

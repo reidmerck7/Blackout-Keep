@@ -8,6 +8,7 @@ JS = r"""
 () => {
   window.requestAnimationFrame = () => 0;
   localStorage.clear(); begin(); mode = 'play';
+  IVEN_LEVEL.rec = 1; IVEN_LEVEL.build = { vigor: 0, endurance: 0, might: 0, guard: 0 }; // 0.52.0: the parry numbers without level scaling
   let seed = 7; Math.random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); // repeatable foe choices
   const R = {}, H = 1 / 120;
   const step = (s) => { for (let i = 0; i < Math.round(s / H); i++) { clock += H; hitStop = 0; update(H); pose(H); } };

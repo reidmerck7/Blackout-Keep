@@ -82,6 +82,7 @@
   "src/animation/foe-feet.js",
   "src/world/lore.js",
   "src/world/chests.js",
+  "src/characters/elian.js",
   "src/animation/rig-pose.js",
   "src/ui/hud.js",
   "src/core/simulation.js",

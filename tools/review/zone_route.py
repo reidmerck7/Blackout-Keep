@@ -131,7 +131,7 @@ JS = r"""
   const at = (X, Y, Z) => { place(X, Y, Z); zoneUpdate(dt); };
   const m = {};
   at(-22, 84, -6.84); m.door05_from_spiral = [zonePrompt(), (interact(), ZONE.open.has('05'))];
-  at(-28.5, 84, -6.84); interact(); m.X1_from_cellars = ZONE.open.has('05');
+  at(-29.5, 86.9, -6.84); interact(); m.X1_from_cellars = ZONE.open.has('05');
   at(3, 82, -6.84); interact(); m.valve_without_handle = PROG.zone.p2;
   PROG.zone.keys.push('K1'); at(9, 82, -6.84); interact(); const wrong = PROG.zone.p2;
   at(3, 82, -6.84); interact(); at(9, 82, -6.84); interact(); m.valves = [wrong, PROG.zone.p2, ZONE.open.has('15'), ZONE.open.has('16')];
@@ -145,7 +145,7 @@ JS = r"""
   planted = true; plant.set(-41.5, zgy(-6.84), zgz(58)); zoneUpdate(dt); const lit = !zoneBlocking(ZONE.blockers.find((b) => b.id === '09'));
   planted = false; zoneUpdate(dt); m.bracket = [shut, lit, zoneBlocking(ZONE.blockers.find((b) => b.id === '09'))];
   at(-34, 54, -6.84); attack = { fake: true }; zoneUpdate(dt); attack = null; m.illusory = ZONE.open.has('10');
-  at(0, 30, -6.84); interact(); m.gaoler = [PROG.zone.gaoler, ZONE.open.has('27')];
+  at(0, 30, -6.84); { const g = FOES.find((e) => e.id === 'G8'); if (g) foeDie(g); } zoneUpdate(dt); m.gaoler = [PROG.zone.gaoler, ZONE.open.has('27')];
   at(0, 114, 6.84); for (let i = 0; i < 3; i++) zoneUpdate(dt); m.place = zonePlace();
   out.mech = m;
   return out;

@@ -138,7 +138,8 @@ function resolveHit() {
   let exposed =
     (!!move && move.t > move.wind + move.active - 0.03) ||
     (broken && cooldown > 0.6) ||
-    !!ivenReel; // reeling from a parry (parry.js)
+    !!ivenReel || // reeling from a parry (parry.js)
+    (typeof elianListening === "function" && elianListening()); // listening to Elian's knock (elian.js)
   // Caught in the grate (0.42.1): the stance-break crit, x1.8 on the opening (ER ripostes run 2.6-4x a hit).
   const crit = broken && cooldown > 0.6 && !!move && move.stuck ? 1.8 : 1;
   const damage = (exposed ? M.opening * crit : M.damage) * mightMul() * ivenDealtMul(); // Might, level scaling (progress.js)
