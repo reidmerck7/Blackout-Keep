@@ -782,14 +782,7 @@ function foesUpdate(dt) {
         if (e.t > 1.3) (e.state = "fight"), (e.cool = 0.3);
         break;
       case "idle": {
-        if ((e.think -= dt) <= 0) {
-          e.think = FOE.think;
-          if (foeNotices(e)) {
-            foeWake(e);
-            break;
-          }
-        }
-        foeIdle(e, dt); // ambient life (foe-brain.js)
+        foeIdleAware(e, dt); // sight, hearing, suspicion, then its routine (foe-aware.js)
         break;
       }
       case "alert":
@@ -812,8 +805,8 @@ function foesUpdate(dt) {
               a = direction(player, e.p);
             if (want > (e.reelPushed || 0)) foeStep(e, Math.sin(a) * (want - e.reelPushed), Math.cos(a) * (want - e.reelPushed)), (e.reelPushed = want);
           }
-          if (e.reel === "impaled") e.yaw = direction(e.p, player);
-          if (e.flinch <= 0) (e.state = "fight"), (e.reel = null), (e.cool = Math.min(e.cool, 0.25));
+          if (e.reel === "impaled") e.yaw = e.backstab ? direction(player, e.p) : direction(e.p, player); // a backstab keeps his back to you
+          if (e.flinch <= 0) (e.state = "fight"), (e.reel = null), (e.backstab = false), (e.cool = Math.min(e.cool, 0.25));
         } else foeReactUpdate(e, dt);
         break;
       case "attack":
@@ -823,8 +816,9 @@ function foesUpdate(dt) {
         e.speed = foeWalk(e, e.home, e.D.walk, dt);
         e.hp = Math.min(e.D.hp, e.hp + dt * 4);
         if ((e.think -= dt) <= 0) {
+          const step = FOE.think - e.think;
           e.think = FOE.think;
-          if (foeNotices(e)) foeWake(e);
+          if (foeAware(e, step)) (e.aware = 0), foeWake(e); // on its way home it's still wary (x1.2 sight)
         }
         if (flatDist(e.p, e.home) < 0.4) (e.state = "idle"), (e.hp = e.D.hp), (e.alerted = false), (e.patrolI = 0);
         break;

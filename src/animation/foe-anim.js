@@ -360,6 +360,7 @@ function foeKeyLayer(e, K, t, dt, acc) {
 function foeCurve(c, u) {
   if (c === "in") return u ** 2.4;
   if (c === "out") return 1 - (1 - u) ** 2.4;
+  if (c === "lin") return u; // carried straight through at speed (mid-swing keys)
   return ease(u);
 }
 function foeKeyPose(keys, t) {

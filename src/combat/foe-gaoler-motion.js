@@ -65,14 +65,34 @@ function gaolerSwingHook(e, m, t, hand, dt) {
   return [p, vec(Math.cos(S.a), 0, -Math.sin(S.a)).multiplyScalar(Math.sign(S.v) || 1)];
 }
 
-// The sweep's two blows: he holds low (then wide) a beat longer and the blow itself is quicker (0.45 -> 0.28 s,
-// 0.3 -> 0.18 s), the Astra contact times unchanged.
+// The sweep's first blow, low to high across his body (0.53.4, Reid: "the reach back should take a bit, and then a
+// quick swipe low to high ... right now it's so slow that the momentum behind the attack isn't there"). Before: a
+// 0.6 s drop to the fold and a 0.45 s scoop up (fist peak ~11 m/s, the blow eased in and out of each key). Now: a
+// long, deep load (0.55 -> 1.35 s, down and back behind his right hip, knees bent), a held coil to 1.58, then one
+// continuous 0.28 s swipe, legs and hips first, accelerating through the low front (1.7), fastest across his body
+// (1.78) and still fast as it rises past his left shoulder (1.86), then a high follow-through. Contact window 1.66-1.88.
 {
-  const K = FOE_HAND.gsweep, at = (t) => K.findIndex((k) => Math.abs(k[0] - t) < 1e-3);
-  K.splice(at(1.5) + 1, 0, [1.6, K[at(1.5)][1].slice(), K[at(1.5)][2].slice()]);
-  K[at(1.8)][0] = 1.78;
-  K.splice(at(2.7) + 1, 0, [2.82, K[at(2.7)][1].slice(), K[at(2.7)][2].slice()]);
-  K[at(3.0)][0] = 2.98;
+  const H = FOE_HAND.gsweep, rest = H.filter((k) => k[0] >= 2.3);
+  H.length = 0;
+  H.push([0, ...G_GUARD], [0.55, [-0.55, 1.1, -0.35], [-0.6, 0.3, -0.7], "out"], [1.35, [-0.7, 0.55, -0.45], [-0.6, -0.6, -0.4]],
+    [1.58, [-0.72, 0.5, -0.42], [-0.6, -0.6, -0.4]], [1.7, [-0.35, 0.42, 0.7], [0.3, -0.2, 1], "in"], [1.78, [0.2, 0.75, 0.85], [0.7, 0.3, 0.6], "lin"],
+    [1.86, [0.62, 1.35, 0.35], [0.8, 0.6, 0], "lin"], [2.05, [0.65, 1.6, -0.05], [0.5, 0.8, -0.3], "out"], ...rest);
+  const K = FOE_KEYS.gsweep, restK = K.filter((k) => k[0] >= 2.3),
+    load = { hips: [0, -0.45, 0], spine: [0.5, -0.8, 0], chest: [0.1, -0.4, 0], thighR: [-0.55, 0, 0], shinR: [0.8, 0, 0], thighL: [-0.3, 0, 0], shinL: [0.45, 0, 0], by: -0.32 };
+  K.length = 0;
+  K.push([0, {}], [0.55, { hips: [0, -0.2, 0], spine: [0.15, -0.5, 0], chest: [0, -0.25, 0], by: -0.08 }, "out"], [1.35, load], [1.58, load],
+    [1.7, { hips: [0, 0.1, 0], spine: [0.35, -0.1, 0], chest: [0, -0.1, 0], by: -0.22 }, "in"],
+    [1.8, { hips: [0, 0.45, 0], spine: [0.1, 0.45, 0], chest: [-0.05, 0.3, 0], by: -0.05 }, "lin"],
+    [1.95, { hips: [0, 0.55, 0], spine: [-0.1, 0.7, 0], chest: [-0.1, 0.35, 0], by: 0 }, "out"], ...restK);
+  const M = FOE_MOVES.gsweep;
+  M.hits[0] = [1.66, 1.88, M.hits[0][2], M.hits[0][3], M.hits[0][4], M.hits[0][5]];
+  M.hit = 1.7;
+  M.step = [[1.58, 1.82, 0.9], ...M.step.slice(1)];
+  M.hold = undefined;
+  // The second blow (the wide return) as before: held wide a beat longer, then quicker.
+  const at = (t) => H.findIndex((k) => Math.abs(k[0] - t) < 1e-3);
+  H.splice(at(2.7) + 1, 0, [2.82, H[at(2.7)][1].slice(), H[at(2.7)][2].slice()]);
+  H[at(3.0)][0] = 2.98;
 }
 // ---- the body leads the held hook ----
 function gaolerBodyLead(e, f) {
@@ -166,7 +186,7 @@ function gaolerCurves(k) {
     const strike = (i) => i > 0 && i < K.length && M.hits.some((h) => K[i][0] >= h[0] - 0.12 && K[i][0] <= h[1] + 0.05 && K[i - 1][0] < h[0] - 0.02);
     for (let i = 1; i < K.length; i++) {
       const c = strike(i) ? "in" : (strike(i + 1) && K[i][0] - K[i - 1][0] >= 0.35) || M.hits.some((h) => K[i - 1][0] >= h[0] - 0.05 && K[i - 1][0] <= h[1] + 0.12) ? "out" : null;
-      if (c) K[i][at] = c;
+      if (c && !K[i][at]) K[i][at] = c; // a key's own curve stands
     }
   }
 }

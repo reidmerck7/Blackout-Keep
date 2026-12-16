@@ -72,6 +72,7 @@
   "src/render/flames.js",
   "src/combat/foes.js",
   "src/combat/foe-brain.js",
+  "src/combat/foe-aware.js",
   "src/combat/foe-strike.js",
   "src/combat/foe-gaoler.js",
   "src/camera/lock-on.js",
