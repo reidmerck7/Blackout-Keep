@@ -78,6 +78,7 @@
   "src/characters/foe-bodies.js",
   "src/animation/foe-anim.js",
   "src/animation/foe-hands.js",
+  "src/combat/foe-gaoler-moves.js",
   "src/animation/foe-timing.js",
   "src/animation/foe-feet.js",
   "src/combat/foe-react.js",

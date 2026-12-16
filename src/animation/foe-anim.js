@@ -429,6 +429,7 @@ function foePose(e, dt) {
     let stride = walkClip.stride;
     if (W.run) stride = clips.run.stride;
     else if (W.jog) stride = T.MathUtils.lerp(walkClip.stride, clips.jog.stride, W.jog);
+    stride *= f.rig.scale.x; // a 2.1 m Gaoler takes longer steps than the 1.91 m clip (it slid before)
     if (offMove) {
       // The cycle advances by the travel along the way the legs point: backwards in a backpedal.
       const ly = e.yaw + e.hipYaw;
@@ -494,6 +495,7 @@ function foePose(e, dt) {
       upperArmL: [0.04 * Math.sin(ph * 0.7), 0, 0.02 * Math.sin(ph * 1.9)],
     }, {}, 0, 1, acc);
   }
+  if (e.type === "G") gaolerGait(e, f, acc); // his heavy gait (foe-gaoler-moves.js)
   // Busy at its prop until woken; lets go over ~0.35 s as he turns on you.
   if (e.busy) {
     const want = e.state === "idle" && e.speed === 0 && flatDist(e.p, e.home) < 0.35 ? 1 : 0;
@@ -509,6 +511,7 @@ function foePose(e, dt) {
   if (e.state === "attack" && e.move) {
     const K = FOE_KEYS[e.move.k];
     if (K) foeKeyLayer(e, K, e.move.t, dt, acc);
+    if (e.type === "G") gaolerFinishPose(e, f, acc); // the grab and pull's ending (foe-gaoler-moves.js)
     // A held tell trembles a little.
     if (e.move.M.hold && e.move.held > 0 && e.move.held < e.move.hold) foeLayer(f, { upperArmR: [0.02 * Math.sin(clock * 37), 0, 0] }, {}, 0, 1, acc);
     const air = e.move.M.air;
@@ -594,7 +597,7 @@ function foePose(e, dt) {
   f.rig.rotation.y = e.state === "dead" ? f.rig.rotation.y : e.yaw;
   foeFeet(e, dt, Math.abs(e.v) > 0.6 || rigY > 0.02 || hop > 0 || Math.abs(bodyTip) > 0.05); // planted feet (foe-feet.js)
   foeHands(e, dt); // weapon arm along the move's path (foe-hands.js)
-  if (e.type === "G") gaolerPose(e); // the chain-hook (foe-gaoler.js)
+  if (e.type === "G") gaolerPose(e, dt); // the chain-hook (foe-gaoler.js)
   if (f.foeSprings) springChains(f, f.foeSprings, dt); // the Gaoler's apron, keys and shackles swing
   if (e.type === "W") foeShieldClear(e, dt); // the shield stays out of his body (foe-hands.js)
   f.rig.visible = (e.state !== "perched" || e.stage === "beam") && (e.state !== "hidden" || e.coffinYaw !== undefined) && sink < 1;

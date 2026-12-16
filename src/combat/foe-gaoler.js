@@ -230,12 +230,12 @@ function gaolerHookMove(e, m, t0, dt) {
 }
 
 // ---- after posing (foesPose): place the hook, the chain, the fight ----
-function gaolerPose(e) {
+function gaolerPose(e, dt = 1 / 60) {
   const f = e.f;
   if (!f || !f.foeHook) return;
   const out = e.state === "attack" && e.move && e.move.hookOut;
   if (out) gaolerHookAt(f, out[0], out[1]);
-  else gaolerHookHome(f);
+  else if (!gaolerHang(e, dt)) gaolerHookHome(f); // hanging from his fist when not in use (foe-gaoler-moves.js)
   f.foeHook.visible = f.rig.visible;
   gaolerChain(e);
 }

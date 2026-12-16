@@ -2,6 +2,13 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.53.0 · Dec 16, 2026 (review/gaoler-0530, on 0.52.1)
+- Gaoler rework (plan: project files enemy-revamp/gaoler-rework-plan.md). Fitted rig (production/characters/zone1-bodies/gaoler_rig_build.py): officer bone names moved to his body, heat-map weights, spring bones for apron, keys and cuffs, so cloth and iron swing.
+- Footwork: stride scales with his size and plants (worst slide 2 cm), heavy gait sway, the hook hangs and swings on its chain between blows, he drifts and shuffles instead of standing still.
+- Moveset: gback (backhand return), gwhip (hops back, blow on landing), gturn (wheels round if you're behind him), gcharge (shoulder rush from range). Strings now fire (chainP 0.6; slam, sweep, barge, backhand mix into 2-3 hit combos), shorter rests.
+- Grab-and-pull finishers: after a pull he picks strike, stomp, throw or trip into slam, with matching damage and knockback.
+- Checks: foe_hits (gwhip reach 1.4 m), foe_feet 2 cm, foes.py 0 failures (G8 bot 5/6, 124 s, 27 HP mean lost, max 48; 60 chains per 6 seeds).
+
 ## 0.52.1 · Dec 15, 2026 (review/zone1-draft-0520)
 - Gatefront enemy builds 0.51.0-0.51.3 merged into the zone 1 draft (reactions, ragdoll deaths, ER strafe,
   soldier brain and alerts, the officer's shield on Watchmen, Watchman Gatefront timings, foe sound, Thrower
