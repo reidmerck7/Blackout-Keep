@@ -551,32 +551,47 @@ function officerStairs(f, dt) {
   // On the stairs the pelvis sits a fixed amount lower so either foot can reach its tread. It
   // used to follow the lower foot, which jumps a tread at a time; that read as camera shake.
   A.stairDrop = T.MathUtils.lerp(A.stairDrop || 0, onStairs ? -0.085 : 0, 1 - Math.exp(-step * 5));
-  if (!onStairs) {
+  // 0.52.0: off the flight (a landing, the top or the foot) the feet keep their stair IK until they've settled and
+  // no tread is within a stride: switching it off at once snapped them back to the animation, 0.3-0.45 m in a frame,
+  // at every landing of the zone's two-flight stairs.
+  let near = onStairs;
+  if (!near && p.z > ZONE_EDGE) {
+    const yaw0 = f.rig.rotation.y, gx = Math.sin(yaw0), gz = Math.cos(yaw0);
+    near = (A.stairFeet || []).some((q) => Math.abs(q.d) > 0.004) ||
+      [-0.6, 0.6, 1.2].some((a) => Math.abs(floorHeight(p.z + gz * a, p.x + gx * a) - stairPitch(p.z + gz * a, p.x + gx * a)) > 0.003);
+  }
+  if (!near) {
     f.body.position.y += A.stairDrop;
     A.stairFeet = null;
     return;
   }
   f.rig.updateMatrixWorld(true);
   const groundY = (z, x) => floorHeight(z, x) - stairPitch(z, x);
+  // 0.52.0: probe along the way he faces, not along +z. The chapel stair climbs +z, so +z was "toward the toe"
+  // there; the zone's stairs run every way (and he walks down them too), and the probes landed behind his heel or
+  // off to the side, so the feet hunted between treads (Reid: "the legs shake and move in unnatural ways").
+  const yaw = f.rig.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const at = (x, z, a) => groundY(z + fz * a, x + fx * a);
   const feet = f.legs.map((l, i) => {
     const w = l.ankle.getWorldPosition(new T.Vector3()),
       high = w.y - stairPitch(p.z, p.x) - 0.1,
       prev = A.stairFeet && A.stairFeet[i],
+      vx = prev ? (w.x - prev.x) / step : 0,
       vz = prev ? (w.z - prev.z) / step : 0,
       planted = high < 0.03;
     // Planted: the tread under the ball of the foot. Swinging: the highest tread under the foot over the
     // next moment of travel, plus clearance.
     let want;
-    if (planted) want = Math.max(groundY(w.z - 0.02, w.x), groundY(w.z + STAIR.toe, w.x)); // never toes in a riser
+    if (planted) want = Math.max(at(w.x, w.z, -0.02), at(w.x, w.z, STAIR.toe)); // never toes in a riser
     else {
-      const z2 = w.z + vz * STAIR.ahead;
-      want = Math.max(groundY(w.z - STAIR.heel, w.x), groundY(w.z + STAIR.toe, w.x), groundY(z2 - STAIR.heel, w.x), groundY(z2 + STAIR.toe, w.x)) + STAIR.clear * clamp(high / 0.06, 0, 1);
+      const x2 = w.x + vx * STAIR.ahead, z2 = w.z + vz * STAIR.ahead;
+      want = Math.max(at(w.x, w.z, -STAIR.heel), at(w.x, w.z, STAIR.toe), at(x2, z2, -STAIR.heel), at(x2, z2, STAIR.toe)) + STAIR.clear * clamp(high / 0.06, 0, 1);
     }
     let d = prev ? prev.d : want;
     d += clamp(want - d, -STAIR.rate * step, STAIR.rate * step);
-    return { l, w, d, z: w.z };
+    return { l, w, d, x: w.x, z: w.z };
   });
-  A.stairFeet = feet.map(({ d, z }) => ({ d, z }));
+  A.stairFeet = feet.map(({ d, x, z }) => ({ d, x, z }));
   f.body.position.y += A.stairDrop;
   // Going up at speed the trunk tips into the climb a little more.
   const up = clamp((A.vel ? A.vel.z : 0) / 3, -1, 1);

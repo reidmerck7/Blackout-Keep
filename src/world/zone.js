@@ -180,7 +180,9 @@ function zoneBlock(p, delta) {
       const ex = X - ox, ey = Y - oz, d = Math.hypot(ex, ey);
       if (d < r && d > 1e-3) [X, Y] = [ox + (ex / d) * r, oz + (ey / d) * r];
     }
-    const s = zonePick(X, Y, Zc);
+    // 0.52.0: on a stair the body rides the smooth pitch line, as on the chapel stair; the feet find the treads
+    // (officer-anim.js officerStairs). Riding the tread tops jumped him 0.19 m a step and the legs shook.
+    const s = zonePick(X, Y, Zc, true);
     if (!s || s.Z - Zc > 0.55 || Zc - s.Z > 2.2) return null;
     if (zoneCrosses(p.x, p.z - ZONE.oy, X, Y, segs)) return null; // never through a wall on a long step
     return [X, Y, s.Z];
@@ -225,6 +227,24 @@ function zoneCamera(focus, desired) {
     if (s.plate !== undefined && ZONE1.vaults) top = Math.min(top, zgy(zoneVaultH(ZONE1.vaults[s.plate], desired.x, desired.z - ZONE.oy))); // the art pass's vaults
     desired.y = Math.min(desired.y, top - 0.35);
   }
+  // 0.52.0: never under a stair or a landing (Reid: the camera clipped under stairs at the right angles). The
+  // floor at the camera's spot only capped the ceiling; a stair rising beside or behind him could swallow it.
+  // A walking surface just over the camera (within 1.6 m) and near his own level lifts it clear; one well above
+  // him (a flight overhead) brings it in toward him instead, to the first spot that clears.
+  const under = (x, z, y) => {
+    let lift = -Infinity;
+    for (const f of zoneSurfaces(x, z - ZONE.oy, false)) if (f.Z > y - ZONE.oz - 0.4 && f.Z < y - ZONE.oz + 1.6) lift = Math.max(lift, f.Z);
+    return lift;
+  };
+  const lift = under(desired.x, desired.z, desired.y);
+  if (lift === -Infinity) return;
+  if (lift < Zf + 1.2) desired.y = Math.max(desired.y, zgy(lift) + 0.4); // a stair or step beside or behind him: over it
+  else
+    for (let k = 0.9; k >= 0.1; k -= 0.1) {
+      // a flight overhead: come in toward him until clear of its underside
+      const x = focus.x + (desired.x - focus.x) * k, z = focus.z + (desired.z - focus.z) * k, y = focus.y + (desired.y - focus.y) * k;
+      if (under(x, z, y) === -Infinity) return desired.set(x, y, z);
+    }
 }
 
 // ---- greybox meshes ----
