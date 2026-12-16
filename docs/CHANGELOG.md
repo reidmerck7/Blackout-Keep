@@ -2,6 +2,13 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.52.3 · Dec 16, 2026 (review/zone1-draft-0520)
+- Elian's voice (Reid: "make that not sound like a robot"): all 30 of her lines re-recorded on ElevenLabs' newest,
+  most expressive model (Eleven v4) with an actress voice (Lily) in place of the educator voice (Alice on v2), with
+  delivery tags per line (whispers, sighs, a tired laugh, urgent in the fight) and natural pauses; trimmed and
+  loudness-matched. In game she gets a little more of the stone room (longer tail), still no warble or doubling.
+  Tagged script and settings: tools/voice/elian-v4.json.
+
 ## 0.52.2 · Dec 16, 2026 (review/zone1-draft-0520)
 - Music (Reid: boss, explore and rest music swapping properly): the boss track now plays in a Gaoler fight
   (from the fog sealing his room to his fall), not only Iven's duel; after a win it fades, a hush, then explore;

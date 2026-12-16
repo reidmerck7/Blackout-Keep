@@ -1,0 +1,41 @@
+{
+ "model": "eleven_v4",
+ "voice": "Lily (pFZP5JQG7iQjIQuC4Bku)",
+ "settings": {
+  "stability": 0.5,
+  "similarity_boost": 0.75
+ },
+ "post": "ffmpeg trim silence, loudnorm I=-19 (-22 for whispered/soft openers), 96k mono",
+ "lines": {
+  "E1": "[whispers] Don't. Sorry. Just a moment... [pause] There. Did you hear that?",
+  "E1b": "[exhales] Sit down. I'll explain. That fire's the only warm thing for a mile.",
+  "C1": "[tired laugh] So someone did come down. I'm Elian. Elian Rusk, from the water office. I'd shake your hand, but mine are filthy.",
+  "C2": "A well on Tanner Street came up forty centimetres in three days without a drop of rain. A well only does that when it's tied to something bigger. [quietly] This one's tied to the river.",
+  "C3": "The city says the Mercy gate down here was sealed a hundred years ago. Somebody's been working it. There's fresh grease on spindles nobody has touched since the flood.",
+  "C4": "The men in the halls still wear the watch colours. As far as they know, the flood is still coming, and anyone near a gate is trying to open it. [sighs] Don't expect them to listen.",
+  "C5": "Past here it splits three ways. The cellars, the cistern, the ossuary. They all come back together at the old jail gate. The chapel is past that.",
+  "E2": "And the knocking. Three, a pause, three. It's an old crew signal. It means someone's present... [embarrassed] I know how that sounds. I'm a surveyor. I don't believe in anything I can't measure. So I've been measuring it.",
+  "E3": "Every pipe down here runs to the chapel, and most of them are choked with a century of silt. Clear a junction and I can tell where it's coming from. There's one in the cellars, one off the cistern, one down in the ossuary. You can get places I can't.",
+  "E4": "Cellars, cistern, ossuary. [wry] I'll be here with my ear against an iron pipe, looking very sane.",
+  "E5": "[excited, hushed] That was you, wasn't it? It came through clean. I could count the gaps. [uneasy] Whoever's knocking isn't panicking. It's steady. Like they've had a long time to practise.",
+  "E6": "It's coming from under the chapel. [dry] Of course it is... [quietly] My family has a story about that chapel. I'll tell you some time. Not here.",
+  "E7": "Three junctions, and every one of them points the same way. [whispers] Under the bell.",
+  "E8": "The jailer's dead? Good. [shaky] He watched me cross the cistern the whole way and never moved. I think he was deciding.",
+  "E9": "[curious] I heard a counterweight drop. That's been waiting a hundred years for someone to pull it.",
+  "E10": "You look like you've been killed. [awkward] Sorry. Surveyor's eye. Sit down, the fire's warm.",
+  "E11": "I saw the light change from here. One of the old crew lamps? [hesitant] Did they say anything to you?",
+  "E12": "You saw the carving over the gate? My great-grandmother walked past it most days of her life. She never said a word about it. [softly] She didn't need to.",
+  "E13": "[gasps] Where did you... Give it here. Please... [softly] A second loop by the handle. So it hangs level... My grandmother said there was a cup. She said it came back up empty, and everyone decided that meant something different.",
+  "E14": "I'm going on to the gate by the chapel. Find me there.",
+  "E15": "This is the shirt. You can hold it, it's fine, it's only old... [gently] Anja brought it up the hillside every morning for six days. Her husband worked the pumps. She wanted him to have something dry when he came out.",
+  "E16": "Her father rang the bell that sent everyone home. Iven Rusk. My... [small laugh] I'd have to count the greats... [quietly] She said he finished ringing. That's all she ever told my grandmother about it. He finished ringing.",
+  "E17": "[quietly] He's still up there, isn't he... [determined] I'm coming with you. I can't swing a sword worth a damn, but I know how to knock.",
+  "E18": "Whenever you're ready. He's waited a hundred and twelve years. He can wait for you to catch your breath.",
+  "E19": "[urgent] Keep him off the pipe. I'll do the rest.",
+  "E20": "[shouts] Get clear!",
+  "E21": "[calling out, firm] Iven. Listen.",
+  "E22": "[urgent] Get up. He's turning.",
+  "E23": "[softly] It's all right. It's me... You don't know me. That's all right too.",
+  "E24": "[softly, tearful] Then we'll be quiet now. We'll listen."
+ }
+}

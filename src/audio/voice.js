@@ -153,12 +153,14 @@ function voiceSay(id, at, done = () => {}) {
 //   the dead (ghosts): a shade slower and lower, a second take trailing 45 ms behind (doubled, hollow), thinned
 //     to a band (no chest, no air), a slow warble, a long dark cavern tail and a far echo off the vault;
 //   Iven: slower and lower still, heavy and close, a big stone tail;
-//   Elian (the one living voice): only the room, a short stone tail, so she reads as here.
+//   Elian (the one living voice): only the room, a stone tail a little longer than a chamber, no warble or
+//     doubling, so she reads as here. Her takes (0.52.3) are Eleven v4 "Lily" with delivery tags (script below
+//     is the clean text; the tagged text and settings sent to ElevenLabs are in tools/voice/elian-v4.json).
 // The level is tapped (VOICE.level) so a ghost's head and hands move with the words (lore.js).
 const VOICE_FX = {
   ghost: { rate: 0.93, hp: 220, lp: 2600, gain: 0.75, wet: 0.95, dry: 0.5, ir: [3.6, 1.5], echo: [0.34, 0.33], warble: 0.14, chorus: { rate: 0.985, delay: 0.045, gain: 0.55 } },
   iven: { rate: 0.9, hp: 60, lp: 4200, gain: 1.15, wet: 0.55, dry: 0.9, ir: [2.6, 2.2], echo: null, warble: 0, chorus: { rate: 0.97, delay: 0.022, gain: 0.3 } },
-  elian: { rate: 1.0, hp: 90, lp: 6500, gain: 1.0, wet: 0.32, dry: 1.0, ir: [1.6, 3.4], echo: null, warble: 0, chorus: null },
+  elian: { rate: 1.0, hp: 80, lp: 7500, gain: 1.05, wet: 0.42, dry: 1.0, ir: [1.9, 3.0], echo: null, warble: 0, chorus: null },
 };
 const voiceIRs = {};
 function voiceIR(sec, decay) {
