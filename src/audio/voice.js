@@ -156,6 +156,7 @@ function voiceSay(id, at, done = () => {}) {
 //   Elian (the one living voice): only the room, a stone tail a little longer than a chamber, no warble or
 //     doubling, so she reads as here. Her takes (0.52.3) are Eleven v4 "Lily" with delivery tags (script below
 //     is the clean text; the tagged text and settings sent to ElevenLabs are in tools/voice/elian-v4.json).
+//   Ghost and Iven takes were redone the same way in 0.52.5 (tools/voice/ghosts-iven-v4.json).
 // The level is tapped (VOICE.level) so a ghost's head and hands move with the words (lore.js).
 const VOICE_FX = {
   ghost: { rate: 0.93, hp: 220, lp: 2600, gain: 0.75, wet: 0.95, dry: 0.5, ir: [3.6, 1.5], echo: [0.34, 0.33], warble: 0.14, chorus: { rate: 0.985, delay: 0.045, gain: 0.55 } },

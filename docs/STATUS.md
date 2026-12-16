@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.52.3 on review/zone1-draft-0520 (zone 1 final rough draft + Gatefront 0.51.0-0.51.3); testing branch review/zone1-enemies-0470; main is 0.45.2
+**Current build:** 0.52.5 on review/zone1-draft-0520 (zone 1 final rough draft + Gatefront 0.51.0-0.51.3); testing branch review/zone1-enemies-0470; main is 0.45.2
 **Main branch:** 0.45.1, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid

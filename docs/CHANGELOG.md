@@ -2,6 +2,13 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.52.5 · Dec 16, 2026 (review/zone1-draft-0520)
+- Every other voiced line at Elian's new quality (Reid: "make sure the other lines we hear have the same quality"):
+  the six ghost lines and Iven's six re-recorded on Eleven v4 with delivery tags (the roll call called out, the
+  knock teacher low and patient, the bell ghost breaking into a shout, Iven weary then broken at the knockout).
+  Same cast except the rope-tier ghost, moved from Lily (now Elian) to Alice. Trimmed and loudness-matched; the
+  ghost and Iven rooms in game are unchanged. Script and settings: tools/voice/ghosts-iven-v4.json.
+
 ## 0.52.4 · Dec 16, 2026 (review/zone1-draft-0520)
 - Officer lean scales with speed like Elden Ring (Reid: "the forward lean might be working against us"): the default
   run (3.05) leaned as far as the sprint (19.6 deg); it now carries ~8 deg, the sprint keeps its ~19.5 deg, and the

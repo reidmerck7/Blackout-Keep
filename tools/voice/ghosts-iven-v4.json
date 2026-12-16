@@ -1,0 +1,23 @@
+{
+ "model": "eleven_v4",
+ "settings": {
+  "stability": 0.5,
+  "similarity_boost": 0.75
+ },
+ "post": "ffmpeg trim silence, loudnorm I=-19 (-22 hushed openers), 96k mono",
+ "voices": "V1 Will, V2 George, V3 Bill, V4 Alice, V5 Harry, V6 Callum, I1-I6 Brian",
+ "lines": {
+  "V1": "[shaky breath] That's the lamps, then... All right. Nobody move. She'll ring. [forced cheer] Kettle's still warm, if anyone wants it. [quietly] First one went down cold. That's the only reason I came back. Tell my sister that, when she asks. [sad laugh] It was the broth's fault.",
+  "V2": "[calling out, steady] Roll call. Answer when you hear your name. Pell. Good. Ostrander. Good. Ruth Ainsley... [pause] Ruth?... [firm, worried] Somebody go and find Ruth. Nobody's gone until we've looked.",
+  "V3": "[low, patient] Three. Then wait. Then three. Easy. Bang on it and it just sounds like the rock settling. Steady, like that. [whispers] That's a hand. They have to know it's a hand.",
+  "V4": "[softly, focused] Second loop, here, by the handle. So it hangs level and doesn't knock against the sides. No, leave it empty. [gently] They'll pull it up and feel the knot, and they'll know someone tied it.",
+  "V5": "[defiant] They'll come. You don't know Mara. She doesn't leave people... [voice cracking] Stop looking at me like that. She doesn't.",
+  "V6": "[urgent whisper] Listen. That's the bell. Count it. Long. Short. Short... [breathless] That's accounted for. They're ringing accounted for. [panicked shouting] Knock. Everybody knock, he can't hear us over it, kn—",
+  "I1": "[old, weary, low] Warm your hands, if you like. Leave the bell be.",
+  "I2": "[cold, quiet] Not while they're knocking.",
+  "I3": "[angry, rising] Quiet. Be quiet. Be quiet!",
+  "I4": "[confused, hushed] ...Who's there?",
+  "I5": "[desperate whisper] Again. Do it again.",
+  "I6": "[broken, quiet] I couldn't hear over you... [crying softly] That's what she said. I couldn't hear over you."
+ }
+}
