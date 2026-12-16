@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.52.5 on review/zone1-draft-0520 (zone 1 final rough draft + Gatefront 0.51.0-0.51.3); testing branch review/zone1-enemies-0470; main is 0.45.2
+**Current build:** 0.54.0 on review/zone1-loot-0540 (zone 1 breakables, on the draft 0.52.5); draft 0.52.5 on review/zone1-draft-0520 (zone 1 final rough draft + Gatefront 0.51.0-0.51.3); testing branch review/zone1-enemies-0470; main is 0.45.2
 **Main branch:** 0.45.1, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -30,6 +30,12 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
+0. **Zone 1 loot, decor and breakables** (plan: project files zone1-loot/plan.md, approved by Reid Dec 16, charms
+   included) on review/zone1-loot-0540. 0.54.0 breakables: 275 props (zone1_breakables.py kit, zone1_break_place.py
+   placement, src/world/zone-breakables.js runtime on breakables.js; check tools/review/zone_break.py). Rerun
+   zone1_layout.py -> zone1_break_place.py after layout edits. NEXT: 0.54.1 loot (3 chest tiers, padlocked coffers,
+   kneel-open, item card + 4-slot belt, corpses, hidden alcoves, trap coffer, rune purses, iron darts, 3 charms in 1
+   slot, rune retune), 0.54.2 decor rooms 1-5, 0.54.3 decor rooms 6-9 + perf. Rebase on the Gaoler rework when it lands.
 0. **Zone 1 final rough draft** 0.52.0 on review/zone1-draft-0520 (parry 0.50.1 + Gaoler retime + lore, plan: project files lore/zone1-draft-plan.md): Elian questline and Iven fight (elian.js), 36 Elian/Iven voices + voice rooms, ghost animation, chests + ember jars + ward resin (chests.js), rune tuning + Iven level scaling (progress.js IVEN_LEVEL), stairs feet + camera, column, levers, coffin fix. Checks: tools/review/lore.py, chests.py, elian.py, zone_stairs.py, zone_route.py, foes.py. 0.52.1 merged Gatefront 0.51.0-0.51.3. 0.52.4 officer lean by speed (run ~8 deg, sprint ~19.5, `UPRIGHT.runBack`; Reid approved the run Dec 16). NEXT: Reid's playtest; then onto the testing branch.
 0. **Parry + Tab lock-on** (plan: project files parry/plan.md, approved; Astra: parry/astra-output). 0.49.2 lock-on on
    review/lockon-0492 (check tools/review/lock_on.py); 0.49.3 parry + 3-parry stance break + riposte on

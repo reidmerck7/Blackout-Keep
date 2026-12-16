@@ -54,6 +54,7 @@
   "campfire.glb": "assets/props/campfire.glb",
   "hollow.glb": "assets/characters/hollow.glb",
   "zone1-mech.glb": "assets/zone1/mech.glb",
+  "zone1-breakables.glb": "assets/zone1/breakables.glb",
   "zone1-r1.glb": "assets/zone1/r1.glb",
   "zone1-r1-light.webp": "assets/zone1/r1-light.webp",
   "zone1-r2.glb": "assets/zone1/r2.glb",

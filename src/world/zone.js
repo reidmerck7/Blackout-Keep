@@ -8,6 +8,7 @@
 const ZONE = { oy: 19.7, oz: 3.42, open: new Set(), dyn: new Set(), room: 0, fallV: 0, inside: false, rooms: {}, blockers: [] };
 const zgz = (Y) => Y + ZONE.oy,
   zgy = (Z) => Z + ZONE.oz;
+const ZONE_BREAK_SPEED = 3.2; // m/s: a foe faster than this bursts through a breakable instead of stopping
 
 // ---- walk surfaces ----
 function zoneStairZ(s, d, smooth) {
@@ -172,10 +173,18 @@ function zoneBlock(p, delta) {
   const R = 0.42,
     Zc = p.y - ZONE.oz,
     segs = zoneSegsFor(Zc);
+  let hit = null;
+  const fast = p !== player && Math.hypot(delta.x, delta.z) / Math.max(ZONE.dt || 1 / 60, 1e-3) > ZONE_BREAK_SPEED;
   const tryAt = (dx, dz) => {
     let [X, Y] = zonePushOut(p.x + dx, p.z - ZONE.oy + dz, segs, R);
     for (const ob of obstacles) {
       if (ob.length > 3 && Math.abs(ob[3] - p.y) > 1.5) continue;
+      // 0.54.0: a breakable gives way to the officer (any contact, as in the arena) and to a body moving fast
+      // (a foe knocked back or lunging); a walking foe is stopped by it (zone-breakables.js).
+      if (ob.brk && !ob.brk.broken && (p === player || fast)) {
+        if (Math.hypot(X - ob[0], Y - (ob[1] - ZONE.oy)) < ob[2] + 0.24) hit = ob.brk;
+        continue;
+      }
       const ox = ob[0], oz = ob[1] - ZONE.oy, r = ob[2] + 0.24;
       const ex = X - ox, ey = Y - oz, d = Math.hypot(ex, ey);
       if (d < r && d > 1e-3) [X, Y] = [ox + (ex / d) * r, oz + (ey / d) * r];
@@ -195,6 +204,13 @@ function zoneBlock(p, delta) {
     Z = Math.max(Z, Zc - ZONE.fallV * ZONE.dt);
   } else if (p === player) ZONE.fallV = 0;
   p.set(r[0], zgy(Z), zgz(r[1]));
+  if (hit && typeof bodyBreaks === "function") bodyBreaks(hit, p, delta);
+}
+// A breakable's piece in flight kept inside the room: pushed out of the walls at its height (breakables.js).
+function zonePieceClamp(pos, R) {
+  const segs = zoneSegsFor(pos.y - ZONE.oz - 0.5);
+  const [X, Y] = zonePushOut(pos.x, pos.z - ZONE.oy, segs, R);
+  return [X, Y + ZONE.oy];
 }
 // Height of a plate's vault (zone1_layout.py VAULTS: segmental barrel across the short span, or flat) at plan X, Y.
 function zoneVaultH(v, X, Y) {

@@ -83,6 +83,8 @@
   "src/combat/foe-react.js",
   "src/world/lore.js",
   "src/world/chests.js",
+  "src/world/zone1-breakables-layout.js",
+  "src/world/zone-breakables.js",
   "src/characters/elian.js",
   "src/audio/foe-sound.js",
   "src/animation/rig-pose.js",

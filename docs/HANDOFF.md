@@ -120,6 +120,8 @@ the entrance lane (both in `chapel-architecture.js`). The Blender shell (`chapel
   `zone1_mech.py` → `mech.glb` (doors, portcullis, coffin lid, rail; moved at runtime, not baked). Runtime:
   `src/world/zone-model.js` (streaming, shared shader, sconce light pool, room/foe culling; tune `ZONE_ART_TUNE`).
   Checks: `tools/review/zone_route.py`, `zone_art.py` (draws/tris per spot), `zone_leak.py` (ray leak check).
+  Breakables (0.54.0): `zone1_breakables.py` (kit -> breakables.glb) and `zone1_break_place.py` (after
+  zone1_layout.py; writes `src/world/zone1-breakables-layout.js`); runtime `src/world/zone-breakables.js`.
 
 ## The Rodin officer
 

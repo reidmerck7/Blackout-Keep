@@ -203,6 +203,7 @@ function breakProp(b, from, push, power = 0.6) {
   }
   b.g.updateMatrixWorld(true);
   b.g.visible = false;
+  if (b.onHide) b.onHide(); // zone 1's instanced props (zone-breakables.js)
   const dir = vec(push.x, 0, push.z);
   if (dir.lengthSq() < 1e-6) dir.set(b.g.position.x - from.x, 0, b.g.position.z - from.z);
   dir.normalize();
@@ -236,6 +237,7 @@ function breakProp(b, from, push, power = 0.6) {
   breakDust(at, dir, power, b.kind);
   breakSound(b.kind, power);
   event(`prop broken: ${b.node}`);
+  if (b.onBreak) b.onBreak(power);
   return true;
 }
 // Every intact breakable whose circle comes within `reach` of a point (flat), optionally only inside a cone.
@@ -243,7 +245,7 @@ function breakablesNear(at, reach, fn) {
   for (const b of breakables) {
     if (b.broken) continue;
     for (const c of b.circles)
-      if (Math.hypot(c[0] - at.x, c[1] - at.z) < reach + c[2]) {
+      if (Math.hypot(c[0] - at.x, c[1] - at.z) < reach + c[2] && (c.length < 4 || Math.abs(c[3] - at.y) < 1.6)) {
         fn(b, c);
         break;
       }
@@ -275,6 +277,7 @@ function clapperBreaks(tip) {
 function blastBreaks(at, r0, r1) {
   for (const b of breakables) {
     if (b.broken) continue;
+    if (b.zone && Math.abs(b.g.position.y - at.y) > 1.8) continue; // zone 1: another floor
     const d = Math.hypot(b.g.position.x - at.x, b.g.position.z - at.z);
     if (d >= r0 && d < r1) breakProp(b, at, vec(b.g.position.x - at.x, 0, b.g.position.z - at.z), 1);
   }
@@ -297,12 +300,12 @@ function updateBreakables(dt) {
       const h = Math.min(left, 1 / 60);
       left -= h;
       moving = 0;
-      for (const p of b.pieces) if (!p.rest && stepPiece(p, h, b.flight > BREAK.maxFlight)) moving++;
+      for (const p of b.pieces) if (!p.rest && stepPiece(p, h, b.flight > BREAK.maxFlight, b)) moving++;
     }
     if (!moving) mergePieces(b);
   }
 }
-function stepPiece(p, h, force) {
+function stepPiece(p, h, force, b) {
   const o = p.o,
     v = p.v,
     w = p.w,
@@ -320,14 +323,16 @@ function stepPiece(p, h, force) {
       Math.abs(e[0]) * half.x + Math.abs(e[4]) * half.y + Math.abs(e[8]) * half.z,
       Math.abs(e[2]) * half.x + Math.abs(e[6]) * half.y + Math.abs(e[10]) * half.z,
     );
-  const [cx, cz] = arenaClamp(o.position.x, o.position.z, Math.max(0.12, across), 17.6);
+  const [cx, cz] = b && b.zone ? zonePieceClamp(o.position, Math.max(0.12, across)) : arenaClamp(o.position.x, o.position.z, Math.max(0.12, across), 17.6);
   if (cx !== o.position.x || cz !== o.position.z) {
     o.position.x = cx;
     o.position.z = cz;
     v.x *= -0.3;
     v.z *= -0.3;
   }
-  for (const [ox, oz, r] of obstacles) {
+  for (const ob of obstacles) {
+    const [ox, oz, r] = ob;
+    if (ob.length > 3 && Math.abs(ob[3] - o.position.y) > 1.5) continue; // zone 1: another floor
     const dx = o.position.x - ox,
       dz = o.position.z - oz,
       l = Math.hypot(dx, dz);
@@ -343,7 +348,7 @@ function stepPiece(p, h, force) {
   }
   // The floor: the lowest corner of the piece's box.
   const reachDown = Math.abs(e[1]) * half.x + Math.abs(e[5]) * half.y + Math.abs(e[9]) * half.z,
-    floor = floorHeight(o.position.z, o.position.x);
+    floor = floorHeight(o.position.z, o.position.x, b && b.zone ? o.position.y + 0.25 : undefined);
   let ground = false;
   if (o.position.y - reachDown <= floor + 0.002) {
     ground = true;
@@ -374,7 +379,7 @@ function stepPiece(p, h, force) {
     if (force) {
       _bm.makeRotationFromQuaternion(q);
       const r = Math.abs(_bm.elements[1]) * half.x + Math.abs(_bm.elements[5]) * half.y + Math.abs(_bm.elements[9]) * half.z;
-      o.position.y = floorHeight(o.position.z, o.position.x) + r;
+      o.position.y = floorHeight(o.position.z, o.position.x, b && b.zone ? o.position.y + 0.25 : undefined) + r;
     }
     p.rest = true;
     return false;
@@ -418,7 +423,7 @@ function mergePieces(b) {
     const mesh = new T.Mesh(geo, material);
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
-    scene.add(mesh);
+    (b.parent || scene).add(mesh); // zone 1: the room's group, so it's culled with the room
     b.merged.push(mesh);
   }
   for (const p of b.pieces) scene.remove(p.o);
@@ -431,13 +436,14 @@ function resetBreakables() {
     if (!b.broken) continue;
     for (const p of b.pieces) scene.remove(p.o);
     for (const m of b.merged) {
-      scene.remove(m);
+      if (m.parent) m.parent.remove(m);
       m.geometry.dispose();
     }
     b.pieces = [];
     b.merged = [];
     b.broken = false;
     b.g.visible = true;
+    if (b.onShow) b.onShow();
     for (const c of b.circles) if (!obstacles.includes(c)) obstacles.push(c);
   }
 }
@@ -460,6 +466,7 @@ function breakDust(at, dir, power, kind) {
   breakFxInit();
   const i = breakFx.next++ % 3;
   fireBurst(breakFx.dust[i], at, dir.clone().multiplyScalar(0.4), power, [0.4, 1.2], 1.4);
+  breakFx.dust[i].floor = at.y - 0.48; // zone 1's floors aren't at 0
   if (kind === "wood") fireBurst(breakFx.splinters[i], at, dir.clone().add(vec(0, 0.6, 0)), power, [2.0, 3.0], 1.1);
   else if (kind === "wax") return;
   else fireBurst(breakFx.splinters[i], at, dir.clone().add(vec(0, 0.4, 0)), power * 0.5, [1.2, 2.0], 1.0);
@@ -481,7 +488,7 @@ function stepBreakFx(dt) {
       v.y -= 0.35 * dt;
       v.multiplyScalar(Math.exp(-dt * 2.6));
       arr[i * 3] += v.x * dt;
-      arr[i * 3 + 1] = Math.max(0.02, arr[i * 3 + 1] + v.y * dt);
+      arr[i * 3 + 1] = Math.max(S.floor ?? 0.02, arr[i * 3 + 1] + v.y * dt);
       arr[i * 3 + 2] += v.z * dt;
     }
     S.points.geometry.attributes.position.needsUpdate = true;

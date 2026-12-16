@@ -2,6 +2,24 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.54.0 · Dec 16, 2026 (review/zone1-loot-0540, on the zone 1 draft 0.52.5)
+Zone 1 loot pass, build 1 of 4: breakables (plan: project files zone1-loot/plan.md, approved by Reid).
+- 275 breakable props in themed clusters along the walls of all nine rooms: crates, barrels, wine casks on cradles,
+  stools, chairs, benches, small tables, plank barricades, weapon racks, shelves of jars, pots, urns, skull piles.
+  Blender kit production/environments/zone1/zone1_breakables.py -> assets/zone1/breakables.glb (every board, stave,
+  hoop arc and pot shard its own part, 100-900 tris a prop); placement zone1_break_place.py ->
+  src/world/zone1-breakables-layout.js (off the route, doorways, enemy posts and staging, controls, fires, pickups;
+  a lane kept in front; chests, written pieces and lamps get a metre clear at load).
+- They use the arena's system: the officer's swings, rolls and bumps break them; foes' weapons break what they swing
+  through, a foe knocked back bursts through one (a walking foe is stopped); ember jars burst them. Pieces settle on
+  their own floor and stay out of the walls; rest or death puts everything back.
+- Pots, jars and urns: about 40% hold 3-15 runes and three hold an ember jar or ward resin, paid once (saved).
+  About 280 runes in all, most off the critical path.
+- The art pass's baked crates and barrels (rooms 1-3) left the bake and became breakable clusters; rooms 1-3 rebaked.
+- Drawn instanced per room, prop type and 10 m square (frustum-culled), kit materials, no shadows from whole props.
+  zone_art.py at its 12 points: draws and triangles no higher than 0.52.1 (single frames swing with the torch shadow).
+- Check: tools/review/zone_break.py (placement, swing, bump, foe walk vs knocked back, settle, reset, loot once).
+
 ## 0.52.5 · Dec 16, 2026 (review/zone1-draft-0520)
 - Every other voiced line at Elian's new quality (Reid: "make sure the other lines we hear have the same quality"):
   the six ghost lines and Iven's six re-recorded on Eleven v4 with delivery tags (the roll call called out, the
