@@ -2,6 +2,12 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.52.2 · Dec 16, 2026 (review/zone1-draft-0520)
+- Music (Reid: boss, explore and rest music swapping properly): the boss track now plays in a Gaoler fight
+  (from the fog sealing his room to his fall), not only Iven's duel; after a win it fades, a hush, then explore;
+  after a death it drops fast. Checked by tools/review/music.py: explore in the rooms, the campfire track while
+  resting, explore after, boss for the Gaoler and Iven, explore after each, the chapel theme in the pause menu.
+
 ## 0.52.1 · Dec 15, 2026 (review/zone1-draft-0520)
 - Gatefront enemy builds 0.51.0-0.51.3 merged into the zone 1 draft (reactions, ragdoll deaths, ER strafe,
   soldier brain and alerts, the officer's shield on Watchmen, Watchman Gatefront timings, foe sound, Thrower

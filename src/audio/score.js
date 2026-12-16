@@ -111,16 +111,15 @@ function conduct() {
   const fire = resting && restAct.stage !== "out" && mode !== "pause";
   const paused = mode === "cover" || mode === "pause" || resting;
   // What the game wants under the pause menu. The officer's fall and Iven's knockout end the boss track.
-  let scene =
-    phase === "duel" && !(mode === "film" && film.kind === "fall")
-      ? "boss"
-      : mode === "cover"
-        ? null
-        : "explore";
+  // 0.52.2: the boss track is any boss fight: Iven's duel, or a Gaoler fight in zone 1 (fog up, his bar shown).
+  const falling = mode === "film" && film.kind === "fall";
+  const gaolerOn = typeof gaoler !== "undefined" && !!gaoler.fight && gaoler.fight.e.state !== "dead";
+  let scene = (phase === "duel" || gaolerOn) && !falling ? "boss" : mode === "cover" ? null : "explore";
+  const died = falling || (typeof hp !== "undefined" && hp <= 0);
   if (music.scene === "boss" && scene !== "boss")
     // Beaten: the boss fades over ~4 s, then ~8 s of room sound. Died: it drops in ~1.5 s, a short hush.
-    music.calm = now + (phase === "duel" ? 5 : 12);
-  const beaten = music.scene === "boss" && phase !== "duel";
+    music.calm = now + (died ? 5 : 12);
+  const beaten = music.scene === "boss" && scene !== "boss" && !died;
   music.scene = scene;
   const attention = mode === "film" ? 0.17 : heldRope ? 0.28 : 1;
   music.bus.gain.setTargetAtTime(document.hidden ? 0 : volume * music.gain * (typeof VOICE !== "undefined" ? VOICE.duck : 1), now, 0.34);
