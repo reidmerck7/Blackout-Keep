@@ -312,7 +312,7 @@ function foeBrain(e, dt, d) {
     if (e.type === "T" && d < 4.6) {
       const closing = -travelVelocity.dot(vec(e.p.x - player.x, 0, e.p.z - player.z).normalize());
       // Timed to the charge: a sprinting officer runs into the flare's 0.45 s windup.
-      const reach = 2.9 + Math.max(0, -closing) * 0.35;
+      const reach = 2.7 + Math.max(0, -closing) * 0.6; // T2: ~0.77 s to the blast
       if ((closing < -1.5 || d < 2.4) && (!e.flareAt || elapsed - e.flareAt > 2.5)) {
         if (d < reach && facingMe && foeTokensFree(e)) {
           e.flareAt = elapsed;

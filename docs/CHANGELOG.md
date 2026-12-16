@@ -2,6 +2,16 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.51.3 · Dec 16, 2026 (review/zone1-enemies-0470)
+Gatefront enemies, build 4 of 4: Thrower and Crawler (Astra's earlier zone 1 PDF; her Gatefront study has no thrower
+or hound measurements).
+- Thrower's close-range fire (flare) rebuilt from T2 (Fort Haight defender): ignites at 0.17 s, draws, the hand
+  goes high and stays there as you rush in, leans, and the blast leaves at 0.77 s, through a hit (armor 0.2-0.85 s).
+  The blast is real fire now, three bursts down the lane. He starts it earlier against a charging officer.
+- Crawler bite: a hound's bite and shake, the head worrying side to side after the snap.
+- Checks: foes.py all pass (W5d 6/6 with 65 HP lost, C 1/6, T9 fights back: 12 HP, G 5/6, group reported),
+  foe_feet worst under 3 cm, foe_react 0 failures.
+
 ## 0.51.2 · Dec 16, 2026 (review/zone1-enemies-0470)
 Gatefront enemies, build 3 of 4: Watchman attacks on Astra's Gatefront numbers, and sound.
 - Combo: the first cut lands 0.72 s from the carry (was 1.05) after a ~0.85 m step-in (Astra ~0.5 BH), the second

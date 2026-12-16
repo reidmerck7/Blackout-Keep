@@ -114,10 +114,13 @@ const FOE_KEYS = {
     [0.92, { chest: [0, 0.3, 0], upperArmR: [0.45, 0.5, -0.1] }],
     [1.55, {}],
   ],
-  bite: [
+  bite: [ // 0.51.3: a hound's bite and shake (the head worries side to side after the snap)
     [0, {}],
     [0.18, { neck: [0.35, 0, 0], head: [0.3, 0, 0], chest: [-0.1, 0, 0], by: 0.05 }],
     [0.28, { neck: [-0.5, 0, 0], head: [-0.4, 0, 0], chest: [0.25, 0, 0], bz: 0.15 }],
+    [0.36, { neck: [-0.45, 0.35, 0], head: [-0.4, 0.2, 0], chest: [0.2, -0.15, 0], bz: 0.12 }],
+    [0.44, { neck: [-0.45, -0.35, 0], head: [-0.4, -0.2, 0], chest: [0.2, 0.15, 0], bz: 0.1 }],
+    [0.52, { neck: [-0.4, 0.25, 0], head: [-0.35, 0.15, 0], chest: [0.15, -0.1, 0], bz: 0.08 }],
     [0.85, {}],
   ],
   skitter: [[0, {}], [0.15, { by: 0.06, hips: [-0.15, 0, 0.25], chest: [0, 0, -0.2] }], [0.45, {}]],
@@ -159,11 +162,16 @@ const FOE_KEYS = {
     [1.2, { spine: [0.3, 0.4, 0], upperArmR: [-1.5, 0.7, -0.1], forearmR: [0.8, 0, 0] }],
     [1.9, {}],
   ],
+  // Astra T2 (Fort Haight defender, close range), final times: turns 0.1, ignites 0.17 at the chest, draws 0.33,
+  // the hand goes high 0.53-0.63 and stays there as you rush in, leans 0.70, crest 0.73, the blast leaves at 0.77.
   flare: [
     [0, {}],
-    [0.38, { spine: [-0.1, -0.3, 0], upperArmR: [-0.6, -0.4, -0.6], forearmR: [-1.4, 0, 0] }],
-    [0.5, { spine: [0.25, 0.2, 0], upperArmR: [-1.5, 0.2, -0.2], forearmR: [0.0, 0, 0], bz: 0.08 }],
-    [1.15, {}],
+    [0.17, { spine: [0, -0.25, 0], upperArmR: [-0.7, -0.5, -0.5], forearmR: [-1.6, 0, 0], upperArmL: [-0.6, 0, 0.2], forearmL: [-1.2, 0, 0] }],
+    [0.33, { spine: [-0.08, -0.35, 0], upperArmR: [-1.2, -0.3, -0.4], forearmR: [-1.4, 0, 0], upperArmL: [-0.4, 0, 0.25] }],
+    [0.58, { spine: [-0.2, -0.4, 0], chest: [-0.1, -0.1, 0], upperArmR: [-2.5, 0, -0.3], forearmR: [-0.6, 0, 0], upperArmL: [-0.5, 0, 0.35], by: 0.02 }],
+    [0.7, { spine: [-0.22, -0.42, 0], chest: [-0.12, -0.12, 0], upperArmR: [-2.6, 0, -0.3], forearmR: [-0.5, 0, 0], upperArmL: [-0.5, 0, 0.35], by: 0.02 }],
+    [0.8, { spine: [0.3, 0.25, 0], chest: [0.1, 0.1, 0], upperArmR: [-1.5, 0.2, -0.2], forearmR: [0.0, 0, 0], bz: 0.1, by: -0.05 }],
+    [1.75, {}],
   ],
   // Wake entrances.
   alertW: [[0, {}], [0.25, { spine: [-0.15, 0, 0], neck: [-0.25, 0, 0], upperArmR: [-1.2, 0.6, -0.3], forearmR: [-0.9, 0, 0], upperArmL: [-0.9, 0.2, 0.3], forearmL: [-1.0, 0, 0] }],

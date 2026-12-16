@@ -123,8 +123,9 @@ const FOE_MOVES = {
   flick: { dur: 1.0, track: 0.4, range: [2.5, 10], open: 0.6, hit: 0.42, kind: "ranged", hits: [], throws: [{ at: 0.42, kind: "flick" }] },
   scatter: { dur: 1.9, track: 1.0, range: [4, 13], open: 1.3, hit: 1.1, kind: "ranged", hits: [],
     throws: [{ at: 1.08, kind: "lob", spread: -0.38 }, { at: 1.14, kind: "lob", spread: 0 }, { at: 1.2, kind: "lob", spread: 0.38 }] },
-  flare: { dur: 1.15, track: 0.3, range: [0, 2.8], open: 0.7, hit: 0.45, kind: "attack", flare: 1,
-    hits: [[0.45, 0.6, 12, "shoulder", 2.7, 0.3]] },
+  // Close-range fire (Astra T2): the hand stays high as you rush in and the blast goes off through a hit (armor).
+  flare: { dur: 1.75, track: 0.5, range: [0, 2.8], open: 1.0, hit: 0.77, kind: "attack", flare: 1, armor: [0.2, 0.85],
+    hits: [[0.77, 0.94, 12, "shoulder", 2.7, 0.3]] },
   // Fan: three quick flicks, left, centre, right.
   fan: { dur: 1.35, track: 0.5, range: [3, 9], open: 0.95, hit: 0.45, kind: "ranged", hits: [],
     throws: [{ at: 0.45, kind: "flick", spread: -0.22 }, { at: 0.62, kind: "flick", spread: 0 }, { at: 0.79, kind: "flick", spread: 0.22 }] },
@@ -416,6 +417,8 @@ function foeAttackUpdate(e, dt) {
     m.flared = true;
     const at = e.p.clone().add(vec(Math.sin(e.yaw) * 0.6, 1.3, Math.cos(e.yaw) * 0.6));
     sparks(at, vec(Math.sin(e.yaw), 0.2, Math.cos(e.yaw)), 1.4);
+    // The blast fills the lane (T2): a burst of real fire a stride ahead and a tongue of flame toward him.
+    for (let i = 1; i <= 3; i++) flameBurst(e.p.clone().add(vec(Math.sin(e.yaw) * 0.7 * i, 1.0 - 0.15 * i, Math.cos(e.yaw) * 0.7 * i)), 0.7 + 0.15 * i);
     sound(120, 0.4, "sawtooth", 0.05, 60);
   }
   for (const [i, T0] of (M.throws || []).entries()) {
