@@ -280,16 +280,77 @@ function loreBuildGhosts(gltf) {
       LORE.ghosts.push(f);
     }
 }
-function lorePoseGhost(f) {
-  const c = f.ctrl;
+// 0.52.0 (Reid: "the ghosts have zero animation. I want them to be detailed and fluid"): three layers over the
+// scene's pose. Life: breath through the chest and shoulders, weight shifting hip to hip, the head drifting on
+// slow overlapping waves, the whole figure floating a hand's breadth. Action: each scene's own work, looped
+// (hands rubbed over the kettle, names read off the roll and looked up for, the pump hand's three-and-three on
+// the pipe, the tally pencil, rocking on the bench, the ear pressed and lifted at each count, the grindstone
+// cranked, the crack traced, the huddle shivering). Speech: while its line plays the speaker moves with the words
+// (VOICE.level from the voice chain): head beats, the chest lifts on stressed syllables, and the free hand works
+// through a few gestures (open palm, a point down at the floor, a hand to the chest), crossfaded every phrase.
+const wave = (t, w, a, b, c) => Math.sin(t * a + w) * 0.6 + Math.sin(t * b + w * 1.7) * 0.3 + Math.sin(t * c + w * 2.3) * 0.1;
+const LORE_ACTION = {
+  brazier: (t, w) => ({ forearmL: [0.18 * Math.sin(t * 5.2 + w), 0, 0], forearmR: [-0.18 * Math.sin(t * 5.2 + w), 0, 0], handL: [0, 0.3 * Math.sin(t * 5.2 + w), 0], handR: [0, -0.3 * Math.sin(t * 5.2 + w), 0], spine: [0.05 * Math.sin(t * 0.7 + w), 0, 0] }),
+  roll: (t, w) => {
+    const name = Math.floor(t / 2.2), u = (t % 2.2) / 2.2, look = Math.sin(name * 2.4 + w) * 0.55;
+    return { neck: [-0.35 * Math.sin(Math.PI * Math.min(1, u * 1.6)), look * Math.sin(Math.PI * Math.min(1, u * 1.6)), 0], upperArmR: [-0.5 - 0.5 * Math.max(0, Math.sin(name * 1.3 + w)) * Math.sin(Math.PI * u), 0, -0.2], forearmR: [-0.6, 0, 0] };
+  },
+  niche: (t, w) => {
+    const k = t % 4.2, hit = [0, 0.38, 0.76, 2.0, 2.38, 2.76].reduce((m, h) => Math.max(m, Math.exp(-Math.max(0, k - h) * 14) * (k >= h ? 1 : 0)), 0);
+    return { forearmR: [0.5 * hit - 0.25, 0, 0], handR: [-0.4 * hit, 0, 0], neck: [0, 0.18 * Math.sin(t * 0.6 + w), 0.12 * hit] };
+  },
+  table: (t, w) => ({ forearmR: [0.12 * Math.sin(t * 7 + w) * Math.max(0, Math.sin(t * 0.9 + w)), 0.1 * Math.sin(t * 1.3), 0], neck: [0.1 * Math.sin(t * 0.5 + w), 0.2 * Math.sin(t * 0.31 + w), 0], spine: [0.04 * Math.sin(t * 0.45 + w), 0, 0] }),
+  seat: (t, w) => ({ spine: [0.16 * Math.sin(t * 0.9 + w), 0, 0], neck: [-0.1 * Math.sin(t * 0.9 + w), 0.15 * Math.sin(t * 0.27 + w), 0], forearmL: [0.1 * Math.sin(t * 0.9 + w), 0, 0], forearmR: [0.1 * Math.sin(t * 0.9 + w), 0, 0] }),
+  listen: (t, w) => {
+    const k = t % 3.6, press = Math.exp(-Math.max(0, k - 0.2) * 3) * (k > 0.2 ? 1 : 0);
+    return { neck: [-0.12 * press, 0.1 * press, 0.15 * press], spine: [0.06 * press, 0, 0.05 * Math.sin(t * 0.5 + w)], forearmL: [0.15 * Math.sin(t * 1.1 + w), 0, 0] };
+  },
+  grindstone: (t, w) => ({ upperArmR: [0.3 * Math.sin(t * 2.6 + w), 0, 0.2 * Math.cos(t * 2.6 + w)], forearmR: [0.35 * Math.cos(t * 2.6 + w), 0, 0], upperArmL: [0.3 * Math.sin(t * 2.6 + w + 0.4), 0, -0.2 * Math.cos(t * 2.6 + w + 0.4)], spine: [0.08 * Math.sin(t * 2.6 + w), 0.1 * Math.cos(t * 2.6 + w), 0], hips: [0, 0.06 * Math.cos(t * 2.6 + w), 0] }),
+  crack: (t, w) => ({ upperArmR: [0.25 * Math.sin(t * 0.55 + w), 0.2 * Math.sin(t * 0.37 + w), 0], forearmR: [0.2 * Math.sin(t * 0.55 + w + 1), 0, 0], neck: [0.15 * Math.sin(t * 0.55 + w), 0.12 * Math.sin(t * 0.37 + w), 0] }),
+  huddle_seat: (t, w) => ({ spine: [0.08 * Math.sin(t * 0.8 + w), 0, 0.02 * Math.sin(t * 23 + w)], upperArmL: [0, 0, 0.03 * Math.sin(t * 19 + w)], upperArmR: [0, 0, -0.03 * Math.sin(t * 21 + w)], neck: [0.1 * Math.sin(t * 0.8 + w), 0.2 * Math.sin(t * 0.21 + w), 0] }),
+};
+const LORE_GESTURES = [
+  { upperArmR: [-0.75, 0.25, -0.35], forearmR: [-1.0, 0, 0], handR: [0, 0.9, 0] }, // open palm, out to the listener
+  { upperArmR: [-0.4, 0, -0.15], forearmR: [-0.9, 0, 0], handR: [0.6, 0, 0] }, // a point down at the floor
+  { upperArmR: [-0.55, 0.6, -0.1], forearmR: [-1.9, 0, 0], handR: [0, 0, 0] }, // the hand to the chest
+  {}, // let it hang
+];
+function lorePoseGhost(f, L, a = 1) {
+  const c = f.ctrl, G = f.ghost, t = clock;
   for (const k of FOE_BASE_JOINTS) c[k] && c[k].quaternion.identity();
-  const fn = LORE_POSES[f.ghost.pose] || FOE_BUSY[f.ghost.pose];
+  const fn = LORE_POSES[G.pose] || FOE_BUSY[G.pose];
   const acc = { by: 0, bz: 0 };
   if (fn) {
-    const A = fn(clock, f.ghost.w);
+    const A = fn(t, G.w);
     foeLayer(f, A, A, 0, 1, acc);
   }
-  c.body.position.set(0, acc.by + 0.02 * Math.sin(clock * 0.9 + f.ghost.w), acc.bz);
+  // action
+  const act = LORE_ACTION[G.pose];
+  if (act) {
+    const A = act(t, G.w);
+    foeLayer(f, A, A, 0, 1, acc);
+  }
+  // life
+  const breath = Math.sin(t * 1.35 + G.w);
+  const life = {
+    chest: [-0.035 * breath, 0, 0], upperChest: [-0.02 * breath, 0, 0],
+    clavicleL: [0, 0, 0.03 * breath], clavicleR: [0, 0, -0.03 * breath],
+    hips: [0, 0, 0.035 * wave(t, G.w, 0.37, 0.61, 1.3)],
+    neck: [0.06 * wave(t, G.w + 1, 0.29, 0.53, 1.1), 0.16 * wave(t, G.w + 2, 0.21, 0.47, 0.9), 0.04 * wave(t, G.w + 3, 0.33, 0.71, 1.7)],
+  };
+  foeLayer(f, life, life, 0, 1, acc);
+  // speech
+  const speaking = L && L.speaking && VOICE.cur && VOICE.cur.id === L.line && f === L.ghostsBuilt[0];
+  G.talk = (G.talk || 0) + ((speaking ? 1 : 0) - (G.talk || 0)) * Math.min(1, 0.05 + 0.04);
+  if (G.talk > 0.01) {
+    const lv = VOICE.level || 0;
+    const phrase = Math.floor((t + G.w) / 1.9), u = ((t + G.w) % 1.9) / 1.9;
+    const A0 = LORE_GESTURES[phrase % LORE_GESTURES.length], B0 = LORE_GESTURES[(phrase + 1) % LORE_GESTURES.length];
+    const sp = { neck: [0.14 * lv - 0.04, 0.06 * Math.sin(t * 2.1), 0.05 * lv], chest: [-0.06 * lv, 0, 0], forearmR: [-0.25 * lv, 0, 0] };
+    foeLayer(f, sp, sp, 0, G.talk, acc);
+    if (!["niche", "grindstone"].includes(G.pose)) foeLayer(f, A0, B0, ease(clamp((u - 0.7) / 0.3, 0, 1)), G.talk * 0.8, acc);
+  }
+  c.body.position.set(0, acc.by + 0.035 * Math.sin(t * 0.8 + G.w) - 0.25 * (1 - a), acc.bz + 0.02 * Math.sin(t * 0.53 + G.w));
 }
 
 // ---- reading card ----
@@ -424,7 +485,7 @@ function loreUpdate(dt) {
       f.rig.visible = a > 0.001;
       if (!f.rig.visible) continue;
       f.skin.material.opacity = LORE_GHOST.alpha * a * flick;
-      lorePoseGhost(f);
+      lorePoseGhost(f, L, a);
     }
     if (a <= 0 && L.t > R.rise) {
       L.t = -1;
