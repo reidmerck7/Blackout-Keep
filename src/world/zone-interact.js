@@ -22,7 +22,7 @@ const zP = (X, Y, Z) => new T.Vector3(X, zgy(Z), zgz(Y));
 function zoneDist(X, Y, Z) {
   return Math.hypot(player.x - X, player.z - zgz(Y)) + 2 * Math.max(0, Math.abs(player.y - zgy(Z)) - 0.6);
 }
-// Where a game starts: ?at=A|B|B2|C|landing for reviews, else the last fire rested at, else the gatehouse.
+// Where a game starts: ?at=A|B|B2|C|landing|gaoler for reviews, else the last fire rested at, else the gatehouse.
 function zonePlaceAtFire(F) {
   player.set(F.spawn.x, F.y, F.spawn.z);
   player.y = floorHeight(player.z, player.x, F.y + 0.3);
@@ -35,6 +35,16 @@ function zoneStart() {
   if (at === "landing") {
     player.set(0, 3.42, 15.5);
     player.y = floorHeight(player.z, player.x, 3.42);
+    return;
+  }
+  // 0.53.0: ?at=gaoler starts 6 m in front of the Gaoler, for testing his fight.
+  const G = at === "gaoler" && FOES.find((e) => e.type === "G" && e.room === 8) || (at === "gaoler" && FOES.find((e) => e.type === "G"));
+  if (G) {
+    player.set(G.home.x + Math.sin(G.homeYaw) * 6, G.home.y, G.home.z + Math.cos(G.homeYaw) * 6);
+    player.y = floorHeight(player.z, player.x, G.home.y + 0.3);
+    knight.rig.rotation.set(0, Math.atan2(G.home.x - player.x, G.home.z - player.z), 0);
+    cameraYaw = knight.rig.rotation.y + Math.PI;
+    cameraSnap = true;
     return;
   }
   const F = campfireById(at || PROG.fire);
