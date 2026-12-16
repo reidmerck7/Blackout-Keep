@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.53.3 on review/gaoler-0530 (Gaoler rework + motion pass + joint locks + free arm + snare/grab), on 0.52.1 review/zone1-draft-0520 (zone 1 final rough draft + Gatefront 0.51.0-0.51.3); testing branch review/zone1-enemies-0470; main is 0.45.2
+**Current build:** 0.53.4 on review/gaoler-0530 (Gaoler rework, finished pass; enemy awareness + idle pacing + backstab), on 0.52.1 review/zone1-draft-0520 (zone 1 final rough draft + Gatefront 0.51.0-0.51.3); testing branch review/zone1-enemies-0470; main is 0.45.2
 **Main branch:** 0.45.1, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -30,7 +30,8 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-0. **Gaoler rework** 0.53.3 on review/gaoler-0530 (0.53.3 free arm pendulum, gsnare + ggrab, harder; 0.53.2 joint locks GAOLER_ROM, check tools/review/gaoler_joints.py; 0.53.1 motion pass: foe-gaoler-motion.js, check tools/review/gaoler_motion.py; test start ?at=gaoler; fitted rig + spring bones, planted footwork, hanging hook, gback/gwhip/gturn/gcharge, chains, grab finishers). Awaiting Reid's playtest; goes into the zone 1 draft when OK.
+0. **Enemy awareness** 0.53.4 (foe-aware.js: sight cone, hearing by action, suspicious/engaged, backstab, pacing). Next: bring the fodder animation to the Gaoler standard (HANDOFF "Enemy animation method").
+0. **Gaoler rework** 0.53.4 on review/gaoler-0530 (0.53.4 faster low-to-high sweep; 0.53.3 free arm pendulum, gsnare + ggrab, harder; 0.53.2 joint locks GAOLER_ROM, check tools/review/gaoler_joints.py; 0.53.1 motion pass: foe-gaoler-motion.js, check tools/review/gaoler_motion.py; test start ?at=gaoler; fitted rig + spring bones, planted footwork, hanging hook, gback/gwhip/gturn/gcharge, chains, grab finishers). Awaiting Reid's playtest; goes into the zone 1 draft when OK.
 0. **Zone 1 final rough draft** 0.52.0 on review/zone1-draft-0520 (parry 0.50.1 + Gaoler retime + lore, plan: project files lore/zone1-draft-plan.md): Elian questline and Iven fight (elian.js), 36 Elian/Iven voices + voice rooms, ghost animation, chests + ember jars + ward resin (chests.js), rune tuning + Iven level scaling (progress.js IVEN_LEVEL), stairs feet + camera, column, levers, coffin fix. Checks: tools/review/lore.py, chests.py, elian.py, zone_stairs.py, zone_route.py, foes.py. 0.52.1 merged Gatefront 0.51.0-0.51.3. NEXT: Reid's playtest; then onto the testing branch.
 0. **Parry + Tab lock-on** (plan: project files parry/plan.md, approved; Astra: parry/astra-output). 0.49.2 lock-on on
    review/lockon-0492 (check tools/review/lock_on.py); 0.49.3 parry + 3-parry stance break + riposte on

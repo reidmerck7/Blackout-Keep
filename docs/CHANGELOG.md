@@ -2,6 +2,14 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.53.4 · Dec 16, 2026 (review/gaoler-0530)
+- Enemy awareness (src/combat/foe-aware.js; Reid: "if their back is to me I should be able to move around"). Idle foes no longer wake whenever you're within 6 m. They see you in a ~120 deg cone, plus a slower ~80 deg more at the edges, never behind, faster the closer you are. They hear you by what you do: walking ~2 m, running 5.5, sprinting 9, a roll 7, a swing 8; through walls at 60%. Awareness builds and drains. From 0.35 they're suspicious: stop, turn and look, then walk over to check if it goes quiet. At 1 they engage. Test: walking 2.2 m behind a Watchman never engages him; running 3 m behind engages in 0.5 s; walking in front at 6-10 m engages in 0.8-1.6 s.
+- Backstab: attack close behind an unaware fodder foe (not the Gaoler) and it's the riposte stab from behind (21 of a Watchman's 25 HP).
+- Idle life: sentries, Throwers (short, on their perch) and the room-5 Gaoler pace or walk a loop round their post. Anyone busy at a prop leaves it every 10-22 s for a few steps and a look round, then goes back. Seated men, sleepers and ambushers keep their pose.
+- Gaoler low-to-high sweep (Reid: reach back should take a bit, then a quick swipe): a long deep load behind his right hip with knees bent, a held coil, then one 0.28 s swipe with legs and hips first. Fist peak 19 m/s, was 9-11. foeCurve gains "lin" (carried through at speed).
+- HANDOFF: "Enemy animation method" (the Gaoler process, for all enemies).
+- Checks: awareness test above; foe_feet under 3 cm; joint locks 0 out of range; gsweep reach 2.4 m; foes.py 0 failures (G8 bot 2/6).
+
 ## 0.53.3 · Dec 16, 2026 (review/gaoler-0530)
 - Gaoler's free (left) hand hangs at his side instead of held under his chest (Reid on 0.53.2). It swings with his momentum: a ~1 Hz pendulum at the shoulder (gaolerOffArm), driven by his surges, stops, trunk turns and spins. The swing keys no longer pose it.
 - Harder (Reid: "I also want him to be harder. Maybe add some new attacks").
