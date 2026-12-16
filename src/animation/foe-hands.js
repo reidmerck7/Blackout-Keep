@@ -250,15 +250,36 @@ const FOE_SHIELD_POSE = {
   guardHand: [0.1, 1.2, 0.4], // rig space
   guardPole: [1, -0.7, -0.3],
   off: 0.07, // m from the forearm's line to the shield's back
+  offOwn: 0.055, // the officer's shield (its back at the origin, foeOwnShield): clear of the forearm's flesh
   tiltBack: 0.12, // rad the face leans back in a guard
 };
 const FOE_SHIELD_DRIVE = new Set(["bash", "charge"]);
+// The officer's shield for a Watchman: turned so its face is +z in the frame foeShieldClear places (its strap side
+// against the forearm).
+function foeOwnShield() {
+  const g = new T.Group(),
+    m = shieldModel.clone(true);
+  m.rotation.y = Math.PI;
+  g.add(m);
+  // Measured once: push it so its whole depth (dish and boss) sits in front of the group origin (the strap side).
+  g.updateMatrixWorld(true);
+  const b = new T.Box3().setFromObject(m);
+  m.position.z -= b.min.z;
+  return g;
+}
 function foeShieldClear(e, dt = 1 / 60) {
   const f = e.f,
     c = f.ctrl,
     sh = f.foeShield,
     arm = f.arms && f.arms[0];
   if (!sh || !arm || !f.rig.visible) return;
+  if (!f.foeShieldOwn && typeof shieldModel !== "undefined" && shieldModel.children.length) {
+    // The officer's shield loaded after this foe was built: swap it in.
+    sh.clear();
+    sh.add(foeOwnShield());
+    sh.userData.rim = null;
+    f.foeShieldOwn = true;
+  }
   const m = e.state === "attack" && e.move,
     drive = m && FOE_SHIELD_DRIVE.has(m.k),
     guard = drive ? 0 : clamp(Math.max(e.guardW || 0, m ? 0.75 : 0), 0, 1);
@@ -279,7 +300,7 @@ function foeShieldClear(e, dt = 1 / 60) {
   const el = arm.lower.getWorldPosition(new T.Vector3()),
     wr = arm.hand.getWorldPosition(new T.Vector3()),
     mid = el.lerp(wr, 0.55),
-    at = mid.addScaledVector(n, FOE_SHIELD_POSE.off);
+    at = mid.addScaledVector(n, f.foeShieldOwn ? FOE_SHIELD_POSE.offOwn : FOE_SHIELD_POSE.off);
   // Face (+z) along n, its top toward the sky.
   const zA = n.clone(),
     xA = new T.Vector3().crossVectors(up, zA).normalize(),

@@ -23,12 +23,14 @@ const FOE = {
   playerR: 0.42,
   fade: 4.5, // seconds a body lies before it sinks away
   draw: 24, // m: farther foes aren't drawn
+  shout: 15, // m an alarm carries to idle foes (0.51.1)
+  shoutSleep: 8,
 };
 const FOE_TYPES = {
   // react: s late it sees what the officer does (Iven 0.18). evade: chance to step out of a swing it reads;
   // counter: chance to strike out of the evade / a block. caution: HP share below which it turns careful.
   W: { name: "Watchman", hp: 25, runes: 30, r: 0.4, walk: 1.35, run: 3.4, turn: 5, sight: 11, cone: 0.15, hear: 6,
-    keep: [1.9, 2.8], circle: 1.15, shield: 0.55, flinch: 0.5, rest: [0.7, 1.6], react: 0.26, evade: 0.25, counter: 0.55,
+    keep: [2.0, 3.2], circle: 0.85, shield: 0.7, flinch: 0.5, rest: [1.1, 2.2], react: 0.32, evade: 0.07, counter: 0.35, soldier: true, retreat: 0.15, drinkReach: 3.5, runPast: 8,
     caution: 0.35, slot: "front", temp: 0.32,
     moves: ["combo", "overhead", "thrust", "bash", "kick", "lunge", "sweep", "charge", "feint", "rising", "counter", "backstep", "sidestep"] },
   C: { name: "Crawler", hp: 15, runes: 20, r: 0.42, walk: 1.7, run: 4.6, turn: 9, sight: 8, cone: 0.25, hear: 5,
@@ -36,7 +38,7 @@ const FOE_TYPES = {
     caution: 0.4, slot: "back", temp: 0.35, low: true,
     moves: ["pounce", "flurry", "bite", "leap", "rake", "snap", "skitter", "hop"] },
   T: { name: "Cinder Thrower", hp: 15, runes: 45, r: 0.36, walk: 1.4, run: 2.8, turn: 6, sight: 16, cone: 0.1, hear: 6,
-    keep: [7, 11], circle: 1.0, shield: 0, flinch: 0.5, rest: [0.9, 1.9], react: 0.28, evade: 0.38, counter: 0.45,
+    keep: [7, 11], circle: 1.0, shield: 0, flinch: 0.5, rest: [0.9, 1.9], react: 0.3, evade: 0.3, counter: 0.4, soldier: true, retreat: 0.2,
     caution: 0.5, slot: "far", temp: 0.25, ranged: true,
     moves: ["lob", "flick", "scatter", "fan", "fireline", "flare", "panic", "knife", "backstep"] },
   // The Gaoler (0.50.0, plan: project files enemy-revamp/plan.md section 4): a 2.1 m brute with an iron hook on ~4 m of
@@ -245,7 +247,12 @@ function foesReset() {
     e.lastSeen = 0;
     e.patrolI = 0;
     e.speed = 0;
-    Object.assign(e, { fled: false, fleeing: false, cuts: [], pending: null, counterNext: false, idleGoal: null, busyW: e.busy ? 1 : 0, burstFx: false, coffinOut: null, handled: {}, retreated: false, alerted: false, strafe: 0 });
+    Object.assign(e, { fled: false, fleeing: false, cuts: [], pending: null, counterNext: false, idleGoal: null, busyW: e.busy ? 1 : 0, burstFx: false, coffinOut: null, handled: {}, retreated: false, alerted: false, strafe: 0, wakeAt: 0, shouter: false, readNext: 0, drift: 0, driftT: 0, menaceAt: 0 });
+    e.react = null;
+    e.gsta = undefined;
+    e.ragdoll = false;
+    e.tracked = false;
+    if (e.f && typeof collapseStop === "function") collapseStop(e.f);
     if (e.f) {
       e.f.rig.visible = e.state !== "perched";
       e.f.rig.position.copy(e.p);
@@ -293,12 +300,26 @@ function foeWake(e, quiet) {
   if (quiet) return;
   if (!e.alerted) {
     e.alerted = true;
-    sound(e.type === "C" ? 420 : 150, 0.35, "sawtooth", 0.03, e.type === "C" ? 760 : 110);
+    e.shouter = e.D.soldier && was !== e.state; // the one who saw you shouts and points (foe-anim.js alertPoint)
+    if (e.D.soldier) foeShout(e);
+    else sound(e.type === "C" ? 420 : 150, 0.35, "sawtooth", 0.03, e.type === "C" ? 760 : 110);
   }
   for (const o of FOES) {
     if (o === e || o.state === "dead" || o.state === "perched") continue;
     if (o.room === e.room && o.state === "idle" && o.p.distanceTo(e.p) < FOE.wakeRadius) foeWake(o, true);
+    // The shout carries (Gatefront): anyone idle within FOE.shout m on this level turns out about a second later;
+    // a sleeper only if it is close.
+    else if (e.D.soldier && !o.D.boss && Math.abs(o.p.y - e.p.y) < 3 && !o.wakeAt && (o.room === e.room || foeCanSee(o, e.p))) {
+      const dd = o.p.distanceTo(e.p);
+      if (((o.state === "idle" || o.state === "return") && dd < FOE.shout) || (o.state === "asleep" && dd < FOE.shoutSleep)) o.wakeAt = elapsed + 0.8 + Math.random() * 0.45;
+    }
   }
+}
+// "There!": a rising shout (a voice is the lore thread's; this is a synth bark) and the clang of a shield.
+function foeShout(e) {
+  const vol = clamp(1 - flatDist(e.p, player) / 25, 0.2, 1);
+  sound(190, 0.32, "sawtooth", 0.05 * vol, 260);
+  setTimeout(() => sound(250, 0.22, "sawtooth", 0.04 * vol, 170), 170);
 }
 
 // ---- movement ----
@@ -358,7 +379,11 @@ function foeAttackUpdate(e, dt) {
   const t0 = m.t;
   m.t += dt;
   const toP = direction(e.p, player);
-  if (m.t < M.track || (M.track2 && m.t > M.track2[0] && m.t < M.track2[1])) e.yaw = turn(e.yaw, toP, dt * (m.t < M.track * 0.6 ? 6 : 3));
+  // Commitment (foe-react.js FOE_COMMIT): full tracking through ~40% of the wind-up, then at most 90 deg/s, so the
+  // swing goes where it was aimed. The Gaoler keeps his measured tracking.
+  const commitAt = FOE_COMMIT.on && !e.D.boss ? Math.min(M.track, (M.hit || M.track) * FOE_COMMIT.at) : M.track;
+  if (m.t < commitAt || (M.track2 && m.t > M.track2[0] && m.t < M.track2[1])) e.yaw = turn(e.yaw, toP, dt * (m.t < M.track * 0.6 ? 6 : 3));
+  else if (m.t < M.track) e.yaw = turn(e.yaw, toP, dt * FOE_COMMIT.cap);
   for (const [a, b, dist, side] of M.step || []) {
     const u0 = clamp((t0 - a) / (b - a), 0, 1),
       u1 = clamp((m.t - a) / (b - a), 0, 1);
@@ -420,7 +445,7 @@ function foeAttackUpdate(e, dt) {
 }
 // Is this foe open for an opening cut right now? (recovering after its swing, or staggered)
 function foeExposed(e) {
-  return (e.move && e.move.t >= e.move.M.open && e.move.M.kind !== "evade") || e.state === "stagger";
+  return (e.move && e.move.t >= e.move.M.open && e.move.M.kind !== "evade") || foeReactOpen(e);
 }
 // Stepping clear of a cut (an evade's early part): the blade finds nothing.
 function foeEvading(e) {
@@ -570,7 +595,9 @@ function foeStruck(e, M) {
     from = direction(e.p, player);
   // A Watchman's raised shield, facing the cut, takes a light one; a heavy breaks his guard.
   const shielded = e.D.shield && e.guardUp > 0.6 && !e.move && e.state !== "stagger" && Math.cos(from - e.yaw) > 0.45 && Math.random() < e.D.shield;
-  if (shielded && !heavy) {
+  // The shield's stamina (foe-react.js): blocked cuts wear it down; empty, or a heavy, and the guard breaks.
+  const guardBroke = shielded && (heavy || foeGuardSpend(e, FOE_SHIELD_STA.light * (attack && attack.move === "sprint" ? 1.5 : 1)));
+  if (shielded && !guardBroke) {
     e.guardJolt = 0.35;
     e.hp -= M.damage * 0.2 * mightMul();
     if (e.hp <= 0) return foeDie(e);
@@ -582,7 +609,7 @@ function foeStruck(e, M) {
     foeBrainBlocked(e);
     return;
   }
-  const exposed = foeExposed(e) || shielded;
+  const exposed = foeExposed(e);
   const damage = (exposed ? M.opening : M.damage) * mightMul();
   e.hp -= damage;
   const at = e.p.clone();
@@ -601,13 +628,11 @@ function foeStruck(e, M) {
   if (armored) return;
   // Poise (the Gaoler): only a heavy or the poise-th cut inside 2.5 s makes him flinch.
   if (e.D.poise && !heavy && e.cuts.filter((t) => elapsed - t < 2.5).length < e.D.poise) return;
-  if (e.move) e.token = false;
-  e.move = null;
-  e.state = "stagger";
-  e.t = 0;
-  e.reel = null;
-  e.flinch = shielded ? 1.0 : e.D.flinch + (heavy ? 0.25 : 0);
-  e.flinchFrom = from;
+  e.reel = null; // parry.js reels end on a fresh cut
+  const recent = e.cuts.filter((t) => elapsed - t < FOE_STUMBLE.within).length;
+  const sprint = !!(attack && /^sprint/.test(attack.move));
+  if (guardBroke) sfxBlock(1), sparks(e.p.clone().add(vec(Math.sin(e.yaw) * 0.45, 1.25, Math.cos(e.yaw) * 0.45)), vec(-Math.sin(from), 0.3, -Math.cos(from)), 1.2);
+  foeReact(e, foeReactKind(e, { heavy, sprint, guardBroke, recent }), from);
 }
 function foeDie(e) {
   e.state = "dead";
@@ -615,6 +640,8 @@ function foeDie(e) {
   e.move = null;
   e.token = false;
   e.deadFrom = direction(e.p, player);
+  e.react = null;
+  e.ragdoll = foeCollapseStart(e); // the shared ragdoll (foe-react.js); else the keyed fall in foe-anim.js
   if (foeLock === e) (foeLock = null), lockFoeDied(); // lock-on.js: auto lock the next one
   gainRunes(e.D.runes, e.D.name);
   if (e.type === "G") gaolerDied(e); // stays dead, lifts the fog and the portcullis (foe-gaoler.js)
@@ -678,6 +705,11 @@ function foesUpdate(dt) {
     e.active = live;
     if (!live) continue;
     e.t += dt;
+    foeGuardUpdate(e, dt);
+    if (e.wakeAt && elapsed >= e.wakeAt) {
+      e.wakeAt = 0;
+      if (e.state === "idle" || e.state === "return" || e.state === "asleep") foeWake(e, true), (e.lastSeen = elapsed);
+    }
     const d = flatDist(e.p, player);
     switch (e.state) {
       case "dead":
@@ -753,21 +785,24 @@ function foesUpdate(dt) {
         e.yaw = turn(e.yaw, direction(e.p, player), dt * 6);
         if (!e.alertFx && e.t > 0.3) {
           e.alertFx = true;
-          if (e.type === "W") sfxBlock(0.35);
+          if (e.type === "W" && !e.shouter) sfxBlock(0.35);
           if (e.type === "T") sparks(e.p.clone().add(vec(0, 1.3, 0)), vec(0, 1, 0), 0.5);
         }
-        if (e.t > (e.type === "C" ? 0.45 : e.type === "T" && flatDist(e.p, player) < 4 ? 0.3 : 0.6)) (e.state = "fight"), (e.alertFx = false), (e.cool = Math.min(e.cool, 0.2));
+        if (e.t > (e.type === "C" ? 0.45 : e.type === "T" && flatDist(e.p, player) < 4 ? 0.3 : e.shouter ? 0.95 : 0.6)) (e.state = "fight"), (e.alertFx = false), (e.shouter = false), (e.cool = Math.max(Math.min(e.cool, 0.2), e.D.soldier ? 0.6 : 0));
         break;
       case "stagger":
-        e.flinch -= dt;
-        // Parried: driven back a step (0.3 m) over the first 0.45 s (parry.js).
-        if (e.reel === "parried" || e.reel === "broken" || e.reel === "shoved") {
-          const want = (e.reel === "shoved" ? 0.45 : 0.3) * ease(clamp(e.t / 0.45, 0, 1)),
-            a = direction(player, e.p);
-          if (want > (e.reelPushed || 0)) foeStep(e, Math.sin(a) * (want - e.reelPushed), Math.cos(a) * (want - e.reelPushed)), (e.reelPushed = want);
-        }
-        if (e.reel === "impaled") e.yaw = direction(e.p, player);
-        if (e.flinch <= 0) (e.state = "fight"), (e.reel = null), (e.cool = Math.min(e.cool, 0.25));
+        if (e.reel) {
+          // a parry's reel (parry.js) keeps its own timing; every other hit is a Gatefront reaction (foe-react.js)
+          e.flinch -= dt;
+          // Parried: driven back a step (0.3 m) over the first 0.45 s (parry.js).
+          if (e.reel === "parried" || e.reel === "broken" || e.reel === "shoved") {
+            const want = (e.reel === "shoved" ? 0.45 : 0.3) * ease(clamp(e.t / 0.45, 0, 1)),
+              a = direction(player, e.p);
+            if (want > (e.reelPushed || 0)) foeStep(e, Math.sin(a) * (want - e.reelPushed), Math.cos(a) * (want - e.reelPushed)), (e.reelPushed = want);
+          }
+          if (e.reel === "impaled") e.yaw = direction(e.p, player);
+          if (e.flinch <= 0) (e.state = "fight"), (e.reel = null), (e.cool = Math.min(e.cool, 0.25));
+        } else foeReactUpdate(e, dt);
         break;
       case "attack":
         foeAttackUpdate(e, dt);

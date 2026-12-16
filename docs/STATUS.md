@@ -36,6 +36,7 @@ with the officer and Iven rebuilt on real skeletons.
    review/parry-0493, both rebased onto the Gaoler 0.50.0 as 0.50.1 on review/parry-0501 (src/combat/parry.js `PARRY`, OFFICER_MOVES.riposte, check tools/review/parry.py). Awaiting
    Reid's playtest; both go onto the testing branch review/zone1-enemies-0470 when he OKs (not main).
 0. **Enemy revamp** 0.50.1 (Gaoler with Astra G6-G9 timings, fireballs, shield fix; next: Gatefront plan, project files enemy-revamp/gatefront-plan.md, awaiting Reid) on review/zone1-enemies-0470 (plan: project files enemy-revamp/plan.md): weapon hitboxes
+0. **Enemy revamp** 0.51.1 (Gatefront builds 1-2: reactions, commitment, collapse deaths, ER strafe, soldier brain, alerts, officer shield on Watchmen; next 0.51.2-3 attacks, then the Gaoler rework with his own fitted rig (Reid chose it; plan: project files enemy-revamp/gaoler-rework-plan.md); plan: project files enemy-revamp/gatefront-plan.md, approved) on review/zone1-enemies-0470 (plan: project files enemy-revamp/plan.md): weapon hitboxes
    (foe-strike.js), Astra timings (foe-timing.js), planted feet (foe-feet.js), sword/knife arm paths (foe-hands.js).
    Checks: tools/review/foe_hits.py, foe_feet.py, foes.py. NEXT: Gaoler fight 0.50.x (plan section 4, approved by Reid
    Dec 15; Astra brief enemy-revamp/astra-gaoler-brief.md for chain moves); Crawler feet (not planted yet); strafe
