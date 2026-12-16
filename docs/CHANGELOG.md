@@ -2,6 +2,14 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.53.3 · Dec 16, 2026 (review/gaoler-0530)
+- Gaoler's free (left) hand hangs at his side instead of held under his chest (Reid on 0.53.2). It swings with his momentum: a ~1 Hz pendulum at the shoulder (gaolerOffArm), driven by his surges, stops, trunk turns and spins. The swing keys no longer pose it.
+- Harder (Reid: "I also want him to be harder. Maybe add some new attacks").
+  - gsnare: crouched, the chain whipped round him at ankle height (~280 deg, body-driven). Can't be parried; roll through it. It trips you and the slam follows.
+  - ggrab: his free hand seizes you, past a raised shield, after a 0.9 m lunge that reaches ~2.3 m. He lifts you and drives you into the floor (26 damage, knockdown). A roll dodges it; a miss leaves him stumbling (open).
+  - Tuning: strings up to 5 blows (chainP 0.7), breathers 1.0-1.6 s, rest 0.15-0.4 s. Grab answers a turtled shield, snare covers his back, and barge and backhand can run into the grab.
+- Checks: grab/snare in-place test (caught at 1.4 m and 2.4 m, through a guard; snare hits front and back and leads to the slam; a roll clears it), joint locks 0 out of range, foe_feet under 3 cm, foes.py 0 failures (G8 bot 1/6, 63 HP lost).
+
 ## 0.53.2 · Dec 16, 2026 (review/gaoler-0530)
 - Gaoler joint locks (Reid on 0.53.1: "his joints need locks ... normal human range locks on each joint"). GAOLER_ROM in foe-gaoler-motion.js: every joint's rotation from rest splits into a twist about the bone and two swings, each held to a human range (shoulder 170 flex / 50 ext / 170 abd, elbow 145, knee 140, hip 120, wrist, ankle, spine, neck). Applied last, after keys, feet and arm IK. Turns are kept continuous with the last frame so a lock never flips to the far edge. Joint speed is capped (arms 1300, legs 1000, trunk 700 deg/s), so an arm-IK flip becomes a quick turn instead of a pop.
 - Before: his right shoulder, elbows, right wrist and feet reached almost a full turn. After: 0 frames out of range (new tools/review/gaoler_joints.py).

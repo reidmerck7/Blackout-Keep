@@ -509,7 +509,7 @@ function foePose(e, dt) {
       upperArmL: [0.04 * Math.sin(ph * 0.7), 0, 0.02 * Math.sin(ph * 1.9)],
     }, {}, 0, 1, acc);
   }
-  if (e.type === "G") gaolerGait(e, f, acc); // his heavy gait (foe-gaoler-moves.js)
+  if (e.type === "G") gaolerGait(e, f, acc), gaolerOffArm(e, f, dt); // his heavy gait (foe-gaoler-moves.js); the free arm swings (foe-gaoler-motion.js)
   // Busy at its prop until woken; lets go over ~0.35 s as he turns on you.
   if (e.busy) {
     const want = e.state === "idle" && e.speed === 0 && flatDist(e.p, e.home) < 0.35 ? 1 : 0;
@@ -525,7 +525,7 @@ function foePose(e, dt) {
   if (e.state === "attack" && e.move) {
     const K = FOE_KEYS[e.move.k];
     if (K) foeKeyLayer(e, K, e.move.t, dt, acc);
-    if (e.type === "G") gaolerBodyLead(e, f), gaolerCounterArm(e, f); // the body throws the arm (foe-gaoler-motion.js)
+    if (e.type === "G") gaolerBodyLead(e, f); // the body throws the arm (foe-gaoler-motion.js)
     if (e.type === "G") gaolerFinishPose(e, f, acc); // the grab and pull's ending (foe-gaoler-moves.js)
     // A held tell trembles a little.
     if (e.move.M.hold && e.move.held > 0 && e.move.held < e.move.hold) foeLayer(f, { upperArmR: [0.02 * Math.sin(clock * 37), 0, 0] }, {}, 0, 1, acc);

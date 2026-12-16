@@ -18,7 +18,7 @@ FOE_LAG_T.G = { chest: 0.035, upperChest: 0.045, neck: 0.06, head: 0.07, clavicl
 FOE_HAND_LAG.G = 0.06;
 
 // ---- arms off the body ----
-Object.assign(FOE_CARRY.G, { upperArmR: [-0.3, 0, -0.42], forearmR: [-0.75, 0, 0], upperArmL: [-0.35, 0, 0.5], forearmL: [-1.05, 0, 0] });
+Object.assign(FOE_CARRY.G, { upperArmR: [-0.3, 0, -0.42], forearmR: [-0.75, 0, 0], upperArmL: [0.04, 0, 0.3], forearmL: [-0.22, 0, 0] }); // 0.53.3: the free arm hangs by his side
 G_GUARD[0].splice(0, 3, -0.5, 1.0, 0.42); // the held hook's guard: out at his side, not on the belly
 G_GUARD2[0].splice(0, 3, -0.5, 1.0, 0.42);
 
@@ -32,15 +32,16 @@ FOE_HAND.gswing = [[0, ...G_GUARD], [0.45, [-0.75, 1.2, -0.3], [0, 0, 1]], [0.8,
   [1.05, [-0.6, 1.3, 0.55], [0, 0, 1]], [1.2, [0.05, 1.35, 0.85], [0, 0, 1]], [1.42, [0.65, 1.25, 0.3], [0, 0, 1]],
   [1.75, [0.35, 1.1, 0.45], [0, 0, 1]], [2.2, ...G_GUARD]];
 FOE_KEYS.gswing = [[0, {}],
-  [0.45, { hips: [0, -0.35, 0], spine: [0.1, -0.6, 0], chest: [0, -0.35, 0], upperArmL: [-1.0, 0, 0.35], forearmL: [-0.5, 0, 0], thighL: [-0.25, 0, 0], by: -0.12 }],
-  [0.8, { hips: [0, -0.42, 0], spine: [0.12, -0.7, 0], chest: [0, -0.4, 0], upperArmL: [-1.1, 0, 0.4], forearmL: [-0.45, 0, 0], thighL: [-0.3, 0, 0], by: -0.15 }],
-  [1.08, { hips: [0, 0.25, 0], spine: [0.2, 0.3, 0], chest: [0, 0.2, 0], upperArmL: [0.2, 0, 0.8], forearmL: [-0.9, 0, 0], by: -0.2, bz: 0.08 }],
-  [1.3, { hips: [0, 0.45, 0], spine: [0.25, 0.75, 0], chest: [0, 0.4, 0], upperArmL: [0.5, 0, 1.0], forearmL: [-0.7, 0, 0], by: -0.2 }],
+  [0.45, { hips: [0, -0.35, 0], spine: [0.1, -0.6, 0], chest: [0, -0.35, 0], thighL: [-0.25, 0, 0], by: -0.12 }],
+  [0.8, { hips: [0, -0.42, 0], spine: [0.12, -0.7, 0], chest: [0, -0.4, 0], thighL: [-0.3, 0, 0], by: -0.15 }],
+  [1.08, { hips: [0, 0.25, 0], spine: [0.2, 0.3, 0], chest: [0, 0.2, 0], by: -0.2, bz: 0.08 }],
+  [1.3, { hips: [0, 0.45, 0], spine: [0.25, 0.75, 0], chest: [0, 0.4, 0], by: -0.2 }],
   [1.75, { hips: [0, 0.3, 0], spine: [0.15, 0.4, 0], chest: [0, 0.15, 0], by: -0.12 }], [2.2, {}]];
 FOE_MOVES.gswing.hits = [[1.0, 1.55, 20, "sweep", 4.4, -1]];
 const GAOLER_SWING = { w: 2 * Math.PI * 2.0, z: 0.25, vmax: 7, out: [0.45, 0.95], back: [1.65, 2.05] };
 function gaolerSwingHook(e, m, t, hand, dt) {
-  if (t < 0.3 || t > GAOLER_SWING.back[1]) return (m.sw = null);
+  const G = m.M.sw || GAOLER_SWING; // a move's own timing (the snare, 0.53.3)
+  if (t < 0.3 || t > G.back[1]) return (m.sw = null);
   const th = Math.atan2(hand.x - e.p.x, hand.z - e.p.z);
   let S = m.sw;
   if (!S) S = m.sw = { a: th - 0.4, v: 0 };
@@ -54,12 +55,12 @@ function gaolerSwingHook(e, m, t, hand, dt) {
     S.a += S.v * h;
   }
   // Let out on the draw, reeled back after; taut with speed, sagging and low when slow.
-  const [o0, o1] = GAOLER_SWING.out,
-    [b0, b1] = GAOLER_SWING.back,
+  const [o0, o1] = G.out,
+    [b0, b1] = G.back,
     L = t < o1 ? T.MathUtils.lerp(0.7, GAOLER.swingR, ease(clamp((t - o0) / (o1 - o0), 0, 1))) : t < b0 ? GAOLER.swingR : T.MathUtils.lerp(GAOLER.swingR, 0.5, ease((t - b0) / (b1 - b0))),
     taut = clamp(Math.abs(S.v) / 6, 0, 1),
     r = L * (0.55 + 0.45 * taut),
-    p = gAround(e, S.a, r, 0.25 + 0.8 * taut);
+    p = gAround(e, S.a, r, G.low ? 0.12 + 0.15 * taut : 0.25 + 0.8 * taut);
   if (t > b0) p.lerp(hand, ease((t - b0) / (b1 - b0)) * 0.8);
   return [p, vec(Math.cos(S.a), 0, -Math.sin(S.a)).multiplyScalar(Math.sign(S.v) || 1)];
 }
@@ -84,13 +85,43 @@ function gaolerBodyLead(e, f) {
     y = w * 0.4 * clamp(Math.atan2(H.x, H.z) - g, -1.8, 1.8);
   for (const [j, s] of [["hips", 0.4], ["spine", 0.35], ["chest", 0.25]]) if (f.ctrl[j]) f.ctrl[j].quaternion.multiply(_fq.setFromEuler(_fe.set(0, y * s, 0)));
 }
-// ---- the left arm counter-swings against his turn ----
-function gaolerCounterArm(e, f) {
-  const S = e.spr,
-    tw = S ? (S.spine ? S.spine.x[1] : 0) + (S.chest ? S.chest.x[1] : 0) : 0,
-    vt = S ? (S.spine ? S.spine.v[1] : 0) : 0;
-  if (!f.ctrl.upperArmL || Math.abs(tw) + Math.abs(vt) < 0.02) return;
-  f.ctrl.upperArmL.quaternion.multiply(_fq.setFromEuler(_fe.set(clamp(0.7 * tw, -0.8, 0.8), 0, clamp(0.12 * Math.abs(vt), 0, 0.6))));
+// ---- the free (left) arm hangs at his side and swings with his momentum (0.53.3) ----
+// Reid on 0.53.2: "I don't like how his non dominant hand hangs under his chest, as if he keeps it pulled up. Have it
+// by his side and incorporate it into the momentum of his animations." A pendulum at the shoulder (~1 Hz, light
+// damping) driven by what his body does: it lags back when he surges forward, flies forward when he stops, swings
+// across when his trunk turns, and flies out in a fast turn. Keys that use the arm (the barge's guard, the throw)
+// still pose it on top.
+const GAOLER_OFFARM = { w: 2 * Math.PI * 1.0, z: 0.18, acc: 1.4, twist: 0.5, spin: 0.4 };
+function gaolerOffArm(e, f, dt) {
+  const c = f.ctrl.upperArmL;
+  if (!c || dt <= 0 || dt > 0.1 || e.state === "dead") return;
+  const S = f.offArm || (f.offArm = { x: 0, z: 0, vx: 0, vz: 0, y: null, w: 0, p: e.p.clone(), v: new T.Vector3() });
+  const sp = e.spr || {},
+    yaw = e.yaw + (sp.hips ? sp.hips.x[1] : 0) + (sp.spine ? sp.spine.x[1] : 0) + (sp.chest ? sp.chest.x[1] : 0);
+  if (S.y === null) S.y = yaw;
+  const w = Math.atan2(Math.sin(yaw - S.y), Math.cos(yaw - S.y)) / dt,
+    al = clamp((w - S.w) / dt, -80, 80),
+    v = e.p.clone().sub(S.p).divideScalar(dt),
+    a = v.clone().sub(S.v).divideScalar(dt);
+  S.y = yaw;
+  S.w = w;
+  S.p.copy(e.p);
+  S.v.copy(v);
+  const fw = clamp(a.x * Math.sin(e.yaw) + a.z * Math.cos(e.yaw), -25, 25),
+    lat = clamp(a.x * Math.cos(e.yaw) - a.z * Math.sin(e.yaw), -25, 25), // + = toward his left
+    O = GAOLER_OFFARM,
+    K = O.w * O.w,
+    C = 2 * O.z * O.w,
+    n = Math.ceil(dt / 0.01),
+    h = dt / n;
+  for (let i = 0; i < n; i++) {
+    S.vx += (-K * S.x - C * S.vx + O.acc * fw - O.twist * al) * h;
+    S.vz += (-K * S.z - C * S.vz - O.acc * lat + O.spin * w * w) * h;
+    S.x = clamp(S.x + S.vx * h, -1.2, 0.9);
+    S.z = clamp(S.z + S.vz * h, -0.15, 1.0);
+  }
+  c.quaternion.multiply(_fq.setFromEuler(_fe.set(S.x, 0, S.z)));
+  if (f.ctrl.forearmL) f.ctrl.forearmL.quaternion.multiply(_fq.setFromEuler(_fe.set(-0.35 * Math.abs(S.x), 0, 0))); // the elbow gives
 }
 
 // ---- no pops: the hook eases from where it was when it changes between hung, held and thrown ----
@@ -292,3 +323,82 @@ function gaolerLimits(f, dt = 1 / 60) {
     pr.r.copy(x).multiplyScalar(cx).addScaledVector(s, cs);
   }
 }
+
+// ---- harder (0.53.3, Reid: "I also want him to be harder. Maybe add some new attacks") ----
+// The snare: crouched low, the chain let out and whipped round him at ankle height (~280 deg, the body drives it and
+// the hook whips on past). Can't be parried or blocked low; roll through it. It trips: down, and the slam follows.
+// The grab: his free hand. A short lunge and he seizes you (goes past a raised shield), hauls you up off your feet
+// and drives you into the floor. Roll away or sidestep; a miss leaves him stumbling forward (an opening).
+Object.assign(FOE_MOVES, {
+  gsnare: { dur: 2.3, track: 0.5, range: [0, 3.8], open: 1.75, hit: 1.0, kind: "attack", parry: false, hook: "swing", by: ["hook", "chain"], knock: 1,
+    sw: { out: [0.35, 0.85], back: [1.6, 2.0], low: true }, hits: [[0.92, 1.5, 14, "kick", 3.8, -1]], step: [[0.75, 1.05, 0.35]],
+    update: (e, m) => {
+      if (m.landed && !m.thenSet && knockActive()) (m.thenSet = true), (e.nextMove = "gslam"); // tripped: the slam
+    } },
+  ggrab: { dur: 2.1, track: 0.55, range: [0, 1.9], open: 0.8, hit: 0.6, kind: "attack", parry: false, armor: [0.35, 0.65], hits: [], step: [[0.38, 0.66, 0.9]],
+    update: (e, m, t0, dt) => gaolerGrab(e, m, dt) },
+});
+for (const k of ["gsnare", "ggrab"]) FOE_MOVES[k].key = k;
+
+FOE_HAND.gsnare = [[0, ...G_GUARD], [0.45, [-0.7, 0.65, -0.4], [0, 0, 1]], [0.72, [-0.75, 0.6, -0.45], [0, 0, 1]],
+  [0.92, [-0.6, 0.55, 0.5], [0, 0, 1]], [1.05, [0.05, 0.5, 0.85], [0, 0, 1]], [1.2, [0.7, 0.55, 0.3], [0, 0, 1]],
+  [1.45, [0.55, 0.75, 0.0], [0, 0, 1]], [2.3, ...G_GUARD]];
+FOE_KEYS.gsnare = [[0, {}],
+  [0.45, { hips: [0, -0.4, 0], spine: [0.45, -0.6, 0], chest: [0.1, -0.3, 0], thighL: [-0.7, 0, 0.1], shinL: [0.9, 0, 0], thighR: [-0.5, 0, -0.1], shinR: [0.7, 0, 0], by: -0.38 }],
+  [0.72, { hips: [0, -0.5, 0], spine: [0.5, -0.7, 0], chest: [0.1, -0.35, 0], thighL: [-0.75, 0, 0.1], shinL: [0.95, 0, 0], thighR: [-0.55, 0, -0.1], shinR: [0.75, 0, 0], by: -0.42 }],
+  [0.95, { hips: [0, 0.3, 0], spine: [0.5, 0.35, 0], chest: [0.1, 0.2, 0], thighL: [-0.7, 0, 0.1], shinL: [0.9, 0, 0], by: -0.42 }],
+  [1.2, { hips: [0, 0.6, 0], spine: [0.45, 0.75, 0], chest: [0.1, 0.4, 0], thighR: [-0.6, 0, -0.1], shinR: [0.8, 0, 0], by: -0.4 }],
+  [1.6, { hips: [0, 0.35, 0], spine: [0.3, 0.4, 0], by: -0.25 }], [2.3, {}]];
+FOE_KEYS.ggrab = [[0, {}],
+  [0.38, { spine: [0.2, 0.35, 0], chest: [0, 0.2, 0], upperArmL: [0.45, 0, 0.35], forearmL: [-0.6, 0, 0], thighR: [-0.3, 0, 0], by: -0.15 }],
+  [0.6, { spine: [0.45, -0.25, 0], chest: [0.1, -0.15, 0], upperArmL: [-1.45, 0, 0.1], forearmL: [-0.15, 0, 0], neck: [-0.25, 0, 0], by: -0.22, bz: 0.12 }, "in"],
+  [0.75, { spine: [0.4, -0.2, 0], upperArmL: [-1.35, 0, 0.1], forearmL: [-0.35, 0, 0], by: -0.2 }, "out"],
+  [1.25, { spine: [-0.25, 0, 0], chest: [-0.1, 0, 0], upperArmL: [-2.5, 0, 0.1], forearmL: [-0.5, 0, 0], upperArmR: [-0.6, 0, -0.5], by: 0.02 }],
+  [1.42, { spine: [0.65, 0, 0], chest: [0.2, 0, 0], neck: [-0.3, 0, 0], upperArmL: [-0.7, 0, 0.1], forearmL: [-0.2, 0, 0], by: -0.35 }, "in"],
+  [1.7, { spine: [0.5, 0, 0], upperArmL: [-0.5, 0, 0.2], by: -0.3 }, "out"], [2.1, {}]];
+// The grab: caught at 0.6 if you're in front of his hand and not rolling; held, lifted, then driven down at 1.42.
+const GAOLER_GRAB = { at: 0.6, reach: 1.75, cos: 0.55, hold: 0.95, slam: 1.42, dmg: 26, miss: 1.55 };
+function gaolerGrab(e, m, dt) {
+  const G = GAOLER_GRAB,
+    t = m.t;
+  if (m.grab === undefined && t >= G.at) {
+    const d = flatDist(e.p, player),
+      ok = d < G.reach && Math.cos(direction(e.p, player) - e.yaw) > G.cos && Math.abs(player.y - e.p.y) < 1.2 && roll <= 0 && hp > 0 && !knockActive();
+    m.grab = ok;
+    if (ok) {
+      sfxBlock && sfxBlock(0.25);
+      sound(80, 0.3, "square", 0.06, 50);
+      event("gaoler grab");
+    } else m.t = Math.max(m.t, G.miss); // a miss: he stumbles on through it (the keys' recovery)
+  }
+  if (m.grab && t < G.slam) {
+    // Held at his fist, a stride ahead, facing him.
+    const want = e.p.clone().addScaledVector(gFwd(e), G.hold);
+    zoneBlock(player, vec(want.x - player.x, 0, want.z - player.z));
+    knight.rig.rotation.y = direction(player, e.p);
+  }
+  if (m.grab && !m.slammed && t >= G.slam) {
+    m.slammed = true;
+    guarding = 0; // seized: the shield is no use
+    hurt = 0;
+    roll = 0;
+    const r = injure(G.dmg, "slam", e.p, e);
+    if (r) m.landed = true;
+    if (r === "hit" && hp > 0) knockPlayer(e.p);
+    sparks(player.clone().setY(e.p.y + 0.1), vec(0, 1, 0), 1);
+    foeBrainLanded(e, r);
+  }
+}
+FOE_TYPES.G.moves.push("gsnare", "ggrab");
+FOE_MOVES.gsweep.chain.push("gsnare");
+FOE_MOVES.gbarge.chain.push("ggrab");
+FOE_MOVES.gback.chain.push("ggrab");
+Object.assign(FOE_TYPES.G, { rest: [0.15, 0.4], chainP: 0.7 });
+Object.assign(GAOLER_STRING, { max: 5, breather: [1.0, 1.6] });
+{
+  const A = FOE_TYPES.G.ans, back = A.back, turtle = A.turtle, counter = A.counter;
+  A.back = (d) => (d < 3.4 && Math.random() < 0.5 ? "gsnare" : back(d)); // behind him: the snare covers his back too
+  A.turtle = (d) => (d < 1.9 && Math.random() < 0.65 ? "ggrab" : turtle(d)); // a raised shield: he takes hold of you
+  A.counter = (d) => (d < 1.8 && Math.random() < 0.3 ? "ggrab" : counter(d));
+}
+gaolerCurves("gsnare");

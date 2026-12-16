@@ -401,6 +401,7 @@ function foeAttackUpdate(e, dt) {
   const drive = (M.hit || (M.throws && M.throws[0].at) || 0) - 0.18;
   if (!e.effortDone && M.kind !== "evade" && m.t >= drive) (e.effortDone = true), foeSfxEffort(e, M.hits.some((h) => h[2] >= 16));
   if (M.hook) gaolerHookMove(e, m, t0, dt); // the chain-hook's own flight, catch and pull (foe-gaoler.js)
+  if (M.update) M.update(e, m, t0, dt); // a move's own logic (the Gaoler's grab and snare, foe-gaoler-motion.js)
   // A flurry stops when he rolls away from it (Carrion Crow pecks stop short too).
   if (M.stopOnRoll && roll > 0 && m.t > M.hits[0][1] && m.t < M.hits[M.hits.length - 1][0]) m.t = Math.max(m.t, M.open);
   if (M.key === "gcast" && m.finish === undefined) m.finish = gaolerFinishPick(e); // foe-gaoler-moves.js
