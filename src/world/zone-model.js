@@ -249,7 +249,15 @@ function zoneMechReady(gltf) {
       o.receiveShadow = true;
     }
   });
-  for (const name of ["door_leaf", "portcullis", "coffin_lid", "rail"]) src[name] = gltf.scene.getObjectByName(name);
+  for (const name of ["door_leaf", "portcullis", "coffin_lid", "rail", "chest_base", "chest_lid", "column"]) src[name] = gltf.scene.getObjectByName(name);
+  ZONE_MECH.src = src; // chests (chests.js) clone the base and lid
+  // P5's chipped column: the chapel ring column's recipe at 6.6 m (0.52.0) replaces the greybox cylinder.
+  if (src.column && typeof zoneColumn !== "undefined") {
+    zoneColumn.children.forEach((c) => (c.visible = false));
+    const c = src.column.clone();
+    c.traverse((o) => o.isMesh && (o.castShadow = true));
+    zoneColumn.add(c);
+  }
   const brick = zoneArtMaterial("brick", null);
   brick.color.setHex(0x55524e);
   const ghost = () => Object.assign(new T.Object3D(), { visible: false });

@@ -1,12 +1,14 @@
-"""Zone 1 moving pieces (0.48.3): plank door leaf, portcullis, coffin lid, rail -> assets/zone1/mech.glb.
+"""Zone 1 moving pieces (0.48.3): plank door leaf, portcullis, coffin lid, rail; 0.52.0: chest base + lid
+-> assets/zone1/mech.glb.
 
 Run:  python3 -I zone1_mech.py   (bpy as a module)
 Each piece is an empty named after it with child meshes "<piece>_<kit>" (kit = wood / rust / block): the game
 (zone-model.js zoneMech) gives each child the zone's kit material for that name, unlit by the bake (they move).
 Pivots: door_leaf at its hinge, bottom (leaf runs +X 1.8 m, up 4 m, 0.12 thick about Y=0);
-portcullis bottom-centre (4 x 4 m, in the XZ plane); coffin_lid centred under its bottom face; rail bottom-centre (4 m).
+portcullis bottom-centre (4 x 4 m, in the XZ plane); coffin_lid centred under its bottom face; rail bottom-centre (4 m);
+column bottom-centre, 6.6 m up; chest_base bottom-centre (0.9 x 0.56 x 0.44, front -Y); chest_lid at its hinge (back top edge), the lid running toward -Y.
 """
-import math, os, random
+import math, os, random, sys
 import bpy, bmesh
 from mathutils import Vector, Matrix
 
@@ -130,6 +132,80 @@ for z in (0.55, 1.02):
     box(rail, "wood", (0, 0, z), (4.0, 0.1, 0.12), rot=(0, rnd.uniform(-0.02, 0.02), 0), bevel=0.012, jitter=0.01)
 box(rail, "rust", (0, -0.06, 0.79), (3.9, 0.012, 0.02))
 
+
+# ---- chest: an iron-bound strongbox of the watch. Base 0.9 x 0.56 x 0.44, front toward -Y ----
+cb = piece("chest_base")
+CW, CD, CH = 0.9, 0.56, 0.44
+for i in range(4):  # side boards, stacked
+    z = 0.055 + i * 0.105
+    box(cb, "wood", (0, -CD / 2 + 0.02, z), (CW - 0.02, 0.04, 0.1), bevel=0.008, jitter=0.002)
+    box(cb, "wood", (0, CD / 2 - 0.02, z), (CW - 0.02, 0.04, 0.1), bevel=0.008, jitter=0.002)
+    box(cb, "wood", (-CW / 2 + 0.02, 0, z), (0.04, CD - 0.06, 0.1), bevel=0.008, jitter=0.002)
+    box(cb, "wood", (CW / 2 - 0.02, 0, z), (0.04, CD - 0.06, 0.1), bevel=0.008, jitter=0.002)
+box(cb, "wood", (0, 0, 0.03), (CW - 0.06, CD - 0.06, 0.04))                       # floor
+box(cb, "block", (0, 0, CH - 0.12), (CW - 0.1, CD - 0.1, 0.02))                   # dark inside
+for x in (-CW / 2 + 0.03, CW / 2 - 0.03):                                         # corner irons
+    for y in (-CD / 2 + 0.03, CD / 2 - 0.03):
+        box(cb, "rust", (x, y, CH / 2), (0.07, 0.07, CH + 0.01), bevel=0.01)
+for x in (-0.24, 0.24):                                                           # bands round the body
+    box(cb, "rust", (x, -CD / 2 - 0.004, CH / 2), (0.06, 0.012, CH), bevel=0.004)
+    box(cb, "rust", (x, CD / 2 + 0.004, CH / 2), (0.06, 0.012, CH), bevel=0.004)
+box(cb, "rust", (0, -CD / 2 - 0.01, CH - 0.07), (0.12, 0.02, 0.13), bevel=0.006)   # hasp plate
+box(cb, "block", (0, -CD / 2 - 0.022, CH - 0.08), (0.016, 0.004, 0.04))           # keyhole
+for x in (-CW / 2 - 0.012, CW / 2 + 0.012):                                       # side handles
+    torus(cb, "rust", (x, 0, CH * 0.62), 0.05, 0.009)
+cl = piece("chest_lid")  # hinge at y=0, z=0; lid spans y -CD..0, rounded top
+for i in range(5):
+    a0 = math.pi * i / 5
+    a = math.pi * (i + 0.5) / 5
+    y = -CD / 2 - math.cos(a) * (CD / 2 - 0.02)
+    z = 0.02 + math.sin(a) * 0.1
+    box(cl, "wood", (0, y, z), (CW - 0.02, CD / 5 + 0.01, 0.035), rot=(-(a - math.pi / 2), 0, 0), bevel=0.006, jitter=0.002)
+for x in (-0.24, 0.24):
+    for i in range(5):
+        a = math.pi * (i + 0.5) / 5
+        y = -CD / 2 - math.cos(a) * (CD / 2 + 0.0)
+        z = 0.04 + math.sin(a) * 0.11
+        box(cl, "rust", (x, y, z), (0.06, CD / 5 + 0.012, 0.012), rot=(-(a - math.pi / 2), 0, 0), bevel=0.003)
+for x in (-CW / 2 + 0.01, CW / 2 - 0.01):
+    box(cl, "wood", (x, -CD / 2, 0.05), (0.03, CD - 0.02, 0.08))                  # end caps
+box(cl, "rust", (0, -CD + 0.005, 0.0), (0.09, 0.016, 0.12), bevel=0.005)          # hasp tongue
+
+
+# ---- column (0.52.0, P5 the chipped column; Reid: "a detailed column, pull one from the Iven arena"): the chapel's
+# ring column recipe (chapel_build.py) at 6.6 m: plinth slabs, moulded base, drums, eight colonnettes jointed in
+# three lengths, capital and impost, cut by the stone kit. Bottom-centre at the origin, standing up (+Z).
+sys.path.insert(0, os.path.join(HERE, "..", "kit"))
+import stone_kit as SK
+co = piece("column")
+def take(ob):
+    bm = bm_for(co, "block")
+    tmp = bmesh.new(); tmp.from_mesh(ob.data)
+    for v in tmp.verts: v.co = ob.matrix_world @ v.co
+    me = bpy.data.meshes.new("t"); tmp.to_mesh(me); tmp.free()
+    bm.from_mesh(me)
+    bpy.data.meshes.remove(me); bpy.data.objects.remove(ob)
+cr = random.Random(5)
+TOPC = 6.6
+for za, zb in ((-0.95, 0.02), (0.02, 0.95)):
+    take(SK.cut_stone((1.9, 0.5, zb - za - 0.006), SK.rigid((0, 0.2, (za + zb) / 2)), 2001, chip=0.04, decimate=0.25))
+take(SK.cut_drum(0.88, 0.23, SK.rigid((0, 0.565, 0)), 2002, 32, 0.76 / 0.88, chip=0.025, hide=("down",)))
+cuts = [0.68]
+while cuts[-1] < 5.95 - 0.6: cuts.append(min(5.95, cuts[-1] + cr.uniform(0.9, 1.25)))
+cuts[-1] = 5.95
+for k, (a, b) in enumerate(zip(cuts, cuts[1:])):
+    take(SK.cut_drum(0.6 - 0.02 * (a - 0.68) / 5.3, b - a - 0.008, SK.rigid((0, (a + b) / 2, 0)), 2010 + k, 28, chip=0.022, decimate=0.3, hide=("down", "up")))
+for k in range(8):
+    a = k * math.pi / 4 + math.pi / 8
+    cx, cz = 0.6 * math.cos(a), 0.6 * math.sin(a)
+    j = [0.68, cr.uniform(2.0, 2.4), cr.uniform(3.9, 4.3), 5.95]
+    for m, (y0, y1) in enumerate(zip(j, j[1:])):
+        if k == 2 and m == 1: continue                     # the chip: one colonnette length gone
+        take(SK.cut_drum(0.14, y1 - y0 - 0.006, SK.rigid((cx, (y0 + y1) / 2, cz)), 2020 + k * 3 + m, 8, chip=0.018, spall=1, decimate=0.35, hide=("down", "up")))
+take(SK.cut_drum(0.74, 0.25, SK.rigid((0, 6.075, 0)), 2003, 32, 0.9 / 0.74, chip=0.025, hide=("down", "up")))
+take(SK.cut_stone((1.9, TOPC - 6.2, 1.9), SK.rigid((0, (6.2 + TOPC) / 2, 0)), 2004, chip=0.035, decimate=0.25))
+SMOOTH = {("column", "block")}
+
 # ---- meshes, box-projected UVs (1 / TILE per metre), export ----
 for (pname, kit), bm in MESHES.items():
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
@@ -145,7 +221,7 @@ for (pname, kit), bm in MESHES.items():
     me = bpy.data.meshes.new(pname + "_" + kit)
     bm.to_mesh(me)
     for p in me.polygons:
-        p.use_smooth = False
+        p.use_smooth = (pname, kit) in SMOOTH
     ob = bpy.data.objects.new(pname + "_" + kit, me)
     scene.collection.objects.link(ob)
     ob.parent = bpy.data.objects[pname]

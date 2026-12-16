@@ -216,6 +216,7 @@ for (const [, fid, kind, X, Y, Z, yawDeg, extra] of ZONE1.staging || []) {
     // Lying in the box (Z is its bed); climbs out over the near side, whichever way he comes from.
     e.coffinYaw = e.homeYaw;
     e.home.y -= 0.35; // the post he guards once out
+    e.bed = e.home.clone(); // 0.52.0: home moves to where he climbed out, so he never walks back into the box
   }
   if (kind === "beam") e.perchY = Math.max(1.5, extra - Z);
   if (kind === "perch") e.perchBack = foeP(extra[0], extra[1], Z);
@@ -231,6 +232,7 @@ const foeBurstKind = (e) => (e.burstFrom ? "breach" : e.burstDepth ? "water" : e
 // ---- respawn: everything back at its post (on rest, death and a new game) ----
 function foesReset() {
   for (const e of FOES) {
+    if (e.bed) e.home.copy(e.bed);
     e.p.copy(e.home);
     if (e.coffinYaw !== undefined) e.p.y += 0.35;
     e.yaw = e.homeYaw;
@@ -300,6 +302,11 @@ function foeWake(e, quiet) {
 }
 
 // ---- movement ----
+// Is a body (0.5 m) at this game spot inside one of the art pass's prop blocks?
+function foeInBlock(x, z, y) {
+  const X = x, Y = z - ZONE.oy, Z = y - ZONE.oz, r = 0.5;
+  return (ZONE1.blocks || []).some(([x0, x1, y0, y1, bz, h]) => Math.abs(bz - Z) < 1.2 && X > x0 - r && X < x1 + r && Y > y0 - r && Y < y1 + r);
+}
 function foeStep(e, dx, dz) {
   const before = e.p.clone();
   zoneBlock(e.p, vec(dx, 0, dz));
@@ -702,7 +709,11 @@ function foesUpdate(dt) {
           if (bk === "coffin") {
             // out over the long side nearer him
             const sx = Math.cos(e.coffinYaw), sz = -Math.sin(e.coffinYaw), toward = (player.x - e.home.x) * sx + (player.z - e.home.z) * sz >= 0 ? 1 : -1;
-            e.coffinOut = e.home.clone().add(vec(sx * 0.95 * toward, 0, sz * 0.95 * toward));
+            // 0.52.0: far enough out to clear the coffin's block (a 45-degree coffin's box is 2.2 m square: C6c
+            // landed inside it and was stuck)
+            let k = 0.95;
+            while (k < 2.4 && foeInBlock(e.home.x + sx * k * toward, e.home.z + sz * k * toward, e.home.y)) k += 0.1;
+            e.coffinOut = e.home.clone().add(vec(sx * k * toward, 0, sz * k * toward));
           }
         }
         const u = ease(clamp(e.t / dur, 0, 1));
@@ -713,6 +724,7 @@ function foesUpdate(dt) {
           e.p.y += 0.35 * Math.sin(Math.PI * clamp((e.t - 0.35) / 0.5, 0, 1));
         }
         if (e.t > dur) {
+          if (bk === "coffin" && e.coffinOut) e.home.copy(e.coffinOut);
           e.burstFx = false;
           e.state = "fight";
           e.cool = 0;

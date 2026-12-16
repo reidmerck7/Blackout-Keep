@@ -108,10 +108,32 @@ const zonePickups = ZONE1.pickups.filter((r) => r[1] !== "note").map(([id, kind,
   m.add(lab);
   return { id, kind, X, Y, Z, detail, m };
 });
+const ZONE_LEVER_FACE = { X1: "N", X2: "W" }, ZONE_LEVER_ROOM = { X1: 4, X2: 8 };
 // Controls: levers, valves, the bracket, the panel, the rope, the column, the Gaoler stand-in, the brazier.
 const zoneControls = ZONE1.controls.map(([id, kind, X, Y, Z, target]) => {
   const g = new T.Group();
   g.position.copy(zP(X, Y, Z));
+  if (kind === "lever") {
+    // 0.52.0: a wall lever (an iron plate, a pivot and a handle that drops when pulled), off to the side of its
+    // gate on the far side (Reid: it sat right in front of the gate).
+    const d = ZONE_DIRS[ZONE_LEVER_FACE[id] || "S"], iron = new T.MeshStandardMaterial({ color: 0x3a3632, metalness: 0.7, roughness: 0.55 });
+    g.rotation.y = Math.atan2(d[0], d[1]);
+    const plate = new T.Mesh(new T.BoxGeometry(0.34, 0.6, 0.05), iron);
+    plate.position.set(0, 1.15, -0.06);
+    g.add(plate);
+    const arm = new T.Group();
+    arm.position.set(0, 1.15, 0.02);
+    const rod = new T.Mesh(new T.CylinderGeometry(0.025, 0.03, 0.55, 8), iron);
+    rod.position.y = 0.26;
+    const grip = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, 0.16, 8), new T.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.9 }));
+    grip.rotation.z = Math.PI / 2;
+    grip.position.y = 0.55;
+    arm.add(rod, grip);
+    arm.rotation.x = 0.35;
+    g.add(arm);
+    (ZONE.rooms[ZONE_LEVER_ROOM[id]] || zoneMarkRoot).add(g);
+    return { id, kind, X, Y, Z, target, g, arm };
+  }
   const col = kind === "gaoler" ? 0x9a4ad0 : kind === "brazier" ? 0xff8030 : 0x58c070;
   const post = new T.Mesh(new T.BoxGeometry(0.18, 1.1, 0.18), new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.35 }));
   post.position.y = 0.55;
@@ -288,6 +310,7 @@ function zoneInteract() {
     if (PROG.zone.column) ZONE.open.add("P5");
     zoneColumn.rotation.z = -(Math.PI / 2) * zoneColumnT * zoneColumnT;
     zoneColumn.position.y = zgy(0) - 1.0 * zoneColumnT;
+    for (const c of zoneControls) if (c.arm) c.arm.rotation.x += ((ZONE.open.has(c.target) ? 2.6 : 0.35) - c.arm.rotation.x) * Math.min(1, dt * 6);
     for (const p of zonePickups) {
       p.m.visible = !PROG.zone.taken.includes(p.id);
       p.m.rotation.y += dt * 1.5;

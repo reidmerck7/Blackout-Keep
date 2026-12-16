@@ -80,5 +80,6 @@
   "voice/V3.mp3": "assets/voice/V3.mp3",
   "voice/V4.mp3": "assets/voice/V4.mp3",
   "voice/V5.mp3": "assets/voice/V5.mp3",
-  "voice/V6.mp3": "assets/voice/V6.mp3"
+  "voice/V6.mp3": "assets/voice/V6.mp3",
+  "elian.glb": "assets/characters/elian.glb"
 }

@@ -105,7 +105,7 @@ PICKUPS = [  # id, kind, room, XYZ, detail
     ("S6", "shard", 6, (36, 82, L), None), ("R7", "runes", 7, (53, 22, L), 120), ("R9", "runes", 9, (-56, 14, M), 100),
 ]
 CONTROLS = [  # id, kind, XYZ, what it does
-    ("X1", "lever", (-27, 76, M), "06"), ("X2", "lever", (4, 43, M), "13"), ("X3", "kick", (53, 53, -11.78), "25"),
+    ("X1", "lever", (-27, 76, M), "06"), ("X2", "lever", (9.6, 41.5, M), "13"), ("X3", "kick", (53, 53, -11.78), "25"),
     ("P1", "bracket", (-41, 58, M), "09"), ("P2a", "valve", (3, 81, M), "P2"), ("P2b", "valve", (9, 81, M), "P2"),
     ("P3", "panel", (-33, 52, M), "10"), ("P4", "rope", (49, 82, L), "20"), ("P5", "column", (15, 50, G), "P5"),
     ("G8x", "gaoler", (0, 31, M), "27"),
@@ -154,7 +154,7 @@ if "D" in FIX:  # D: campfire B2 in an alcove at the top of U7, just before the 
 if "C" in FIX:  # C: door 05 is the cellars' one-way back to the spiral foot (opened from 4a); gate 06 goes
     OPENINGS = [o for o in OPENINGS if o[0] != "06"]
     OPENINGS = swap(OPENINGS, "05", ("05", (4, 3), (-26, 84, M), 4, 4, "lever", "X1"))
-    CONTROLS = swap(CONTROLS, "X1", ("X1", "lever", (-27.5, 84, M), "05"))
+    CONTROLS = swap(CONTROLS, "X1", ("X1", "lever", (-29.5, 87.6, M), "05"))  # 0.52.0: on the side wall, off the gate
 if FIX >= set("ABCD"):  # the cross-branch timed route on the fixed layout
     ROUTE = [(10, 115.5), (6, 110.5), (-4, 110.5), (-7, 115.5), (-34, 115.5), (-34, 114), (-51.5, 114), (-51.5, 96), (-21.5, 96),
              (-54, 94), (-54, 88), (-54, 36), (-50, 38), (-45, 40), (-45, 66), (-40, 70), (-40, 76), (-34, 82), (-28.5, 84),
