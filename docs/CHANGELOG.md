@@ -2,6 +2,23 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.51.0 · Dec 16, 2026 (review/zone1-enemies-0470)
+Gatefront enemies, build 1 of 4 (approved plan, project files enemy-revamp/gatefront-plan.md B and C; beats from
+Astra's Gatefront frame study). New file src/combat/foe-react.js.
+- Hit reactions by blow and side: light flinch 0.35 s knocked away from the blow (front, rear, left, right); the
+  second cut inside 1.2 s or a running light is a stumble (two steps back, 0.5 m); a heavy plays Astra's three beats
+  (recoil, crest ~0.5 s, folded ~0.85-1.1 s, upright 1.7 s); a heavy into the shield, or the shield's stamina spent
+  (3 blocked lights), is a guard break (shield arm out, chest folds, upright 2.2 s); the sprint heavy knocks him
+  down (2.8 s with a get-up); foeReact(e, "parry") is ready for the parry thread. All but the flinch are openings,
+  and a bigger reaction is never cut short by a smaller one.
+- Commitment: soldiers track through ~40% of the wind-up, then turn at most 90 deg/s (Gaoler unchanged; ?commit=off).
+- Collapse deaths: the shared ragdoll (collapse.js script foeDeath) now works in the zone (zone floors by level,
+  walls stop the trunk); on the ground in ~0.6 s, weapon stays in hand (?foedeath=old for the keyed fall).
+- Locomotion: the officer's ER walk clip, and the ER strafe set on foes: hips open into the travel with the chest on
+  you, backpedal runs the cycle in reverse; stumbles step with real legs.
+- Checks: tools/review/foe_react.py (new), foe_sheet.py (new contact sheets: react / moves / walk); foes.py W 3/4,
+  C 0/4, T 4/4, G 4/4 (unchanged pattern); foe_feet worst slide 2 cm.
+
 ## 0.50.1 · Dec 15, 2026 (review/zone1-enemies-0470)
 Gaoler retimed from Astra's G6-G9 sheets (uploads da0d453a).
 - Chain spin: a turn every 0.30 s (was 0.7) while he walks in at ~1.4 m/s on the walk clip (no more sinking hips);

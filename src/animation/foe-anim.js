@@ -267,7 +267,7 @@ function foeKeyLayer(e, K, t, dt, acc) {
   const S = e.spr || (e.spr = {}),
     c = e.f.ctrl,
     names = new Set(Object.keys(S));
-  if (K) for (const k of K) for (const j in k[1]) names.add(j);
+  if (K) for (const k of K) for (const j in k[1]) if (j !== "bx") names.add(j); // bx: a body tip (foe-react.js)
   const kk = FOE_SPRING.w * FOE_SPRING.w,
     cc = 2 * FOE_SPRING.z * FOE_SPRING.w,
     n = Math.max(1, Math.ceil(dt / 0.02)),
@@ -344,8 +344,21 @@ function foePose(e, dt) {
       for (const [a, b, dist] of e.move.M.step || [])
         if (e.move.t > a && e.move.t < b && Math.abs(dist) / (b - a) > 2.2) hop = Math.sin((Math.PI * (e.move.t - a)) / (b - a));
   }
-  const v = e.state === "dead" ? 0 : e.state === "attack" ? travelV : e.speed;
+  // Off-move travel reads the real root motion (0.51.0), so strafes, backpedals and stumbles move the legs the way
+  // the body actually goes. The officer's ER strafe: hips opened up to ~90 deg into the travel with the chest kept
+  // on him; past ~105 deg the cycle runs in reverse (a backpedal) with the hips turned the other way.
+  const offMove = e.state !== "dead" && e.state !== "attack" && !(e.state === "stagger" && e.react && e.react.R.down);
+  const v = e.state === "dead" ? 0 : e.state === "attack" ? travelV : offMove ? Math.min(rootV, 6) : 0;
   e.v = T.MathUtils.lerp(e.v || 0, v, 1 - Math.exp(-dt * 8));
+  let hipYaw = 0;
+  if (offMove && !crawl) {
+    const ang = rootV > 0.15 ? Math.atan2(moved.x * Math.cos(e.yaw) - moved.z * Math.sin(e.yaw), moved.x * Math.sin(e.yaw) + moved.z * Math.cos(e.yaw)) : 0;
+    e.backW = T.MathUtils.lerp(e.backW || 0, rootV > 0.15 ? clamp((Math.abs(ang) - 1.85) / 0.35, 0, 1) : 0, 1 - Math.exp(-dt * 10));
+    const back = clamp(Math.atan2(Math.sin(ang - Math.PI), Math.cos(ang - Math.PI)), -1, 1);
+    const want = rootV > 0.15 ? T.MathUtils.lerp(clamp(ang, -1.6, 1.6), back, e.backW) * clamp(rootV / 0.6, 0, 1) : 0;
+    e.hipYaw = T.MathUtils.lerp(e.hipYaw || 0, want, 1 - Math.exp(-dt * 12));
+    hipYaw = e.hipYaw;
+  } else e.hipYaw = T.MathUtils.lerp(e.hipYaw || 0, 0, 1 - Math.exp(-dt * 12));
   if (crawl) {
     e.leg += (Math.abs(e.v) * dt) / 1.3;
     const ph = e.leg * Math.PI * 2,
@@ -358,11 +371,16 @@ function foePose(e, dt) {
     acc.by += 0.03 * Math.abs(Math.sin(ph)) * (amp > 0.05 ? 1 : 0);
   } else {
     const W = FOE_CLIP_W(e.v),
-      clips = officerClips.clips;
-    let stride = 1.56;
+      clips = officerClips.clips,
+      walkClip = clips.erwalk || clips.walk; // the officer's ER walk (officer-walk.js) once it is baked
+    let stride = walkClip.stride;
     if (W.run) stride = clips.run.stride;
-    else if (W.jog) stride = T.MathUtils.lerp(1.56, clips.jog.stride, W.jog);
-    e.leg += (e.v * dt) / stride;
+    else if (W.jog) stride = T.MathUtils.lerp(walkClip.stride, clips.jog.stride, W.jog);
+    if (offMove) {
+      // The cycle advances by the travel along the way the legs point: backwards in a backpedal.
+      const ly = e.yaw + e.hipYaw;
+      e.leg += rootV > 0.05 ? (moved.x * Math.sin(ly) + moved.z * Math.cos(ly)) / stride : 0;
+    } else e.leg += (e.v * dt) / stride;
     const ctrls = officerClips.controls;
     _fv.set(0, 0, 0);
     const off = new T.Vector3();
@@ -370,7 +388,7 @@ function foePose(e, dt) {
       total = 0;
     for (const k in W) {
       if (!W[k]) continue;
-      const clip = clips[k],
+      const clip = k === "walk" ? walkClip : clips[k],
         ph = k === "stand" ? 0 : e.leg;
       total += W[k];
       const s = W[k] / total;
@@ -383,11 +401,11 @@ function foePose(e, dt) {
       first = false;
     }
     c.body.position.copy(_fv);
-    // Circling sideways: turn the legs toward the travel a little.
-    if (e.state === "fight" && Math.abs(e.speed) > 0.3 && e.strafe) {
-      const side = clamp(e.strafe * 1.3, -1, 1);
-      c.hips.quaternion.premultiply(_fq.setFromAxisAngle(_fv.set(0, 1, 0), side * 0.55));
-      c.spine.quaternion.premultiply(_fq.setFromAxisAngle(_fv.set(0, 1, 0), -side * 0.45));
+    if (Math.abs(hipYaw) > 1e-3) {
+      // Hips into the travel, the chest twisted back to him (split over spine and chest like the officer's).
+      c.hips.quaternion.premultiply(_fq.setFromAxisAngle(_fv.set(0, 1, 0), hipYaw));
+      c.spine.quaternion.premultiply(_fq.setFromAxisAngle(_fv.set(0, 1, 0), -hipYaw * 0.55));
+      c.chest.quaternion.premultiply(_fq.setFromAxisAngle(_fv.set(0, 1, 0), -hipYaw * 0.4));
     }
   }
   // 2. carriage
@@ -416,7 +434,8 @@ function foePose(e, dt) {
     }
   }
   // 3. state
-  let rigY = 0;
+  let rigY = 0,
+    bodyTip = 0;
   if (e.state === "attack" && e.move) {
     const K = FOE_KEYS[e.move.k];
     if (K) foeKeyLayer(e, K, e.move.t, dt, acc);
@@ -425,7 +444,7 @@ function foePose(e, dt) {
     const air = e.move.M.air;
     if (air && e.move.t > air[0] && e.move.t < air[1]) rigY = air[2] * Math.sin((Math.PI * (e.move.t - air[0])) / (air[1] - air[0]));
   } else if (e.state === "stagger") {
-    foeKeyLayer(e, FOE_KEYS.stagger, e.t, dt, acc);
+    bodyTip = foeReactPose(e, dt, acc); // directional reactions (foe-react.js)
   } else if (e.state === "asleep" || e.state === "rise") {
     const w = e.state === "asleep" ? 1 : 1 - ease(clamp(e.t / 1.2, 0, 1));
     foeLayer(f, FOE_KEYS.sit[0][1], FOE_KEYS.sit[0][1], 0, w, acc);
@@ -468,8 +487,28 @@ function foePose(e, dt) {
   c.body.position.y += acc.by;
   c.body.position.z += acc.bz;
   if (crawl) c.body.position.y = Math.max(c.body.position.y, -0.6);
+  if (bodyTip) {
+    // Knocked over (foe-react.js knockdown): the body tips about the hips away from the blow.
+    // The body's origin is at the feet: tip about the hips instead, so "by" lowers the hips onto the floor.
+    const a = e.react ? e.react.a : 0,
+      q = _fq.setFromAxisAngle(_fv.set(Math.cos(a), 0, -Math.sin(a)), -bodyTip),
+      pivot = new T.Vector3(0, crawl ? 0.45 : 0.92, 0);
+    c.body.position.add(pivot.clone().sub(pivot.clone().applyQuaternion(q)));
+    c.body.quaternion.premultiply(q);
+  }
   // Dead: over backward, still, then sink away.
   let sink = 0;
+  if (e.state === "dead" && e.ragdoll) {
+    // The ragdoll (foe-react.js, collapse.js) drives the body; it sinks away after FOE.fade like the rest.
+    sink = clamp((e.dead - FOE.fade) / 1.2, 0, 1);
+    f.rig.position.set(e.p.x, e.p.y, e.p.z);
+    f.collapseZoneY = e.p.y;
+    collapseUpdate(f, dt);
+    c.body.position.y -= (sink * 0.6) / (f.rig.scale.y || 1);
+    if (e.type === "G") gaolerPose(e);
+    f.rig.visible = sink < 1;
+    return;
+  }
   if (e.state === "dead") {
     const u = clamp(e.dead / 0.75, 0, 1),
       fallA = (crawl ? 1.3 : 1.5) * u * u;
@@ -481,11 +520,12 @@ function foePose(e, dt) {
   }
   f.rig.position.set(e.p.x, e.p.y + rigY - sink * 0.6, e.p.z);
   f.rig.rotation.y = e.state === "dead" ? f.rig.rotation.y : e.yaw;
-  foeFeet(e, dt, Math.abs(e.v) > 0.6 || rigY > 0.02 || hop > 0); // planted feet (foe-feet.js)
+  foeFeet(e, dt, Math.abs(e.v) > 0.6 || rigY > 0.02 || hop > 0 || Math.abs(bodyTip) > 0.05); // planted feet (foe-feet.js)
   foeHands(e, dt); // weapon arm along the move's path (foe-hands.js)
   if (e.type === "G") gaolerPose(e); // the chain-hook (foe-gaoler.js)
   if (e.type === "W") foeShieldClear(e, dt); // the shield stays out of his body (foe-hands.js)
   f.rig.visible = (e.state !== "perched" || e.stage === "beam") && (e.state !== "hidden" || e.coffinYaw !== undefined) && sink < 1;
+  foeCollapseTrack(e, dt); // the pose record a death ragdoll starts from (foe-react.js)
 }
 // Health bars over hurt or held foes, and the lock marker.
 const foeBar = (() => {

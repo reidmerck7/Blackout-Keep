@@ -244,6 +244,11 @@ function foesReset() {
     e.patrolI = 0;
     e.speed = 0;
     Object.assign(e, { fled: false, fleeing: false, cuts: [], pending: null, counterNext: false, idleGoal: null, busyW: e.busy ? 1 : 0, burstFx: false, coffinOut: null, handled: {}, retreated: false, alerted: false, strafe: 0 });
+    e.react = null;
+    e.gsta = undefined;
+    e.ragdoll = false;
+    e.tracked = false;
+    if (e.f && typeof collapseStop === "function") collapseStop(e.f);
     if (e.f) {
       e.f.rig.visible = e.state !== "perched";
       e.f.rig.position.copy(e.p);
@@ -351,7 +356,11 @@ function foeAttackUpdate(e, dt) {
   const t0 = m.t;
   m.t += dt;
   const toP = direction(e.p, player);
-  if (m.t < M.track || (M.track2 && m.t > M.track2[0] && m.t < M.track2[1])) e.yaw = turn(e.yaw, toP, dt * (m.t < M.track * 0.6 ? 6 : 3));
+  // Commitment (foe-react.js FOE_COMMIT): full tracking through ~40% of the wind-up, then at most 90 deg/s, so the
+  // swing goes where it was aimed. The Gaoler keeps his measured tracking.
+  const commitAt = FOE_COMMIT.on && !e.D.boss ? Math.min(M.track, (M.hit || M.track) * FOE_COMMIT.at) : M.track;
+  if (m.t < commitAt || (M.track2 && m.t > M.track2[0] && m.t < M.track2[1])) e.yaw = turn(e.yaw, toP, dt * (m.t < M.track * 0.6 ? 6 : 3));
+  else if (m.t < M.track) e.yaw = turn(e.yaw, toP, dt * FOE_COMMIT.cap);
   for (const [a, b, dist, side] of M.step || []) {
     const u0 = clamp((t0 - a) / (b - a), 0, 1),
       u1 = clamp((m.t - a) / (b - a), 0, 1);
@@ -412,7 +421,7 @@ function foeAttackUpdate(e, dt) {
 }
 // Is this foe open for an opening cut right now? (recovering after its swing, or staggered)
 function foeExposed(e) {
-  return (e.move && e.move.t >= e.move.M.open && e.move.M.kind !== "evade") || e.state === "stagger";
+  return (e.move && e.move.t >= e.move.M.open && e.move.M.kind !== "evade") || foeReactOpen(e);
 }
 // Stepping clear of a cut (an evade's early part): the blade finds nothing.
 function foeEvading(e) {
@@ -549,7 +558,9 @@ function foeStruck(e, M) {
     from = direction(e.p, player);
   // A Watchman's raised shield, facing the cut, takes a light one; a heavy breaks his guard.
   const shielded = e.D.shield && e.guardUp > 0.6 && !e.move && e.state !== "stagger" && Math.cos(from - e.yaw) > 0.45 && Math.random() < e.D.shield;
-  if (shielded && !heavy) {
+  // The shield's stamina (foe-react.js): blocked cuts wear it down; empty, or a heavy, and the guard breaks.
+  const guardBroke = shielded && (heavy || foeGuardSpend(e, FOE_SHIELD_STA.light * (attack && attack.move === "sprint" ? 1.5 : 1)));
+  if (shielded && !guardBroke) {
     e.guardJolt = 0.35;
     e.hp -= M.damage * 0.2 * mightMul();
     if (e.hp <= 0) return foeDie(e);
@@ -561,7 +572,7 @@ function foeStruck(e, M) {
     foeBrainBlocked(e);
     return;
   }
-  const exposed = foeExposed(e) || shielded;
+  const exposed = foeExposed(e);
   const damage = (exposed ? M.opening : M.damage) * mightMul();
   e.hp -= damage;
   const at = e.p.clone();
@@ -580,12 +591,10 @@ function foeStruck(e, M) {
   if (armored) return;
   // Poise (the Gaoler): only a heavy or the poise-th cut inside 2.5 s makes him flinch.
   if (e.D.poise && !heavy && e.cuts.filter((t) => elapsed - t < 2.5).length < e.D.poise) return;
-  if (e.move) e.token = false;
-  e.move = null;
-  e.state = "stagger";
-  e.t = 0;
-  e.flinch = shielded ? 1.0 : e.D.flinch + (heavy ? 0.25 : 0);
-  e.flinchFrom = from;
+  const recent = e.cuts.filter((t) => elapsed - t < FOE_STUMBLE.within).length;
+  const sprint = !!(attack && /^sprint/.test(attack.move));
+  if (guardBroke) sfxBlock(1), sparks(e.p.clone().add(vec(Math.sin(e.yaw) * 0.45, 1.25, Math.cos(e.yaw) * 0.45)), vec(-Math.sin(from), 0.3, -Math.cos(from)), 1.2);
+  foeReact(e, foeReactKind(e, { heavy, sprint, guardBroke, recent }), from);
 }
 function foeDie(e) {
   e.state = "dead";
@@ -593,6 +602,8 @@ function foeDie(e) {
   e.move = null;
   e.token = false;
   e.deadFrom = direction(e.p, player);
+  e.react = null;
+  e.ragdoll = foeCollapseStart(e); // the shared ragdoll (foe-react.js); else the keyed fall in foe-anim.js
   if (foeLock === e) foeLock = null;
   gainRunes(e.D.runes, e.D.name);
   if (e.type === "G") gaolerDied(e); // stays dead, lifts the fog and the portcullis (foe-gaoler.js)
@@ -656,6 +667,7 @@ function foesUpdate(dt) {
     e.active = live;
     if (!live) continue;
     e.t += dt;
+    foeGuardUpdate(e, dt);
     const d = flatDist(e.p, player);
     switch (e.state) {
       case "dead":
@@ -732,8 +744,7 @@ function foesUpdate(dt) {
         if (e.t > (e.type === "C" ? 0.45 : e.type === "T" && flatDist(e.p, player) < 4 ? 0.3 : 0.6)) (e.state = "fight"), (e.alertFx = false), (e.cool = Math.min(e.cool, 0.2));
         break;
       case "stagger":
-        e.flinch -= dt;
-        if (e.flinch <= 0) (e.state = "fight"), (e.cool = Math.min(e.cool, 0.25));
+        foeReactUpdate(e, dt); // foe-react.js
         break;
       case "attack":
         foeAttackUpdate(e, dt);
