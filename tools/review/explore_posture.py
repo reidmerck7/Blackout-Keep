@@ -1,4 +1,4 @@
-"""Explore-mode posture numbers: holds W (walk) and W+Shift (sprint) out of the duel, plus idle and the locked
+"""Explore-mode posture numbers: holds W+C toggle (walk 1.75), W (run 3.05) and W+Shift (sprint 4.6) out of the duel, plus idle and the locked
 duel run for comparison, and prints trunk/neck/head lean, hip/head height, cadence, stride and foot spacing.
 Run `python3 -m http.server 8000` from the repo root first.
 usage: python3 tools/review/explore_posture.py [OUTDIR|-] [case ...]   (OUTDIR: also write one side-view sheet per case)
@@ -7,12 +7,12 @@ import asyncio, os, sys, math
 from playwright.async_api import async_playwright
 OUT = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] != "-" else None
 if OUT: os.makedirs(OUT, exist_ok=True)
-CASES = {"jitter": None, "idle": ([], False), "walk": (["KeyW"], False), "sprint": (["KeyW", "ShiftLeft"], False), "duel_run": (["KeyW"], True)}
+CASES = {"jitter": None, "idle": ([], False), "walk": (["KeyW"], False, True), "run": (["KeyW"], False), "sprint": (["KeyW", "ShiftLeft"], False), "duel_run": (["KeyW"], True)}
 SETUP = """() => { window.requestAnimationFrame = () => 0; try { begin(); } catch (e) {}
   el('hud').hidden = true; el('hint').style.display = 'none'; mode = 'play'; window.keeperAI = () => {};
   window.__reset = (duel) => { keys.clear(); attack = null; roll = 0; travelVelocity.set(0,0,0); stamina = 100; hp = 1e9;
     phase = duel ? 'duel' : 'walk'; locked = !!duel; keeper.set(-1.0, 0, duel ? -16 : -30); player.set(-1.0, 0, 4.0); };
-  window.__step = (dt) => { let left = dt; while (left > 1e-6) { const c = Math.min(1/60, left); clock += c; hp = 1e9; hurt = 0; stamina = 100; update(c); pose(c); left -= c; } };
+  window.__step = (dt) => { let left = dt; while (left > 1e-6) { const c = Math.min(1/60, left); clock += c; hp = 1e9; hurt = 0; stamina = 100; cameraYaw = 0; update(c); pose(c); left -= c; } };
   window.__shot = () => { const f = new T.Vector3(Math.sin(knight.rig.rotation.y), 0, Math.cos(knight.rig.rotation.y));
     setLens(30); camera.position.set(player.x + f.z * 4.2, 1.0, player.z - f.x * 4.2); camera.lookAt(player.x, 0.95, player.z); renderer.render(scene, camera); };
   window.__probe = () => { knight.rig.updateMatrixWorld(true); const c = knight.ctrl, W = (o) => o.getWorldPosition(new T.Vector3());
@@ -21,7 +21,9 @@ SETUP = """() => { window.requestAnimationFrame = () => 0; try { begin(); } catc
     const hq = c.head.getWorldQuaternion(new T.Quaternion()), hf = new T.Vector3(0, 0, 1).applyQuaternion(hq);
     const a = knight.legs.map(l => W(l.ankle)), sh = sl.clone().add(sr).multiplyScalar(0.5);
     const lean = (p, q) => { const d = q.clone().sub(p); return Math.atan2(d.dot(f), d.y) * 57.3; };
-    return { ph: officerAnim.phase, x: player.x, z: player.z, hipY: hips.y - player.y, headY: head.y - player.y, trunk: lean(hips, neck), lower: lean(hips, chest),
+    const yawOf = (o) => { const q = o.getWorldQuaternion(new T.Quaternion()), x = new T.Vector3(1, 0, 0).applyQuaternion(q); return Math.atan2(-x.z, x.x) * 57.3; };
+    const ry = yaw * 57.3, rel = (d) => ((d - ry + 540) % 360) - 180, hipYaw = rel(yawOf(c.hips)), shYaw = Math.atan2(-(sl.z - sr.z), sl.x - sr.x) * 57.3;
+    return { sp: walkSpeed, twist: rel(shYaw) - hipYaw, hipYaw, shYaw: rel(shYaw), ph: officerAnim.phase, x: player.x, z: player.z, hipY: hips.y - player.y, headY: head.y - player.y, trunk: lean(hips, neck), lower: lean(hips, chest),
       upper: lean(chest, neck), neck: lean(neck, head), gaze: Math.asin(Math.max(-1, Math.min(1, -hf.y))) * 57.3,
       shFwd: (sh.clone().sub(chest)).dot(f), headFwd: (head.clone().sub(hips)).dot(f),
       side: (a[0].clone().sub(a[1])).dot(s), ay: a.map(v => v.y - player.y), af: a.map(v => (v.clone().sub(hips)).dot(f)) }; };
@@ -49,8 +51,8 @@ async def jitter(pg):
     print("jitter peaks m/s^2:", "  ".join(f"{a:.0f} {nm}@{i} ({t})" for a, i, nm, t in worst[:5]))
 async def run(pg, name):
     if name == "jitter": return await jitter(pg)
-    ks, duel = CASES[name]
-    await pg.evaluate(f"__reset({'true' if duel else 'false'})")
+    ks, duel, *wt = CASES[name]
+    await pg.evaluate(f"__reset({'true' if duel else 'false'}); walkToggle = {'true' if wt else 'false'}")
     for _ in range(20): await pg.evaluate("__step(1/60)")
     for k in ks: await pg.evaluate(f"keys.add('{k}')")
     rows = []
@@ -61,6 +63,8 @@ async def run(pg, name):
     # cadence: count crossings of the front-back ankle difference
     steps_s = 2 * abs(rows[-1]["ph"] - rows[0]["ph"]) / T  # phase counts cycles; two steps per cycle
     f = lambda k: "%5.1f/%5.1f/%5.1f" % stats([r[k] for r in rows])
+    tw = [r["twist"] for r in rows]; hy = [r["hipYaw"] for r in rows]; sy = [r["shYaw"] for r in rows]
+    print(f"{name:9s} gait speed {sum(r['sp'] for r in rows) / len(rows):4.2f}  hip-shoulder counter-rotation (pk-pk deg): hips {max(hy) - min(hy):4.1f}  shoulders {max(sy) - min(sy):4.1f}  twist {max(tw) - min(tw):4.1f}")
     print(f"{name:9s} v {v:4.2f}  steps/s {steps_s:4.2f}  step {v / steps_s if steps_s else 0:4.2f} m")
     print(f"   lean deg (min/avg/max): trunk {f('trunk')}  lower {f('lower')}  upper {f('upper')}  neck {f('neck')}  gaze {f('gaze')}")
     g = lambda k, m=1: "%.3f/%.3f/%.3f" % tuple(x * m for x in stats([r[k] for r in rows]))

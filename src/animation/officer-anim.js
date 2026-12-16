@@ -252,7 +252,7 @@ function officerBase(dt) {
   f.ctrl.chest.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), clamp(-lead * 0.03, -0.12, 0.12)));
   f.ctrl.head.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), clamp(-lead * 0.025, -0.1, 0.1)));
 
-  officerUpright(f, A, W, reach, dt);
+  officerUpright(f, A, W, reach, dt, v);
   // Legs follow the direction of travel when strafing; the chest keeps facing forward.
   if (Math.abs(A.legYaw) > 1e-3) {
     const yaw = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), A.legYaw);
@@ -337,8 +337,15 @@ const UPRIGHT = {
   // the walk clip covers ~10% less ground per cycle than its stride says: at 1.56 the planted foot slid
   // ~8 cm and snapped forward at toe-off (Reid: "jittery"). Used everywhere the walk plays.
   walkStride: 0.9,
+  // Lean by speed (0.52.4, Reid: "the forward lean might be working against us"). Elden Ring walks nearly
+  // upright, runs with a small lean and only really leans into a sprint; the weight comes from the hips and
+  // shoulders counter-rotating, not from tilting the trunk. Our run and sprint both leaned ~20 deg. At run
+  // speed the trunk now pitches back by runBack (rad, from the hips as one line; the head takes most of it
+  // back so the gaze stays level), fading out by sprint speed (fast..sprint m/s). The shoulders swing
+  // against the hips by twist x more at a run (the clip's own counter-rotation, amplified).
+  runBack: { spine: -0.23, chest: -0.03, head: 0.2, fast: 3.2, sprint: 4.0, twist: 1.45 },
 };
-function officerUpright(f, A, W, reach, dt) {
+function officerUpright(f, A, W, reach, dt, v = 0) {
   const e = A.explore;
   if (e < 1e-3) return;
   const g = W.walk * e,
@@ -348,6 +355,18 @@ function officerUpright(f, A, W, reach, dt) {
   c.chest.rotation.x += UPRIGHT.walk.chest * g + UPRIGHT.run.chest * r;
   c.neck.rotation.x += UPRIGHT.walk.neck * g + UPRIGHT.run.neck * r;
   c.head.rotation.x += UPRIGHT.walk.head * g + UPRIGHT.run.head * r + UPRIGHT.stand.head * W.stand * e;
+  const RB = UPRIGHT.runBack,
+    sprintK = clamp((v - RB.fast) / (RB.sprint - RB.fast), 0, 1);
+  A.runBackK = T.MathUtils.lerp(A.runBackK === undefined ? 1 - sprintK : A.runBackK, 1 - sprintK, 1 - Math.exp(-dt * 5));
+  const back = r * A.runBackK;
+  c.spine.rotation.x += RB.spine * back;
+  c.chest.rotation.x += RB.chest * back;
+  c.head.rotation.x += RB.head * back;
+  if (back > 1e-3) {
+    const k = 1 + (RB.twist - 1) * back;
+    c.spine.rotation.y *= k;
+    c.chest.rotation.y *= k;
+  }
   // Straighter legs in the walk (Reid, 0.26.0): the mocap walker sinks onto a ~34 deg knee at midstance,
   // where a proud walk vaults over a nearly straight leg. The body rises by however much the planted leg(s)
   // can straighten toward UPRIGHT.knee (so most at midstance, nothing at contact or toe-off, where the clip's

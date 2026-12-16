@@ -2,6 +2,13 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.52.4 · Dec 16, 2026 (review/zone1-draft-0520)
+- Officer lean scales with speed like Elden Ring (Reid: "the forward lean might be working against us"): the default
+  run (3.05) leaned as far as the sprint (19.6 deg); it now carries ~8 deg, the sprint keeps its ~19.5 deg, and the
+  walk stays upright (0.3 deg, unchanged). The weight at a run comes from more shoulder counter-swing against the hips
+  (shoulders 15 -> 23 deg peak to peak). Lock-on carriage unchanged. Tune `UPRIGHT.runBack` (officer-anim.js).
+  Check: tools/review/explore_posture.py (now walk/run/sprint cases + counter-rotation numbers; jitter unchanged).
+
 ## 0.52.3 · Dec 16, 2026 (review/zone1-draft-0520)
 - Elian's voice (Reid: "make that not sound like a robot"): all 30 of her lines re-recorded on ElevenLabs' newest,
   most expressive model (Eleven v4) with an actress voice (Lily) in place of the educator voice (Alice on v2), with
