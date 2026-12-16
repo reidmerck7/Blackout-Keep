@@ -93,6 +93,7 @@ function foeReact(e, kind, from) {
   e.flinchFrom = from;
   e.spr && delete e.spr.bx; // a knockdown's tip starts fresh
   event("foe " + e.id + " react " + kind);
+  if (typeof foeSfxHurt === "function") foeSfxHurt(e, kind);
 }
 // Each update while staggered: the steps back along the blow, then back to the fight.
 function foeReactUpdate(e, dt) {

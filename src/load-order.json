@@ -78,6 +78,7 @@
   "src/animation/foe-timing.js",
   "src/animation/foe-feet.js",
   "src/combat/foe-react.js",
+  "src/audio/foe-sound.js",
   "src/animation/rig-pose.js",
   "src/ui/hud.js",
   "src/core/simulation.js",

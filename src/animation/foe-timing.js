@@ -7,8 +7,10 @@
    ?foetime=old keeps the first-pass times (A/B). */
 const FOE_RETIME = {
   // Watchman (W1-W3: Godrick soldier two strokes, overhead; Crucible Knight bash as the heavier stand-in)
-  combo: [[0, 0], [0.5, 0.9], [0.62, 1.05], [0.8, 1.22], [1.05, 1.6], [1.2, 1.85], [1.38, 2.0], [2.05, 2.95]],
-  overhead: [[0, 0], [0.75, 0.95], [0.92, 1.2], [0.95, 1.26], [1.08, 1.38], [1.95, 2.36]],
+  // 0.51.2, Astra Gatefront study: the first cut lands 0.68-0.77 s from the carry, the next 1.05-1.2 s after, the shield
+  // rim is back ~1.0 s after the last; the overhead's hand goes high, holds (brain: at least 0.3 s), falls in ~0.1 s.
+  combo: [[0, 0], [0.5, 0.6], [0.62, 0.72], [0.8, 0.88], [1.05, 1.55], [1.2, 1.84], [1.38, 1.98], [2.05, 2.95]],
+  overhead: [[0, 0], [0.75, 0.82], [0.92, 1.02], [0.95, 1.06], [1.08, 1.14], [1.95, 2.2]],
   bash: [[0, 0], [0.3, 0.7], [0.36, 0.78], [0.5, 1.0], [1.2, 2.0]],
   // Crawler (C1 imp leap: hips almost to the floor, push 0.30, strike descends 0.9-1.0; C2 two passes ~0.67 s apart;
   // C3 back hop, shortened: an evade can't spend 0.47 s compressing)

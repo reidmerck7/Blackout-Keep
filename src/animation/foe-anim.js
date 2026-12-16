@@ -145,7 +145,7 @@ const FOE_KEYS = {
   lunge: [
     [0, {}],
     [0.15, { spine: [0.35, 0, 0], upperArmR: [-0.4, -0.3, -0.8], forearmR: [0.2, 0, 0], upperArmL: [-0.9, 0.2, 0.3], forearmL: [-1.1, 0, 0], by: -0.08 }],
-    [0.62, { spine: [0.3, -0.5, 0], upperArmR: [0.0, -0.55, -1.35], forearmR: [0.35, 0, 0], upperArmL: [-0.9, 0.2, 0.3], by: -0.1 }],
+    [0.62, { spine: [0.38, -0.5, 0], upperArmR: [0.0, -0.55, -1.35], forearmR: [0.35, 0, 0], upperArmL: [-0.9, 0.2, 0.3], by: -0.17 }], // the low arrival, held (Astra)
     [0.86, { spine: [0.3, 0.55, 0], upperArmR: [0.1, 1.55, -1.3], forearmR: [0.6, 0, 0], by: -0.12, bz: 0.1 }],
     [1.7, {}],
   ],
@@ -384,6 +384,10 @@ function foePose(e, dt) {
       const ly = e.yaw + e.hipYaw;
       e.leg += rootV > 0.05 ? (moved.x * Math.sin(ly) + moved.z * Math.cos(ly)) / stride : 0;
     } else e.leg += (e.v * dt) / stride;
+    // A heel strike every half cycle: footfall sound (foe-sound.js).
+    const half = Math.floor(e.leg * 2);
+    if (e.legHalf !== undefined && half !== e.legHalf && Math.abs(e.v) > 0.4) foeSfxStep(e, Math.abs(e.v));
+    e.legHalf = half;
     const ctrls = officerClips.controls;
     _fv.set(0, 0, 0);
     const off = new T.Vector3();
