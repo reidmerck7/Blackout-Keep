@@ -22,6 +22,16 @@ const maxHp = (s = PROG.stats) => 100 + STAT.vigor * s.vigor;
 const maxStamina = (s = PROG.stats) => 100 + STAT.endurance * s.endurance;
 const mightMul = (s = PROG.stats) => 1 + STAT.might * s.might;
 const guardMul = (s = PROG.stats) => Math.pow(1 - STAT.guard, s.guard);
+// Level scaling (0.52.0, design bible 4): Iven is tuned for level 7, the level a first pass through zone 1 reaches.
+// His guard grows by a typical level-7 build's Might and his blows by its Guard and Vigor (2 Might, 2 Vigor,
+// 1 Guard, 1 Endurance), so he plays the same at level 7 as he did against the fresh officer Reid balanced him on.
+// Under level 7 each missing level costs +4% damage taken and -3% dealt (at most 8 levels); over it the stats
+// carry you. Elian at the pipe (elian.js) adds 20% to his guard: she buys two openings.
+const IVEN_LEVEL = { rec: 7, base: 125, build: { vigor: 2, endurance: 1, might: 2, guard: 1 }, taken: 0.04, dealt: 0.03, cap: 8 };
+const ivenUnder = () => Math.min(IVEN_LEVEL.cap, Math.max(0, IVEN_LEVEL.rec - PROG.level));
+const ivenMaxGuard = () => IVEN_LEVEL.base * mightMul(IVEN_LEVEL.build) * (typeof elianAtFight === "function" && elianAtFight() ? 1.2 : 1);
+const ivenHitMul = () => (maxHp(IVEN_LEVEL.build) / 100 / guardMul(IVEN_LEVEL.build)) * (1 + IVEN_LEVEL.taken * ivenUnder());
+const ivenDealtMul = () => 1 - IVEN_LEVEL.dealt * ivenUnder();
 // 2 at the start, +1 at level 3, 6, 9, 12, 15 and 18.
 const flaskMax = (L = PROG.level) => 2 + Math.min(6, Math.floor(L / 3));
 

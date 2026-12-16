@@ -32,6 +32,10 @@ const LORE_PIECES = [
   { id: "W7", kind: "paper", room: 5, X: 25.6, Y: 45.6, Z: -6.84, h: 0.35, look: "N", floor: true,
     title: "A ledger page, in the jailer's vault",
     text: "Veyr Council, Relief of Families.\nCause of loss: eastern ridge collapse.\n\nRusk, Anja (widow): paid.\n\nIn the margin: Declined second payment. Returned the coin with a note. Note not kept." },
+  // 0.52.0: the valve order, beside the valves (Reid: the greybox note sat at the bottom, past the gates it opened).
+  { id: "W8", kind: "paper", room: 5, X: 6, Y: 80.45, Z: -6.84, h: 1.5, look: "S",
+    title: "A sluice tally, tacked between the stair gates",
+    text: "No. 2 CISTERN, DRAWDOWN\nWest 6 turns, east 6 turns. Gates up.\nWest 6, east 6. Gates up.\nEast first, to save the walk. Nothing. Drained it again from the top.\n\nThe last line is in another hand: West first. The water has to know where it's going before you let it go." },
 ];
 // Crew lamps and their ghosts. line: a VOICE_LINES id, or none for a silent tableau. ghosts: offsets from the
 // lamp (plan metres), facing, and pose (FOE_BUSY names, or LORE_POSES below). prop: what the scene leans on.

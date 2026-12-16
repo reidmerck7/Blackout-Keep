@@ -193,7 +193,7 @@ function tryRiposte() {
     time: 0, duration: M.duration, heavy: false, hit: true, combo: 0, move: "riposte", riposte: true,
     origin: player.clone(), yaw, step: clamp((flatDist(player, R.p) - contact) / full, 0, 1.55),
   };
-  const base = OFFICER_MOVES.cut1.opening * PARRY.mul * mightMul();
+  const base = OFFICER_MOVES.cut1.opening * PARRY.mul * mightMul() * (R.iven ? ivenDealtMul() : 1);
   riposte = { iven: !!R.iven, foe: R.foe || null, t: 0, dealt: [false, false], total: base };
   if (R.foe) {
     R.foe.reel = "impaled";

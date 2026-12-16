@@ -12,7 +12,7 @@ function reset(near = false, keepKit = false) {
   el("restVeil").classList.remove("shown");
   knight.rig.visible = torch.visible = true;
   hurtState.push.set(0, 0, 0); // the killing blow's knockback isn't carried into the respawn (0.40.2)
-  guard = 125;
+  guard = ivenMaxGuard();
   roll = 0;
   attack = move = null;
   cooldown = 0.85;

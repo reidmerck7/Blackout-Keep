@@ -4,7 +4,7 @@
    own build), the bell views and a stand-in bell tower. State is saved with the progress (PROG.zone). */
 const ZONE_REACH = 1.7;
 function newZoneProgress() {
-  return { open: [], keys: [], shards: 0, taken: [], gaoler: false, p2: 0, column: false, lore: { lamps: [], read: [] } };
+  return { open: [], keys: [], shards: 0, taken: [], gaoler: false, p2: 0, column: false, lore: { lamps: [], read: [] }, items: { jar: 0, ward: 0 } };
 }
 function zoneLoadState() {
   const Z = PROG.zone || (PROG.zone = newZoneProgress());

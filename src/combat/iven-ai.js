@@ -81,7 +81,7 @@ function ivenAIReset() {
   ivenAI.passive = 0;
 }
 const aiPhase = () => (iven2.quick ? 1 : 0);
-const aiLow = () => guard < 125 * 0.3;
+const aiLow = () => guard < ivenMaxGuard() * 0.3;
 // Is he free to answer (no move, or a step, or late enough in his recovery)?
 // The big openings stay open (0.43.0): the grate catch, the crater, the shockwave, the dizzy spins.
 const AI_OPEN = { punish: 1, skyfall: 1, whirl: 1, chainspin: 1 };

@@ -6,7 +6,7 @@ function updateHud() {
   el("stamina").parentElement.style.width = 0.83 * maxStamina() + "%";
   updateProgressHud();
   const gb = gaolerBar(); // the Gaoler's bar shares Iven's (foe-gaoler.js)
-  el("resolve").style.width = (gb !== null ? gb : guard / 125) * 100 + "%";
+  el("resolve").style.width = (gb !== null ? gb : guard / ivenMaxGuard()) * 100 + "%";
   el("stance").textContent = shieldOut
     ? guardBroken > 0
       ? "Guard broken"

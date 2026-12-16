@@ -4,7 +4,7 @@ function startDuel() {
   locked = true;
   move = null;
   cooldown = 1.1;
-  guard = 125;
+  guard = ivenMaxGuard();
   el("boss").hidden = false;
   el("objective").textContent = "Break Iven’s guard. Listen for the pipe.";
   announce("Q releases focus · Space + direction to dodge · Click to cut", 5);

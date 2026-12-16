@@ -161,7 +161,7 @@ function startCombo(list) {
 // with the bell's breath (shockwave, then the Falling sky); inside its cooldown, with the quick yoke check.
 function ivenStruck(heavy) {
   ivenAIStruck(); // 0.42.0: he remembers being cut (iven-ai.js)
-  if (guard < 125 / 2 && !iven2.quick) {
+  if (guard < ivenMaxGuard() / 2 && !iven2.quick) {
     iven2.quick = true;
     announce("The bell's rhythm quickens.", 2.6);
     chime(98);
