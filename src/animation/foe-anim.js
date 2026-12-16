@@ -316,20 +316,26 @@ const FOE_BUSY = {
 // and settles and a stop carries on through the arms instead of freezing on the key.
 const FOE_LAG = { chest: 0.02, upperChest: 0.025, neck: 0.035, head: 0.045, clavicleL: 0.03, clavicleR: 0.03, upperArmL: 0.045, upperArmR: 0.045, forearmL: 0.065, forearmR: 0.065, handL: 0.08, handR: 0.08 };
 const FOE_SPRING = { w: 2 * Math.PI * 5, z: 0.55 };
+// Per type (0.53.1): the Gaoler is stiffer (he snaps into a pose) with a longer hips-to-hand wave (FOE_LAG_T),
+// so the hips fire first and the arm is thrown after them (foe-gaoler-motion.js fills these).
+const FOE_SPRING_T = {},
+  FOE_LAG_T = {};
 function foeKeyLayer(e, K, t, dt, acc) {
   const S = e.spr || (e.spr = {}),
     c = e.f.ctrl,
-    names = new Set(Object.keys(S));
+    names = new Set(Object.keys(S)),
+    SP = FOE_SPRING_T[e.type] || FOE_SPRING,
+    LAG = FOE_LAG_T[e.type] || FOE_LAG;
   if (K) for (const k of K) for (const j in k[1]) if (j !== "bx") names.add(j); // bx: a body tip (foe-react.js)
-  const kk = FOE_SPRING.w * FOE_SPRING.w,
-    cc = 2 * FOE_SPRING.z * FOE_SPRING.w,
+  const kk = SP.w * SP.w,
+    cc = 2 * SP.z * SP.w,
     n = Math.max(1, Math.ceil(dt / 0.02)),
     h = dt / n;
   for (const j of names) {
     const scalar = j === "by" || j === "bz";
     let tgt = scalar ? [0] : [0, 0, 0];
     if (K) {
-      const P = foeKeyPose(K, Math.max(0, t - (FOE_LAG[j] || 0))),
+      const P = foeKeyPose(K, Math.max(0, t - (LAG[j] || 0))),
         a = P.a[j],
         b = P.b[j];
       tgt = scalar ? [T.MathUtils.lerp(a || 0, b || 0, P.u)] : [0, 1, 2].map((i) => T.MathUtils.lerp(a ? a[i] : 0, b ? b[i] : 0, P.u));
@@ -348,6 +354,14 @@ function foeKeyLayer(e, K, t, dt, acc) {
     else if (c[j]) c[j].quaternion.multiply(_fq.setFromEuler(_fe.set(st.x[0], st.x[1], st.x[2])));
   }
 }
+// A key's way in (0.53.1; the key's 3rd entry, FOE_HAND's 4th): none = ease in and out; "in" = from rest and
+// speeding up into it (a strike: fastest at contact); "out" = fast off the last key, settling into this one (loading
+// a wind-up, a follow-through).
+function foeCurve(c, u) {
+  if (c === "in") return u ** 2.4;
+  if (c === "out") return 1 - (1 - u) ** 2.4;
+  return ease(u);
+}
 function foeKeyPose(keys, t) {
   let a = keys[0],
     b = keys[keys.length - 1];
@@ -357,7 +371,7 @@ function foeKeyPose(keys, t) {
       b = keys[i + 1];
       break;
     }
-  const u = b[0] > a[0] ? ease(clamp((t - a[0]) / (b[0] - a[0]), 0, 1)) : 1;
+  const u = b[0] > a[0] ? foeCurve(b[2], clamp((t - a[0]) / (b[0] - a[0]), 0, 1)) : 1;
   return { a: a[1], b: b[1], u };
 }
 // Apply extra rotations (pose layer) to the controls, weight w; mix of two key poses at u.
@@ -511,6 +525,7 @@ function foePose(e, dt) {
   if (e.state === "attack" && e.move) {
     const K = FOE_KEYS[e.move.k];
     if (K) foeKeyLayer(e, K, e.move.t, dt, acc);
+    if (e.type === "G") gaolerBodyLead(e, f), gaolerCounterArm(e, f); // the body throws the arm (foe-gaoler-motion.js)
     if (e.type === "G") gaolerFinishPose(e, f, acc); // the grab and pull's ending (foe-gaoler-moves.js)
     // A held tell trembles a little.
     if (e.move.M.hold && e.move.held > 0 && e.move.held < e.move.hold) foeLayer(f, { upperArmR: [0.02 * Math.sin(clock * 37), 0, 0] }, {}, 0, 1, acc);

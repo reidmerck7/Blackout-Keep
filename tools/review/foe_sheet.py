@@ -1,5 +1,6 @@
 """One contact sheet of a zone foe's moves or reactions, from a fixed side camera (0.51.0).
 usage: python3 tools/review/foe_sheet.py OUT.png [react|moves|walk] [foe id=W5d]
+  env (moves): MOVES=a,b  AT=0.1,0.2,... (fractions of dur)  CAM=front|back|threeq  UP=1.2
 react: flinch front/rear, stumble, heavy, guard break, knockdown, death (4 frames each).
 moves: each of the foe's attacks at 5 points. walk: approach, strafe left/right, backpedal (the ER strafe set).
 A flat fill light is added so the pose reads; the room's own light is not judged here."""
@@ -20,8 +21,8 @@ SETUP = """(fid) => { window.requestAnimationFrame = () => 0; localStorage.clear
   const fill = new THREE.HemisphereLight(0xdde4ff, 0x40342c, 2.2); scene.add(fill);
   window.__step = (n) => { for (let i = 0; i < n; i++) { hitStop = 0; hp = 1e9; update(1 / 60); foesPose(1 / 60); } };
   window.__shot = () => {
-    const c = __e.p, y = __e.yaw + Math.PI / 2;
-    camera.position.set(c.x + Math.sin(y) * 3.6, c.y + 1.2, c.z + Math.cos(y) * 3.6);
+    const c = __e.p, y = __e.yaw + (window.__cam || Math.PI / 2), up = window.__camUp || 1.2;
+    camera.position.set(c.x + Math.sin(y) * 3.6, c.y + up, c.z + Math.cos(y) * 3.6);
     camera.lookAt(c.x, c.y + 0.8, c.z); knight.rig.visible = false; renderer.render(scene, camera); knight.rig.visible = true; };
   window.__fresh = () => { const e = __e; foesReset(); e.state = 'fight'; e.cool = 99; e.lastSeen = 1e9; e.hp = 999;
     player.set(e.p.x + Math.sin(e.yaw) * 2.2, e.p.y, e.p.z + Math.cos(e.yaw) * 2.2); __step(20); e.cool = 99; };
@@ -88,11 +89,15 @@ async def main():
                 rows.append(row)
         else:
             moves = await pg.evaluate("() => __e.D.moves.filter((k) => FOE_MOVES[k].hits.length || FOE_MOVES[k].throws)")
+            if os.environ.get("MOVES"): moves = os.environ["MOVES"].split(",")
+            # CAM=front|back|threeq (0.53.1): the side view hides a flat arc; UP raises the camera.
+            await pg.evaluate("([a, u]) => { window.__cam = a; window.__camUp = u; }", [{"front": 0.3, "back": 2.8, "threeq": 0.8}.get(os.environ.get("CAM", ""), 1.5708), float(os.environ.get("UP", "1.2"))])
+            fr = [float(x) for x in os.environ["AT"].split(",")] if os.environ.get("AT") else [0.2, 0.4, 0.55, 0.7, 0.9]
             for k in moves[:7]:
                 await pg.evaluate("() => __fresh()")
                 dur = await pg.evaluate("(k) => { foeStartMove(__e, k); return FOE_MOVES[k].dur; }", k)
                 t, row = 0, []
-                for u in [0.2, 0.4, 0.55, 0.7, 0.9]:
+                for u in fr:
                     n = max(0, round((u * dur - t) * 60))
                     await pg.evaluate("(n) => { for (let i = 0; i < n; i++) { if (__e.state !== 'attack') break; __step(1); } }", n)
                     t += n / 60

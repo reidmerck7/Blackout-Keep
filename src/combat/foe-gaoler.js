@@ -169,6 +169,8 @@ function gaolerHookMove(e, m, t0, dt) {
         }
       }
     }
+  } else if (M.hook === "swing" && typeof gaolerSwingHook === "function") {
+    out = gaolerSwingHook(e, m, t, hand, dt); // thrown by his body (foe-gaoler-motion.js, 0.53.1)
   } else if (M.hook === "swing") {
     if (t > 0.55 && t < 2.2) {
       const y = e.yaw;
@@ -236,6 +238,7 @@ function gaolerPose(e, dt = 1 / 60) {
   const out = e.state === "attack" && e.move && e.move.hookOut;
   if (out) gaolerHookAt(f, out[0], out[1]);
   else if (!gaolerHang(e, dt)) gaolerHookHome(f); // hanging from his fist when not in use (foe-gaoler-moves.js)
+  if (typeof gaolerHookBlend === "function") gaolerHookBlend(e, f, dt); // no pops between hung, held and out
   f.foeHook.visible = f.rig.visible;
   gaolerChain(e);
 }

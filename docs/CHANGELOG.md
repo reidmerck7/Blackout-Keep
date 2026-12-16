@@ -2,6 +2,15 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.53.1 · Dec 16, 2026 (review/gaoler-0530)
+- Gaoler motion pass (src/combat/foe-gaoler-motion.js; Reid on 0.53.0: arms glued, buttery and slow, the hook's arc not driven by his body). Measured with the new tools/review/gaoler_motion.py.
+- Keys can now set a curve (foeCurve: "in" speeds up into contact, "out" snaps off and settles); his strikes speed up into contact and his long wind-ups load fast and hold. Stiffer body spring and a longer hips -> chest -> arm -> hand wave (FOE_SPRING_T, FOE_LAG_T, FOE_HAND_LAG). Strike speeds 9-17 m/s (were 3-7 on the sweep and swing).
+- Horizontal hook swing rebuilt: his fist draws back and drives round (IK path) with hips and trunk turning first, and the hook follows the fist on the chain (angular spring, capped ~25 m/s). It trails during the drive, whips through when he stops, and sags when slow.
+- The body leads every held swing (hips and trunk turn toward where the fist is going). The left arm counter-swings against each turn. His carriage holds his arms off the belly (left forearm 0.25 -> 0.35-0.49 m from his trunk).
+- No pops: a chained blow starts from the last blow's fist position, and the hook eases between hanging, held and thrown.
+- Tempo: recoveries after melee blows are 40% shorter; every melee blow can chain (chainP 0.62, up to 4 blows), then a 1.5-2.2 s breather.
+- Checks: foe_hits (gback/gturn reach 2.0 m, ranges set to 2.2), foe_feet 1 cm, foes.py 0 failures (G8 bot 4/6, 85 HP lost on average). New ?at=gaoler start.
+
 ## 0.53.0 · Dec 16, 2026 (review/gaoler-0530, on 0.52.1)
 - Gaoler rework (plan: project files enemy-revamp/gaoler-rework-plan.md). Fitted rig (production/characters/zone1-bodies/gaoler_rig_build.py): officer bone names moved to his body, heat-map weights, spring bones for apron, keys and cuffs, so cloth and iron swing.
 - Footwork: stride scales with his size and plants (worst slide 2 cm), heavy gait sway, the hook hangs and swings on its chain between blows, he drifts and shuffles instead of standing still.
