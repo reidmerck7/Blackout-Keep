@@ -20,6 +20,7 @@ const FOE_RETIME = {
   // Thrower (T1 lob: lit hand 0.17, release 0.73, ready 1.77; T3 Exile soldier panic swing: low sweep 0.67-0.80)
   lob: [[0, 0], [0.7, 0.62], [0.85, 0.73], [0.92, 0.8], [1.6, 1.77]],
   panic: [[0, 0], [0.36, 0.46], [0.42, 0.56], [0.56, 0.72], [1.25, 1.75]], // a little under T3 (0.67): a cornered Thrower must answer
+  flare: [[0, 0], [10, 10]], // keyed in final times from T2 (foe-anim.js)
   // The belt knife stays a quick jab (no reference; a Thrower run down has to be able to answer).
   knife: [[0, 0], [0.16, 0.18], [0.28, 0.3], [0.38, 0.42], [0.9, 1.15]],
 };
