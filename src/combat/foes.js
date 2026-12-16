@@ -70,8 +70,8 @@ const FOE_MOVES = {
   // Watchman
   combo: { dur: 2.05, track: 0.5, range: [0, 2.5], open: 1.45, hit: 0.62, kind: "attack",
     hits: [[0.62, 0.78, 13, "sweep", 2.05, 0.35], [1.2, 1.36, 13, "sweep", 2.05, 0.35]],
-    step: [[0.45, 0.7, 0.55], [1.02, 1.24, 0.5]], track2: [0.95, 1.08], chain: ["thrust"], chainAt: 1.5 },
-  overhead: { dur: 1.95, track: 0.72, range: [0, 2.4], open: 1.15, hit: 0.95, armor: [0.6, 1.1], kind: "attack", hold: [0.85, 0.8],
+    step: [[0.42, 0.7, 0.85], [1.02, 1.24, 0.5]], track2: [0.95, 1.08], chain: ["thrust"], chainAt: 1.5 }, // Astra: ~0.5 BH step-in by the first cut
+  overhead: { dur: 1.95, track: 0.72, range: [0, 2.4], open: 1.15, hit: 0.95, armor: [0.6, 1.1], kind: "attack", hold: [0.85, 0.8], holdMin: 0.3,
     hits: [[0.95, 1.08, 20, "slam", 2.2, 0.6]], step: [[0.72, 0.98, 0.6]] },
   thrust: { dur: 1.35, track: 0.4, range: [1.6, 3.1], open: 0.78, hit: 0.5, kind: "attack",
     hits: [[0.5, 0.62, 14, "cast", 2.9, 0.8]], step: [[0.38, 0.6, 0.85]] },
@@ -79,7 +79,8 @@ const FOE_MOVES = {
     hits: [[0.36, 0.5, 10, "bash", 1.45, 0.5]], step: [[0.25, 0.45, 0.8]], chain: ["combo", "thrust"], chainAt: 0.7 },
   kick: { dur: 1.0, track: 0.25, range: [0, 1.5], open: 0.5, hit: 0.3, kind: "attack", guardBreak: 1,
     hits: [[0.3, 0.42, 8, "kick", 1.4, 0.5]], step: [[0.2, 0.36, 0.55]], chain: ["overhead", "thrust"], chainAt: 0.55 },
-  lunge: { dur: 1.7, track: 0.5, range: [3.2, 8], open: 1.0, hit: 0.72, kind: "gap",
+  // Astra: the running attack is three beats, a low arrival, a ~0.3 s hold, then a late burst.
+  lunge: { dur: 1.7, track: 0.5, range: [3.2, 8], open: 1.0, hit: 0.72, kind: "gap", hold: [0.56, 0.3], holdMin: 0.3,
     hits: [[0.72, 0.88, 16, "sweep", 2.1, 0.4]], step: [[0.1, 0.78, 4.6]] },
   counter: { dur: 1.05, track: 0.22, range: [0, 2.2], open: 0.62, hit: 0.28, kind: "counter",
     hits: [[0.28, 0.4, 14, "sweep", 2.1, 0.35]], step: [[0.15, 0.32, 0.45]] },
@@ -366,6 +367,7 @@ function foeStartMove(e, k, opts = {}) {
   e.guardUp = 0;
   e.lastMove = k;
   if (M.kind !== "evade") event("foe " + e.id + " " + k + (opts.hold ? " hold " + opts.hold.toFixed(2) : ""));
+  e.effortDone = false;
 }
 function foeAttackUpdate(e, dt) {
   const m = e.move,
@@ -395,6 +397,8 @@ function foeAttackUpdate(e, dt) {
       foeStep(e, Math.sin(y) * s, Math.cos(y) * s);
     }
   }
+  const drive = (M.hit || (M.throws && M.throws[0].at) || 0) - 0.18;
+  if (!e.effortDone && M.kind !== "evade" && m.t >= drive) (e.effortDone = true), foeSfxEffort(e, M.hits.some((h) => h[2] >= 16));
   if (M.hook) gaolerHookMove(e, m, t0, dt); // the chain-hook's own flight, catch and pull (foe-gaoler.js)
   // A flurry stops when he rolls away from it (Carrion Crow pecks stop short too).
   if (M.stopOnRoll && roll > 0 && m.t > M.hits[0][1] && m.t < M.hits[M.hits.length - 1][0]) m.t = Math.max(m.t, M.open);

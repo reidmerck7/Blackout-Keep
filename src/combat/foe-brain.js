@@ -143,7 +143,7 @@ function foeHold(e) {
 }
 function foeAttack(e, k) {
   const opts = {};
-  if (FOE_MOVES[k].hold) opts.hold = foeHold(e); // a held tell (the Watchman's overhead, the Gaoler's slam)
+  if (FOE_MOVES[k].hold) opts.hold = Math.max(foeHold(e), FOE_MOVES[k].holdMin || 0); // a held tell (the Watchman's overhead and running attack, the Gaoler's slam)
   if (FOE_MOVES[k].throws && elapsed - foeSeen.rollAt < 0.45 && foeSeen.rollEnd) {
     opts.aim = foeSeen.rollEnd;
     foeStats.rollAims++;

@@ -84,6 +84,7 @@
   "src/world/lore.js",
   "src/world/chests.js",
   "src/characters/elian.js",
+  "src/audio/foe-sound.js",
   "src/animation/rig-pose.js",
   "src/ui/hud.js",
   "src/core/simulation.js",

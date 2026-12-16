@@ -33,6 +33,17 @@ Zone 1's final rough draft (plan: project files lore/zone1-draft-plan.md).
   0.47 -> 0.13 m per frame); the camera never ends up under a stair or landing.
 - Checks: tools/review/chests.py, elian.py, zone_stairs.py (new); zone_route.py updated for the moved lever and
   the real Gaoler.
+## 0.51.2 · Dec 16, 2026 (review/zone1-enemies-0470)
+Gatefront enemies, build 3 of 4: Watchman attacks on Astra's Gatefront numbers, and sound.
+- Combo: the first cut lands 0.72 s from the carry (was 1.05) after a ~0.85 m step-in (Astra ~0.5 BH), the second
+  1.1 s later, the guard back ~1.0 s after it (recovery window 0.93 s after the hit window closes).
+- Overhead: the hand goes high, holds at least 0.3 s (longer when he has read your roll), falls in ~0.1 s.
+- Running attack (lunge): a low arrival, a held 0.3 s beat, then the late burst.
+- Sound (new src/audio/foe-sound.js): footfalls on each heel strike (heavier for the Gaoler, light for the Crawler),
+  armour jangle on fast moves and big swings, an effort grunt as each attack drives, hurt grunts sized by reaction.
+- Checks: foe_react (recovery after the last hit 0.72-1.05 s, shield 0 frames in the body), foe_feet worst 2 cm,
+  foe_hits W combo reach 3.0 m; foes.py W5d 6/6 with 64 HP lost, C 2/6, T 6/6 (fights-back still fails: next build),
+  G as before.
 
 ## 0.51.1 · Dec 16, 2026 (review/zone1-enemies-0470)
 Gatefront enemies, build 2 of 4: the soldier brain, plus Reid's Dec 16 notes (officer's shield, never static).
