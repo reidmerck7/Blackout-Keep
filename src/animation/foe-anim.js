@@ -577,6 +577,7 @@ function foePose(e, dt) {
     collapseUpdate(f, dt);
     c.body.position.y -= (sink * 0.6) / (f.rig.scale.y || 1);
     if (e.type === "G") gaolerPose(e);
+    if (f.foeSprings) springChains(f, f.foeSprings, dt);
     f.rig.visible = sink < 1;
     return;
   }
@@ -594,6 +595,7 @@ function foePose(e, dt) {
   foeFeet(e, dt, Math.abs(e.v) > 0.6 || rigY > 0.02 || hop > 0 || Math.abs(bodyTip) > 0.05); // planted feet (foe-feet.js)
   foeHands(e, dt); // weapon arm along the move's path (foe-hands.js)
   if (e.type === "G") gaolerPose(e); // the chain-hook (foe-gaoler.js)
+  if (f.foeSprings) springChains(f, f.foeSprings, dt); // the Gaoler's apron, keys and shackles swing
   if (e.type === "W") foeShieldClear(e, dt); // the shield stays out of his body (foe-hands.js)
   f.rig.visible = (e.state !== "perched" || e.stage === "beam") && (e.state !== "hidden" || e.coffinYaw !== undefined) && sink < 1;
   foeCollapseTrack(e, dt); // the pose record a death ragdoll starts from (foe-react.js)
