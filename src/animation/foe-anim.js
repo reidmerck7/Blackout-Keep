@@ -612,6 +612,7 @@ function foePose(e, dt) {
   f.rig.rotation.y = e.state === "dead" ? f.rig.rotation.y : e.yaw;
   foeFeet(e, dt, Math.abs(e.v) > 0.6 || rigY > 0.02 || hop > 0 || Math.abs(bodyTip) > 0.05); // planted feet (foe-feet.js)
   foeHands(e, dt); // weapon arm along the move's path (foe-hands.js)
+  if (e.type === "G") gaolerLimits(f, dt); // human joint ranges, last (foe-gaoler-motion.js)
   if (e.type === "G") gaolerPose(e, dt); // the chain-hook (foe-gaoler.js)
   if (f.foeSprings) springChains(f, f.foeSprings, dt); // the Gaoler's apron, keys and shackles swing
   if (e.type === "W") foeShieldClear(e, dt); // the shield stays out of his body (foe-hands.js)

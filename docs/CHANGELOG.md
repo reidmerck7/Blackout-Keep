@@ -2,6 +2,12 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.53.2 · Dec 16, 2026 (review/gaoler-0530)
+- Gaoler joint locks (Reid on 0.53.1: "his joints need locks ... normal human range locks on each joint"). GAOLER_ROM in foe-gaoler-motion.js: every joint's rotation from rest splits into a twist about the bone and two swings, each held to a human range (shoulder 170 flex / 50 ext / 170 abd, elbow 145, knee 140, hip 120, wrist, ankle, spine, neck). Applied last, after keys, feet and arm IK. Turns are kept continuous with the last frame so a lock never flips to the far edge. Joint speed is capped (arms 1300, legs 1000, trunk 700 deg/s), so an arm-IK flip becomes a quick turn instead of a pop.
+- Before: his right shoulder, elbows, right wrist and feet reached almost a full turn. After: 0 frames out of range (new tools/review/gaoler_joints.py).
+- Recheck: frame sheets of all 12 moves look human. Peak fist speeds 10-20 m/s (the slam's contact snap of 50 m/s is gone). Reach with the locks: slam 2.6 m, sweep 2.2, backhand 1.6, wheel 2.0; their AI ranges now match.
+- Checks: foe_feet under 3 cm; foes.py G8 bot 4/6, 62 HP lost. C5 0/6 this run (the Crawler, untouched; run variance seen 0-4/6 before).
+
 ## 0.53.1 · Dec 16, 2026 (review/gaoler-0530)
 - Gaoler motion pass (src/combat/foe-gaoler-motion.js; Reid on 0.53.0: arms glued, buttery and slow, the hook's arc not driven by his body). Measured with the new tools/review/gaoler_motion.py.
 - Keys can now set a curve (foeCurve: "in" speeds up into contact, "out" snaps off and settles); his strikes speed up into contact and his long wind-ups load fast and hold. Stiffer body spring and a longer hips -> chest -> arm -> hand wave (FOE_SPRING_T, FOE_LAG_T, FOE_HAND_LAG). Strike speeds 9-17 m/s (were 3-7 on the sweep and swing).

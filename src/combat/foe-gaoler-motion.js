@@ -173,3 +173,122 @@ foeBrainMoveEnded = function (e, M, m) {
 // Reach after the body pass (foe_hits.py): the backhand and the wheel-round land to ~2.0 m.
 FOE_MOVES.gback.range = [0, 2.2];
 FOE_MOVES.gturn.range = [0, 2.2];
+// With the joint locks (0.53.2) the arm can't over-reach: ranges set to the measured reach.
+FOE_MOVES.gslam.range = [0, 2.8];
+FOE_MOVES.gsweep.range = [0, 2.4];
+FOE_MOVES.gback.range = [0, 1.8];
+FOE_MOVES.gturn.range = [0, 2.1];
+
+// ---- joint locks (0.53.2, Reid: "his joints need locks. They're moving in crazy ways. Make normal human range
+// locks on each joint") ----
+// Applied last (after keys, feet and the arm IK, before the hook is placed), on each control's rotation from rest
+// (the controls are identity at rest: arms hanging, legs straight). Each rotation splits into a twist about the bone
+// and a swing of the bone; the swing's two parts and the twist are each held to a human range (radians):
+// x = the swing about his side-to-side axis (flex/extend: arm forward is -, knee bend is +, spine forward is +),
+// s = the other swing (about front-to-back for upright bones: + moves the bone toward his left; about up for
+// the feet), t = the twist about the bone. Ranges after standard ROM tables (shoulder 170 flex / 50 ext / 170 abd,
+// elbow 145, knee 140, hip 120 flex, ankle 45 plantar / 20 dorsi, spine segments ~30-50 deg).
+const GAOLER_ROM = {
+  hips: { x: [-0.6, 0.9], s: [-0.5, 0.5], t: [-1.7, 1.7] }, // the pelvis over planted feet (the ER strafe opens it ~90 deg)
+  spine: { x: [-0.45, 0.95], s: [-0.45, 0.45], t: [-0.75, 0.75] },
+  chest: { x: [-0.35, 0.6], s: [-0.35, 0.35], t: [-0.55, 0.55] },
+  upperChest: { x: [-0.3, 0.4], s: [-0.25, 0.25], t: [-0.35, 0.35] },
+  neck: { x: [-0.8, 0.9], s: [-0.6, 0.6], t: [-1.2, 1.2] },
+  head: { x: [-0.6, 0.6], s: [-0.4, 0.4], t: [-0.7, 0.7] },
+  clavicleL: { x: [-0.35, 0.35], s: [-0.2, 0.45], t: [-0.3, 0.3] },
+  clavicleR: { x: [-0.35, 0.35], s: [-0.45, 0.2], t: [-0.3, 0.3] },
+  // Across the body (s toward the other side) the arm goes ~70 deg once raised: the hook hand's backhand wind-up.
+  upperArmL: { x: [-3.0, 0.9], s: [-1.2, 3.0], t: [-1.4, 1.4] },
+  upperArmR: { x: [-3.0, 0.9], s: [-3.0, 1.2], t: [-1.4, 1.4] },
+  forearmL: { x: [-2.5, 0.05], s: [-0.15, 0.15], t: [-1.4, 1.4] },
+  forearmR: { x: [-2.5, 0.05], s: [-0.15, 0.15], t: [-1.4, 1.4] },
+  handL: { x: [-1.2, 1.1], s: [-0.45, 0.45], t: [-0.3, 0.3] },
+  handR: { x: [-1.2, 1.1], s: [-0.45, 0.45], t: [-0.3, 0.3] },
+  thighL: { x: [-2.1, 0.5], s: [-0.4, 0.8], t: [-0.7, 0.7] },
+  thighR: { x: [-2.1, 0.5], s: [-0.8, 0.4], t: [-0.7, 0.7] },
+  shinL: { x: [-0.05, 2.45], s: [-0.1, 0.1], t: [-0.35, 0.35] },
+  shinR: { x: [-0.05, 2.45], s: [-0.1, 0.1], t: [-0.35, 0.35] },
+  footL: { x: [-0.45, 0.85], s: [-0.5, 0.5], t: [-0.5, 0.5] },
+  footR: { x: [-0.45, 0.85], s: [-0.5, 0.5], t: [-0.5, 0.5] },
+  toeL: { x: [-0.8, 0.8], s: [-0.1, 0.1], t: [-0.1, 0.1] },
+  toeR: { x: [-0.8, 0.8], s: [-0.1, 0.1], t: [-0.1, 0.1] },
+};
+const GAOLER_ROM_CHILD = { hips: "spine", spine: "chest", chest: "upperChest", upperChest: "neck", neck: "head", clavicleL: "upperArmL", clavicleR: "upperArmR",
+  upperArmL: "forearmL", upperArmR: "forearmR", forearmL: "handL", forearmR: "handR", thighL: "shinL", thighR: "shinR", shinL: "footL", shinR: "footR", footL: "toeL", footR: "toeR" };
+const _rq = [new T.Quaternion(), new T.Quaternion(), new T.Quaternion()],
+  _rv = [new T.Vector3(), new T.Vector3(), new T.Vector3()],
+  _rX = new T.Vector3(1, 0, 0);
+// The bone's axis in its control's space (toward its child at rest); the hand runs on from the forearm.
+function gaolerRomAxes(f) {
+  if (f.romAx) return f.romAx;
+  const A = (f.romAx = {});
+  for (const j in GAOLER_ROM) {
+    const c = f.ctrl[j];
+    if (!c) continue;
+    const ch = f.ctrl[GAOLER_ROM_CHILD[j]];
+    let a = ch ? ch.position.clone() : j.startsWith("hand") && f.ctrl["forearm" + j.slice(4)] ? c.position.clone() : j.startsWith("toe") ? new T.Vector3(0, 0, 1) : new T.Vector3(0, 1, 0);
+    if (a.lengthSq() < 1e-8) a.set(0, 1, 0);
+    a.normalize();
+    // The "s" swing axis: front-to-back for bones that run up or down, up for the feet and toes (they run forward).
+    // Both made square to the bone, so swing and twist rebuild exactly.
+    const x = _rX.clone().addScaledVector(a, -_rX.dot(a)).normalize(),
+      s0 = Math.abs(a.y) > 0.6 ? new T.Vector3(0, 0, 1) : new T.Vector3(0, 1, 0),
+      s = s0.addScaledVector(a, -s0.dot(a)).addScaledVector(x, -s0.dot(x)).normalize();
+    A[j] = { a, x, s };
+  }
+  return A;
+}
+// And no joint turns faster than a man can turn it (deg/s, swinging iron): an arm-IK solution that flips from one
+// frame to the next (the elbow passing its pole) becomes a quick turn instead of a pop.
+const GAOLER_ROM_SPEED = { arm: 1300, trunk: 700, leg: 1000 };
+function gaolerLimits(f, dt = 1 / 60) {
+  const A = gaolerRomAxes(f),
+    P = f.romPrev || (f.romPrev = {}),
+    O = f.romOut || (f.romOut = {});
+  for (const j in A) {
+    const c = f.ctrl[j],
+      L = GAOLER_ROM[j],
+      { a, x, s } = A[j],
+      q = c.quaternion;
+    const o = O[j],
+      lim = (/Arm|forearm|hand|clavicle/.test(j) ? GAOLER_ROM_SPEED.arm : /thigh|shin|foot|toe/.test(j) ? GAOLER_ROM_SPEED.leg : GAOLER_ROM_SPEED.trunk) * dt / 57.3;
+    if (o && dt > 0 && dt < 0.1) {
+      const turn = 2 * Math.acos(Math.min(1, Math.abs(o.dot(q))));
+      if (turn > lim) q.copy(o.clone().slerp(q, lim / turn));
+    }
+    // Twist about the bone: the quaternion's part along the axis.
+    const d = q.x * a.x + q.y * a.y + q.z * a.z;
+    let tw = 2 * Math.atan2(d, q.w);
+    if (tw > Math.PI) tw -= 2 * Math.PI;
+    if (tw < -Math.PI) tw += 2 * Math.PI;
+    const pr = P[j] || (P[j] = { tw: 0, r: new T.Vector3() });
+    // Kept continuous with last frame: a turn that passes half a circle stays on the side it came from, so the lock
+    // holds it at the edge instead of flipping it to the far edge (a pop).
+    tw = pr.tw + Math.atan2(Math.sin(tw - pr.tw), Math.cos(tw - pr.tw));
+    const twQ = _rq[0].setFromAxisAngle(a, tw),
+      sw = _rq[1].copy(q).multiply(_rq[2].copy(twQ).invert()); // swing = q * twist^-1
+    if (sw.w < 0) sw.set(-sw.x, -sw.y, -sw.z, -sw.w);
+    // The swing as a rotation vector, split on x and s.
+    const sin = Math.sqrt(sw.x * sw.x + sw.y * sw.y + sw.z * sw.z),
+      ang = 2 * Math.atan2(sin, sw.w),
+      r = sin > 1e-6 ? _rv[0].set(sw.x, sw.y, sw.z).multiplyScalar(ang / sin) : _rv[0].set(0, 0, 0);
+    if (pr.r.lengthSq() > 4 && r.dot(pr.r) < 0 && ang > 2) r.multiplyScalar((ang - 2 * Math.PI) / ang); // past 180 deg
+    const rx = r.dot(x),
+      rs = r.dot(s),
+      cx = clamp(rx, L.x[0], L.x[1]),
+      cs = clamp(rs, L.s[0], L.s[1]),
+      ct = clamp(tw, L.t[0], L.t[1]);
+    if (cx !== rx || cs !== rs || ct !== tw) {
+      // Rebuild: the clamped swing about x and s (whatever else the swing held, along the bone, is dropped).
+      const v = _rv[1].copy(x).multiplyScalar(cx).addScaledVector(s, cs),
+        va = v.length();
+      const swQ = va > 1e-6 ? _rq[1].setFromAxisAngle(v.divideScalar(va), va) : _rq[1].identity();
+      q.copy(swQ).multiply(_rq[0].setFromAxisAngle(a, ct));
+    }
+    O[j] = (O[j] || new T.Quaternion()).copy(q);
+    // What was kept, for next frame's continuity.
+    const d2 = q.x * a.x + q.y * a.y + q.z * a.z;
+    pr.tw = pr.tw + Math.atan2(Math.sin(2 * Math.atan2(d2, q.w) - pr.tw), Math.cos(2 * Math.atan2(d2, q.w) - pr.tw));
+    pr.r.copy(x).multiplyScalar(cx).addScaledVector(s, cs);
+  }
+}
