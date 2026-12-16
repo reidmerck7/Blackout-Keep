@@ -45,7 +45,7 @@ JS = r"""
     if (e.move) for (const [a, , , , reach] of e.move.M.hits) { const u = a - e.move.t; if (u > 0 && u < 0.2 && d < reach + 1.2) threat = true; }
     for (const s of foeShots) if (s.mesh.position.distanceTo(player) < 3.2 && s.v.dot(player.clone().sub(s.mesh.position)) > 0) threat = true;
     if (threat && roll <= 0 && !attack && stamina > 11) { dodge(); return; }
-    if (!attack && roll <= 0 && stamina > 18 && d < 2.3 && (foeExposed(e) || e.D.ranged || (e.state === 'fight' && e.cool > 0.5))) { swing(false); return; }
+    if (!attack && roll <= 0 && stamina > 18 && d < 2.3 && (foeExposed(e) || e.state === 'stagger' || e.D.ranged || (e.state === 'fight' && e.cool > 0.5))) { swing(false); return; }
     // Closing in: runs, sprints when far (a player chasing a Thrower sprints).
     const sp = d > 3.5 && stamina > 30 ? 4.6 : 3.05;
     if (sp > 4) stamina -= 10 / 60;
@@ -57,6 +57,7 @@ JS = r"""
     for (let s = 1; s <= SEEDS; s++) {
       fresh(); seed = s * 7919;
       const e = FOES.find((x) => x.id === id); e.state = 'idle'; if (e.door) zoneOpenSaved(e.door);
+      if (id !== 'G8') for (const g of FOES) if (g.type === 'G') g.state = 'dead', g.dead = 99; // the Gaoler's room is next to W5d's
       place(e, e.D.ranged ? 5.5 : 3.2); // a Thrower is met at range
       const hp0 = hp; let t = 0;
       const B = bot(e);
@@ -71,6 +72,22 @@ JS = r"""
     }
     out.duels[id] = r;
   }
+  // 2b. group duel (0.51.1, Gatefront): the bot against the armoury group, always fighting the nearest; the group
+  // should be the threat (a lone soldier is easier). Reported, not judged.
+  { const r = { wins: 0, t: [], hpLost: [], size: 0 };
+    for (let s = 1; s <= SEEDS; s++) {
+      fresh(); seed = s * 3571;
+      const g = FOES.filter((x) => (x.group === 'armoury' || x.room === 7) && x.type !== 'G');
+      r.size = g.length; place(g[0], 3.5); for (const x of g) foeWake(x, true);
+      const hp0 = hp; let t = 0;
+      for (; t < 120 && hp > 0 && g.some((x) => x.state !== 'dead'); t += 1 / 60) {
+        const live = g.filter((x) => x.state !== 'dead').sort((a, b) => flatDist(a.p, player) - flatDist(b.p, player));
+        step(1, bot(live[0]));
+      }
+      if (!g.some((x) => x.state !== 'dead')) r.wins++;
+      r.t.push(+t.toFixed(1)); r.hpLost.push(Math.round(hp0 - hp));
+    }
+    out.group = r; }
   // 3. triggers
   const T3 = {};
   fresh();
@@ -125,7 +142,11 @@ async def main():
         mean = lambda a: sum(a) / len(a)
         print("  %s: bot wins %d/%d, %.0f s, HP lost %.0f (max %d); passive officer lasts %.0f s" % (k, v["wins"], SEEDS, mean(v["t"]), mean(v["hpLost"]), max(v["hpLost"]), mean(v["passive"])))
         # 0.47.1 (Reid: "this should be hard ... almost pvp"): a simple bot should win some, not most.
-        if v["wins"] > SEEDS * 0.84 and not k.startswith("T"):  # a lone Thrower caught is meant to fall
+        # 0.51.1 (Gatefront plan): a lone soldier is easier one on one, groups are the threat: a Watchman may lose
+        # to the bot as long as he still costs it a real share of its HP.
+        if k.startswith("W") and mean(v["hpLost"]) >= 30:
+            pass
+        elif v["wins"] > SEEDS * 0.84 and not k.startswith("T"):  # a lone Thrower caught is meant to fall
             fails.append("%s: too easy, the bot wins %d/%d" % (k, v["wins"], SEEDS))
         if v["wins"] == 0 and k != "W5d":
             fails.append("%s: the bot never wins" % k)
@@ -133,6 +154,8 @@ async def main():
             fails.append("%s: a Thrower run down doesn't fight back" % k)
         if mean(v["passive"]) < 6:
             fails.append("%s kills a passive officer in under 6 s" % k)
+    g = r["group"]
+    print("  group of %d (armoury): bot wins %d/%d, %.0f s, HP lost %.0f" % (g["size"], g["wins"], SEEDS, sum(g["t"]) / len(g["t"]), sum(g["hpLost"]) / len(g["hpLost"])))
     print("reads and answers:", json.dumps(r["stats"]))
     T = r["triggers"]
     print("triggers:", json.dumps(T))

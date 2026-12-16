@@ -81,7 +81,10 @@ function foeGear(e) {
     if (helm) c.head.add(helm), helm.position.set(0, 0.1, 0.005), helm.rotation.set(-0.12, 0, 0);
     else add(c.head, G.helm, G.iron, [0, 0.1, 0.005], [-0.12, 0, 0]);
     const s = new T.Group();
-    const sh = glb("w_shield");
+    // The officer's own shield (Reid, Dec 16: "it fits with the lore"); the modelled one only if it hasn't loaded.
+    const own = typeof shieldModel !== "undefined" && shieldModel.children.length ? foeOwnShield() : null;
+    const sh = own || glb("w_shield");
+    if (own) f.foeShieldOwn = true;
     if (sh) s.add(sh);
     else add(s, G.shield, G.wood), add(s, G.boss, G.iron), add(s, G.rim, G.rust);
     c.forearmL.add(s);

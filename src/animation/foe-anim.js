@@ -168,6 +168,9 @@ const FOE_KEYS = {
   // Wake entrances.
   alertW: [[0, {}], [0.25, { spine: [-0.15, 0, 0], neck: [-0.25, 0, 0], upperArmR: [-1.2, 0.6, -0.3], forearmR: [-0.9, 0, 0], upperArmL: [-0.9, 0.2, 0.3], forearmL: [-1.0, 0, 0] }],
     [0.4, { spine: [0.1, 0, 0], upperArmR: [-1.0, 0.9, -0.2], forearmR: [-1.2, 0, 0], upperArmL: [-0.9, 0.2, 0.3], forearmL: [-1.0, 0, 0] }], [0.6, {}]],
+  // The first to see you (0.51.1): sword arm out at you as he shouts.
+  alertPoint: [[0, {}], [0.22, { spine: [-0.1, 0.3, 0], chest: [0, 0.15, 0], upperArmR: [-1.45, 0.15, -0.2], forearmR: [-0.15, 0, 0], neck: [-0.12, -0.25, 0], upperArmL: [-0.4, 0, 0.3] }],
+    [0.7, { spine: [-0.08, 0.28, 0], chest: [0, 0.12, 0], upperArmR: [-1.4, 0.1, -0.2], forearmR: [-0.2, 0, 0], neck: [-0.1, -0.2, 0], upperArmL: [-0.4, 0, 0.3] }], [0.95, {}]],
   alertT: [[0, {}], [0.3, { upperArmR: [-1.3, 0.4, -0.2], forearmR: [-1.5, 0, 0], upperArmL: [-1.2, -0.3, 0.2], forearmL: [-1.2, 0, 0], neck: [0.2, 0, 0] }], [0.6, {}]],
   alertC: [[0, {}], [0.2, { neck: [-0.6, 0, 0], head: [-0.4, 0, 0], chest: [-0.3, 0, 0], by: 0.1 }], [0.45, {}]],
   stagger: [[0, {}], [0.08, { spine: [-0.32, 0.15, 0], chest: [-0.15, 0, 0], neck: [-0.3, 0, 0], upperArmL: [-0.5, 0, 0.5], upperArmR: [-0.5, 0, -0.5], by: -0.05, bz: -0.05 }], [0.6, {}]],
@@ -424,6 +427,19 @@ function foePose(e, dt) {
     const ph = clock * 0.9 + e.leg * 7;
     foeLayer(f, { spine: [0.025 * Math.sin(ph * 2.1), 0, 0.03 * Math.sin(ph)], hips: [0, 0, -0.025 * Math.sin(ph)], neck: [0, e.look || 0, 0] }, {}, 0, calm, acc);
   }
+  // In a fight between attacks (0.51.1, Reid: "static unless they're in the middle of an attack"): the head stays on
+  // him, the sword tip keeps moving, the shield settles and lifts, the breath is heavier.
+  if (e.state === "fight" && !crawl) {
+    const ph = clock + e.leg * 3 + (e.id.charCodeAt(1) || 0),
+      look = clamp(Math.atan2(Math.sin(direction(e.p, player) - e.yaw), Math.cos(direction(e.p, player) - e.yaw)), -0.7, 0.7);
+    foeLayer(f, {
+      neck: [0.03 * Math.sin(ph * 2.6), look * 0.6, 0], head: [0, look * 0.3, 0],
+      chest: [0.035 * Math.sin(ph * 2.6), 0, 0],
+      upperArmR: [0.07 * Math.sin(ph * 1.7), 0.06 * Math.sin(ph * 1.13), 0.03 * Math.sin(ph * 0.9)], forearmR: [0.08 * Math.sin(ph * 1.7 + 1), 0, 0],
+      handR: [0.12 * Math.sin(ph * 1.3 + 2), 0, 0.08 * Math.sin(ph * 0.8)],
+      upperArmL: [0.04 * Math.sin(ph * 0.7), 0, 0.02 * Math.sin(ph * 1.9)],
+    }, {}, 0, 1, acc);
+  }
   // Busy at its prop until woken; lets go over ~0.35 s as he turns on you.
   if (e.busy) {
     const want = e.state === "idle" && e.speed === 0 && flatDist(e.p, e.home) < 0.35 ? 1 : 0;
@@ -467,7 +483,7 @@ function foePose(e, dt) {
     rigY = e.perchY || 3.6;
     foeLayer(f, FOE_KEYS.huddle[0][1], FOE_KEYS.huddle[0][1], 0, 0.6, acc);
   } else if (e.state === "alert") {
-    const K = FOE_KEYS["alert" + e.type];
+    const K = FOE_KEYS[e.shouter ? "alertPoint" : "alert" + e.type];
     if (K) {
       const P = foeKeyPose(K, e.t);
       foeLayer(f, P.a, P.b, P.u, 1, acc);

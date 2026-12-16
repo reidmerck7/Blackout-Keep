@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.51.0 on review/zone1-enemies-0470; main is 0.45.2
+**Current build:** 0.51.1 on review/zone1-enemies-0470; main is 0.45.2
 **Main branch:** 0.45.1, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -30,7 +30,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-0. **Enemy revamp** 0.51.0 (Gatefront build 1: hit reactions, commitment, collapse deaths, ER strafe on foes, foe-react.js; next 0.51.1 soldier brain + officer shield on Watchmen, then 0.51.2-3 attacks; Gaoler rework plan pending Reid; plan: project files enemy-revamp/gatefront-plan.md, approved) on review/zone1-enemies-0470 (plan: project files enemy-revamp/plan.md): weapon hitboxes
+0. **Enemy revamp** 0.51.1 (Gatefront builds 1-2: reactions, commitment, collapse deaths, ER strafe, soldier brain, alerts, officer shield on Watchmen; next 0.51.2-3 attacks, then the Gaoler rework with his own fitted rig (Reid chose it; plan: project files enemy-revamp/gaoler-rework-plan.md); plan: project files enemy-revamp/gatefront-plan.md, approved) on review/zone1-enemies-0470 (plan: project files enemy-revamp/plan.md): weapon hitboxes
    (foe-strike.js), Astra timings (foe-timing.js), planted feet (foe-feet.js), sword/knife arm paths (foe-hands.js).
    Checks: tools/review/foe_hits.py, foe_feet.py, foes.py. NEXT: Gaoler fight 0.50.x (plan section 4, approved by Reid
    Dec 15; Astra brief enemy-revamp/astra-gaoler-brief.md for chain moves); Crawler feet (not planted yet); strafe

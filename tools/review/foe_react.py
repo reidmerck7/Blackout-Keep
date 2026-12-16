@@ -81,6 +81,17 @@ JS = r"""
     }
     out.death = { ragdoll: rag, down: down === null ? null : +down.toFixed(2), nan, trace: out.death.trace, st: e.state };
   }
+  // 5. the shield (officer's own model) never in his body: every Watchman move, the reactions and 3 s of guard
+  { const e = setup(0); e.hp = 999; let frames = 0, bad = 0, worst = 0;
+    const sh = e.f.foeShield, k = e.f.rig.scale.x;
+    const meas = () => { const c = e.f.ctrl; e.f.rig.updateMatrixWorld(true);
+      const caps = [[c.hips.getWorldPosition(new THREE.Vector3()), c.neck.getWorldPosition(new THREE.Vector3()), 0.16 * k],
+                    [c.thighL.getWorldPosition(new THREE.Vector3()), c.shinL.getWorldPosition(new THREE.Vector3()), 0.085 * k]];
+      const pen = foeShieldPen(sh, foeShieldRim(sh), caps) - SHIELD_CLEAR.pad; frames++; worst = Math.max(worst, pen); if (pen > 0.015) bad++; };
+    for (const k2 of e.D.moves) { e.state = 'fight'; e.react = null; e.cool = 99; foeStartMove(e, k2); for (let i = 0; i < 200 && e.state === 'attack'; i++) { step(1); meas(); } }
+    for (const [mv, hv] of [['cut1', false], ['heavy', true], ['sprintHeavy', true]]) { e.state = 'fight'; e.guardUp = 0; strike(e, mv, { heavy: hv }); for (let i = 0; i < 180 && e.state === 'stagger'; i++) { step(1); meas(); } }
+    e.state = 'fight'; e.cool = 99; for (let i = 0; i < 180; i++) { e.cool = 99; step(1); meas(); }
+    out.shield = { own: !!e.f.foeShieldOwn, frames, over15mm: bad, worstCm: +(worst * 100).toFixed(1) }; }
   // 4. recovery windows
   for (const k of FOE_TYPES.W.moves) {
     const M = FOE_MOVES[k]; if (!M.hits.length) continue;
@@ -120,6 +131,11 @@ async def main():
     if not r["death"]["ragdoll"] or r["death"]["nan"] or r["death"]["down"] is None or r["death"]["down"] > 1.1:
         fails.append("death: %s" % r["death"])
     print("recovery after the last hit (s):", json.dumps(r["recovery"]))
+    print("shield in body:", json.dumps(r["shield"]))
+    if not r["shield"]["own"]:
+        fails.append("the Watchman isn't carrying the officer's shield")
+    if r["shield"]["over15mm"] > r["shield"]["frames"] * 0.01:
+        fails.append("shield inside the body in %d of %d frames" % (r["shield"]["over15mm"], r["shield"]["frames"]))
     print("FAILURES: %d" % len(fails))
     for f in fails:
         print("  " + f)

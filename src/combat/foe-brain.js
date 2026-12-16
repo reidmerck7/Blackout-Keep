@@ -71,7 +71,10 @@ function foeRead(e, kind) {
   if (age < e.D.react || age > e.D.react + FOE_AI.window) return false;
   e.handled = e.handled || {};
   if (e.handled[kind] === at) return false;
+  // Soldiers read you at most twice a second (0.51.1): no frame-perfect answers to everything.
+  if (e.D.soldier && elapsed < (e.readNext || 0)) return false;
   e.handled[kind] = at;
+  if (e.D.soldier) e.readNext = elapsed + 0.5;
   return true;
 }
 const foeTokensFree = (e, isThrow) => {
@@ -280,7 +283,7 @@ function foeBrain(e, dt, d) {
     }
     // 2. Two cuts in quick succession: get out (Iven's retreat).
     const cuts = (e.cuts || []).filter((t) => elapsed - t < FOE_AI.retreat.within);
-    if (cuts.length >= FOE_AI.retreat.hits && !e.retreated && Math.random() < FOE_AI.retreat.p) {
+    if (cuts.length >= FOE_AI.retreat.hits && !e.retreated && Math.random() < (D.retreat ?? FOE_AI.retreat.p)) {
       e.retreated = true;
       e.cuts.length = 0;
       foeStats.retreats++;
@@ -289,7 +292,7 @@ function foeBrain(e, dt, d) {
     }
     if (!cuts.length) e.retreated = false;
     // 3. A flask: his best gap-closer, no cooldown.
-    if (foeRead(e, "drink") && d < FOE_AI.drinkReach) {
+    if (foeRead(e, "drink") && d < (D.drinkReach || FOE_AI.drinkReach)) {
       const k = foePick(e, d, e.D.ans ? e.D.ans.flask : e.type === "W" ? ["thrust", "lunge", "charge", "combo", "overhead"] : e.type === "C" ? ["pounce", "leap", "flurry", "bite"] : ["lob", "flick", "fan"]);
       if (k && foeTokensFree(e, !!FOE_MOVES[k].throws)) {
         foeStats.flask++;
@@ -374,10 +377,15 @@ function foeBrain(e, dt, d) {
   const bearing = foeSlotBearing(e);
   const target = vec(player.x + Math.sin(bearing) * want, e.p.y, player.z + Math.cos(bearing) * want);
   const off = flatDist(e.p, target);
-  if (d > far + 3) {
+  if (d > (D.runPast || far + 3)) {
     // Far: run in.
     e.speed = foeWalk(e, target, D.run, dt);
     e.guardUp = 0;
+    return;
+  }
+  if (D.soldier && !D.ranged && d > far + 0.6 && !ready) {
+    // Gatefront: a guarded walk in, shield up, about 1.3 m/s.
+    e.speed = foeWalk(e, target, D.walk, dt);
     return;
   }
   if (D.ranged && d < near) {
@@ -404,10 +412,36 @@ function foeBrain(e, dt, d) {
     e.strafe = side;
   } else {
     e.yaw = turn(e.yaw, toP, dt * D.turn);
-    // Small weight shifts in place so nobody stands frozen.
-    e.speed = 0;
     e.strafe = 0;
+    e.speed = 0;
+    // In his slot a soldier never stands frozen (Reid: "static unless they're in the middle of an attack"): a slow
+    // guarded shuffle one way, a beat, the other way; now and then a shield clang to menace while he waits a turn.
+    if (D.soldier && !D.ranged) foeGuardDrift(e, dt, d);
   }
+}
+const FOE_DRIFT = { speed: 0.55, go: [0.9, 1.8], hold: [0.25, 0.7], menace: [4, 8] };
+function foeGuardDrift(e, dt, d) {
+  e.driftT -= dt;
+  if (e.driftT <= 0) {
+    // go one way, hold, go (usually) the other way; sometimes half a step in or out
+    const moving = e.drift !== 0;
+    e.drift = moving ? 0 : Math.random() < 0.7 ? -(e.lastDrift || (Math.random() < 0.5 ? 1 : -1)) : e.lastDrift || 1;
+    if (e.drift) e.lastDrift = e.drift;
+    e.driftIn = moving ? 0 : (Math.random() - 0.5) * 0.6;
+    const [a, b] = e.drift ? FOE_DRIFT.go : FOE_DRIFT.hold;
+    e.driftT = a + Math.random() * (b - a);
+  }
+  if (e.drift) {
+    const toP = direction(e.p, player),
+      side = toP + (e.drift * Math.PI) / 2,
+      s = FOE_DRIFT.speed * dt;
+    foeStep(e, Math.sin(side) * s + Math.sin(toP) * s * e.driftIn, Math.cos(side) * s + Math.cos(toP) * s * e.driftIn);
+    e.strafe = e.drift;
+  }
+  if (!e.token && e.cool <= 0 && !foeTokensFree(e) && elapsed > (e.menaceAt || 0)) {
+    e.menaceAt = elapsed + FOE_DRIFT.menace[0] + Math.random() * (FOE_DRIFT.menace[1] - FOE_DRIFT.menace[0]);
+    if (e.D.shield && d < 6) e.guardJolt = 0.35, sfxBlock(0.25);
+  } else if (!e.menaceAt) e.menaceAt = elapsed + 2 + Math.random() * 4;
 }
 
 // ---- ambient life while waiting (idle) ----
