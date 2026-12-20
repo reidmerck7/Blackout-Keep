@@ -619,6 +619,7 @@ function foePose(e, dt) {
   foeXfade(e, f, dt); // ease out of the last pose when a move or state starts (0.55.0)
   if (e.type === "G" || (typeof FOE_MOTION !== "undefined" && FOE_MOTION[e.type])) gaolerLimits(f, dt, "body"); // trunk + leg joint ranges BEFORE the feet (foe-gaoler-motion.js, 0.55.0)
   foeFeet(e, dt, Math.abs(e.v) > 0.6 || rigY > 0.02 || hop > 0 || Math.abs(bodyTip) > 0.05); // planted feet (foe-feet.js)
+  if (e.type === "C") foeCrawlFeet(e, dt); // hands and feet planted in a trot (foe-feet.js, 0.55.3)
   foeLegCap(e, f, dt); // no knee pops at hand-offs (foe-feet.js, 0.55.0)
   foeHands(e, dt); // weapon arm along the move's path (foe-hands.js)
   if (e.type === "G" || (typeof FOE_MOTION !== "undefined" && FOE_MOTION[e.type])) gaolerLimits(f, dt, "arms"); // arm joint ranges after the arm IK

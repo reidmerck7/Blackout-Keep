@@ -2,6 +2,11 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.55.3 · Dec 20, 2026 (review/foe-anim-0550)
+- Thrower on the Gaoler method (`FOE_MOTION.T`): spring wave, key curves (a throw's release counts as the strike), body lead, joint limits, a free left hand that swings with him (pendulum at 0.8), recoveries 20% shorter.
+- Crawler planted trot (`foeCrawlFeet`, foe-feet.js). Measured first: crawling at about 2.5 m/s its hands skated about 2 m per 2.5 s and its feet never lifted. Now diagonal pairs plant on world anchors for half the cycle (0.8 m per cycle) and swing to the next foothold with a lift, using two-bone IK that keeps the pose's own elbow and knee bend. Footholds are pulled in to where the limbs can reach (its pose hovers its hands ahead of its reach). Runs during travel and idle only; attacks pose themselves. Still open: at a full sprint one diagonal pair still slips up to about 17 cm late in its stance. The fix is lower shoulders or an earlier lift.
+- Checks: foe_motion T strikes 10.6-13.5 m/s. foe_limbs T anchor 0. foes.py: W5d 3/3, C5 1/3, T9 3/3. G8 is 0/3, the same as 0.53.4, and the bot now loses 66 HP to him (was 16), so the faster moves made him harder.
+
 ## 0.55.2 · Dec 20, 2026 (review/foe-anim-0550)
 - Watchman on the Gaoler method (new src/combat/foe-motion.js, `FOE_MOTION` per type, generalised from foe-gaoler-motion.js). Measured first: his cuts peaked at only 3.4-7.8 m/s at the hand, and in half of them the arm moved before the body.
 - Stiffer spring with a longer hips → chest → arm → hand wave. Key curves on every cut (`gaolerCurves`): snap into the coil, speed up into contact, hard follow-through. Recoveries after the last cut are 25% shorter (`gaolerSqueeze` 0.75).

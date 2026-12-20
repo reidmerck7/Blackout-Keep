@@ -288,7 +288,7 @@ function foeLegCap(e, f, dt) {
     free = m && e.state === "attack" ? foeLegFree(m.k) : {},
     lim = FEET.legRate * dt;
   ["L", "R"].forEach((s, i) => {
-    const held = e.type !== "C" && e.feet && e.plantW > 0.98 && !free[i === 0 ? 1 : 0] && !free[i];
+    const held = e.type === "C" ? (e.crawlW || 0) > 0.98 : e.feet && e.plantW > 0.98 && !free[i === 0 ? 1 : 0] && !free[i];
     for (const j of ["thigh" + s, "shin" + s, "foot" + s]) {
       const c = f.ctrl[j];
       if (!c) continue;
@@ -299,5 +299,87 @@ function foeLegCap(e, f, dt) {
       }
       (P[j] || (P[j] = new T.Quaternion())).copy(c.quaternion);
     }
+  });
+}
+// ---- the Crawler's hands and feet (0.55.3) ----
+// Measured: crawling at ~2.5 m/s its hands skated ~2 m per 2.5 s along the floor and its feet never left it (a sine
+// swing of the hips and shoulders over fixed limbs). Now a trot: diagonal pairs (left hand + right foot, then the
+// other two), each limb planted on a world anchor through its stance half and swung to the next foothold, solved
+// with two-bone IK keeping the pose's own elbow / knee bend. Off-move travel and idle only; attacks pose themselves.
+const CRAWL = { duty: 0.5, lift: 0.07, stride: 0.8, replant: 0.5, blendIn: 8, blendOut: 12 }; // stride: m per gait cycle (short: its limbs are ~0.45 m)
+function foeCrawlFeet(e, dt) {
+  const f = e.f, c = f.ctrl;
+  const on = !["dead", "asleep", "hidden", "perched", "burst", "drop", "attack", "stagger"].includes(e.state);
+  e.crawlW = T.MathUtils.lerp(e.crawlW || 0, on ? 1 : 0, 1 - Math.exp(-dt * (on ? CRAWL.blendIn : CRAWL.blendOut)));
+  if (e.crawlW < 0.01) return (e.crawl = null);
+  const L = [
+    ["upperArmL", "forearmL", "handL", 0],
+    ["thighR", "shinR", "footR", 0],
+    ["upperArmR", "forearmR", "handR", 0.5],
+    ["thighL", "shinL", "footL", 0.5],
+  ];
+  f.rig.updateMatrixWorld(true);
+  const moving = Math.abs(e.v || 0) > 0.15,
+    vel = e.crawlV || (e.crawlV = new T.Vector3()),
+    prev = e.crawlP || (e.crawlP = e.p.clone());
+  if (dt > 0) vel.lerp(_ff[0].subVectors(e.p, prev).divideScalar(dt), 1 - Math.exp(-dt * 10));
+  prev.copy(e.p);
+  const S = e.crawl || (e.crawl = L.map(([a, b, h]) => {
+    const p = c[h].getWorldPosition(new T.Vector3());
+    return { p: new T.Vector3(p.x, e.p.y + Math.max(0.05, p.y - e.p.y), p.z), h0: clamp(p.y - e.p.y, 0.05, 0.12), sw: null };
+  }));
+  e.crawlPh = ((e.crawlPh || 0) + (Math.abs(e.v || 0) * dt) / (CRAWL.stride * f.rig.scale.x)) % 1;
+  const cycle = e.crawlPh,
+    cyc = (CRAWL.stride * f.rig.scale.x) / Math.max(0.3, Math.abs(e.v || 0)); // s per cycle
+  L.forEach(([a, b, h, off], i) => {
+    const st = S[i],
+      root = c[a], mid = c[b], end = c[h];
+    const want = end.getWorldPosition(new T.Vector3());
+    want.y = e.p.y + st.h0;
+    {
+      // The foothold sits within reach: the pose's hands hover ahead of what the arms can reach down to the floor
+      // (shoulders 0.54 m up, arms 0.5 m), so a foothold is pulled in toward under its root, centred at ~45% of
+      // the flat reach that's left at that depth.
+      const r0 = root.getWorldPosition(new T.Vector3()),
+        len = mid.getWorldPosition(new T.Vector3()).distanceTo(r0) + end.position.length() * f.rig.scale.x,
+        dy = r0.y - want.y,
+        slack = Math.sqrt(Math.max(0, len * len - dy * dy)),
+        fx = want.x - r0.x, fz = want.z - r0.z, fl = Math.hypot(fx, fz),
+        k = fl > 1e-4 ? Math.min(1, (0.45 * slack) / fl) : 1;
+      want.x = r0.x + fx * k;
+      want.z = r0.z + fz * k;
+      st.slack = slack;
+      st.len = len;
+      st.root = r0;
+    }
+    const ph = (cycle + off) % 1,
+      stance = !moving || ph < CRAWL.duty;
+    let tgt;
+    if (stance) {
+      if (st.sw) (st.p.copy(st.sw.to)), (st.sw = null);
+      // a limb left behind past its reach (a turn, a shove) re-plants
+      if (Math.hypot(st.p.x - want.x, st.p.z - want.z) > CRAWL.replant * f.rig.scale.x || st.root.distanceTo(st.p) > 0.97 * st.len) st.p.copy(want);
+      tgt = st.p.clone();
+    } else {
+      const u = (ph - CRAWL.duty) / (1 - CRAWL.duty),
+        left = (1 - u) * (1 - CRAWL.duty) * cyc; // s of swing left
+      if (!st.sw) st.sw = { from: st.p.clone(), to: new T.Vector3() };
+      st.sw.to.copy(want).addScaledVector(vel, left + CRAWL.duty * cyc * 0.5); // lands ahead by half its stance travel
+      st.sw.to.y = want.y;
+      tgt = st.sw.from.clone().lerp(st.sw.to, ease(u));
+      tgt.y += CRAWL.lift * Math.sin(Math.PI * u);
+    }
+    // keep the pose's own bend: the pole is where the middle joint already points
+    const r = root.getWorldPosition(new T.Vector3()), m = mid.getWorldPosition(new T.Vector3()),
+      bendW = m.clone().sub(r.clone().lerp(want, 0.5));
+    if (bendW.lengthSq() < 1e-6) bendW.set(0, -1, 0);
+    const pole = bendW.normalize().applyQuaternion(root.parent.getWorldQuaternion(new T.Quaternion()).invert());
+    const goal = end.getWorldPosition(new T.Vector3()).lerp(tgt, e.crawlW);
+    const keepQ = end.getWorldQuaternion(new T.Quaternion());
+    limb(root, mid, end.position, goal, pole);
+    root.updateMatrixWorld(true);
+    end.quaternion.copy(mid.getWorldQuaternion(new T.Quaternion()).invert().multiply(keepQ));
+    st.stance = stance;
+    st.err = end.getWorldPosition(new T.Vector3()).distanceTo(tgt); // how far IK fell short (checks)
   });
 }

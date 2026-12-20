@@ -1,4 +1,4 @@
-/* The Gaoler method on the fodder (0.55.2 Watchman; 0.55.3 adds the Thrower). Reid: "Regular enemies seem
+/* The Gaoler method on the fodder (0.55.2 Watchman; 0.55.3 the Thrower; the Crawler's planted trot is foeCrawlFeet in foe-feet.js). Reid: "Regular enemies seem
    unchanged, and animations need revamps as well." Plan: project files enemy-revamp/anim-natural-plan.md.
    Measured first (tools/review/foe_motion.py TYPE=W): every Watchman cut peaked at 3.4-7.8 m/s at the hand with
    the arm moving before the body in half of them (lead -0.08 to -0.63 s): an arm swinging on a still trunk.
@@ -20,6 +20,16 @@ const FOE_MOTION = {
     squeeze: 0.75,
     moves: ["combo", "overhead", "thrust", "bash", "lunge", "sweep", "charge", "feint", "rising", "counter"],
   },
+  // 0.55.3 Thrower: throws are thrown by the body too; the free (left) hand swings with him; the knife is quick.
+  T: {
+    spring: { w: 2 * Math.PI * 6.5, z: 0.45 },
+    lag: { chest: 0.03, upperChest: 0.04, neck: 0.05, head: 0.06, clavicleL: 0.04, clavicleR: 0.045, upperArmL: 0.06, upperArmR: 0.07, forearmL: 0.08, forearmR: 0.095, handL: 0.1, handR: 0.11 },
+    handLag: 0.04,
+    lead: 0.4,
+    offArm: 0.8,
+    squeeze: 0.8,
+    moves: ["lob", "flick", "scatter", "fan", "fireline", "flare", "panic", "knife"],
+  },
 };
 for (const t in FOE_MOTION) {
   const D = FOE_MOTION[t];
@@ -27,9 +37,19 @@ for (const t in FOE_MOTION) {
   FOE_LAG_T[t] = D.lag;
   FOE_HAND_LAG[t] = D.handLag;
   for (const k of D.moves) {
-    if (!FOE_MOVES[k] || !FOE_MOVES[k].hits.length) continue;
+    const M = FOE_MOVES[k];
+    if (!M) continue;
+    // A throw's release stands in for a hit window (the curves and the squeeze key off the windows).
+    const real = M.hits,
+      proxy = !real.length && M.throws ? M.throws.map((th) => [th.at - 0.06, th.at + 0.04]) : null;
+    if (!real.length && !proxy) continue;
+    if (proxy) M.hits = proxy;
     if (D.squeeze) gaolerSqueeze(k, D.squeeze);
     gaolerCurves(k);
+    if (proxy) {
+      // the squeeze moved the windows' recovery only; the throws' own times are before it and stay
+      M.hits = real;
+    }
   }
 }
 // The trunk leads the sword hand: hips, spine and chest turn toward where the hand is about to be, measured from
