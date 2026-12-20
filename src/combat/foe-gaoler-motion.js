@@ -140,7 +140,10 @@ function gaolerOffArm(e, f, dt) {
     S.x = clamp(S.x + S.vx * h, -1.2, 0.9);
     S.z = clamp(S.z + S.vz * h, -0.15, 1.0);
   }
-  c.quaternion.multiply(_fq.setFromEuler(_fe.set(S.x, 0, S.z)));
+  // 0.55.1: the whirl holds the chain overhead in this hand, so the pendulum lets go of it (eased).
+  S.hold = T.MathUtils.lerp(S.hold || 0, e.state === "attack" && e.move && e.move.M.hook === "whirl" ? 1 : 0, 1 - Math.exp(-dt * 10));
+  if (S.hold > 0.98) return;
+  c.quaternion.multiply(_fq.setFromEuler(_fe.set(S.x * (1 - S.hold), 0, S.z * (1 - S.hold))));
   if (f.ctrl.forearmL) f.ctrl.forearmL.quaternion.multiply(_fq.setFromEuler(_fe.set(-0.35 * Math.abs(S.x), 0, 0))); // the elbow gives
 }
 

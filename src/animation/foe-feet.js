@@ -119,8 +119,10 @@ function foeFeet(e, dt, travel) {
         rear = 1 - lead,
         k = m.k;
       const reach = !side && dist > 0 ? dir.clone().multiplyScalar(0.06) : new T.Vector3();
-      F[lead].sw = { from: F[lead].p.clone(), to: F[lead].p.clone().add(D).add(reach), k, a, b: a + 0.8 * (b - a), yaw: e.yaw };
-      if (Math.abs(dist) > 0.32) F[rear].sw = { from: F[rear].p.clone(), to: F[rear].p.clone().addScaledVector(D, 0.85), k, a: a + 0.55 * (b - a), b: b + 0.12, yaw: e.yaw };
+      // A foot still finishing the last step starts from where that step puts it (0.55.1: back-to-back steps snapped it home).
+      const at = (ft) => (ft.sw ? ft.sw.to.clone() : ft.p.clone());
+      F[lead].sw = { from: at(F[lead]), to: at(F[lead]).add(D).add(reach), k, a, b: a + 0.8 * (b - a), yaw: e.yaw };
+      if (Math.abs(dist) > 0.32) F[rear].sw = { from: at(F[rear]), to: at(F[rear]).addScaledVector(D, 0.85), k, a: a + 0.8 * (b - a), b: b + 0.16, yaw: e.yaw }; // lifts as the lead lands: never both feet off the floor (0.55.1)
     });
   }
   // A planted foot pivots on its ball as the body turns past FEET.pivot (Elden Ring: the feet turn under a turn).

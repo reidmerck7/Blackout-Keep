@@ -82,6 +82,7 @@
   "src/combat/foe-gaoler-moves.js",
   "src/combat/foe-gaoler-motion.js",
   "src/animation/foe-timing.js",
+  "src/combat/foe-gaoler-retime.js",
   "src/animation/foe-feet.js",
   "src/combat/foe-react.js",
   "src/world/lore.js",

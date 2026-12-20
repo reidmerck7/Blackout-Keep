@@ -2,6 +2,16 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.55.1 · Dec 20, 2026 (review/foe-anim-0550)
+- Gaoler moves (Reid: "too weird and slow, like he's dancing through it"). New src/combat/foe-gaoler-retime.js, which warps every time in a move (`gaolerWarpMove`) so the order of load, strike and recovery is kept.
+- gslam: 2.7 to 2.25 s. The lift is 0.82 s (was 1.1), the knee raise is gone (both feet stay planted), and the crouch is shorter.
+- gsweep: 3.6 to 2.7 s. Hits at 1.1 and 1.85 (were 1.66 and 2.88), and the arms-wide pose between them is gone.
+- gswing: 2.2 to 1.95 s, hit from 0.82.
+- gspin (below 40%) rebuilt as an overhead whirl: 3.6 s, was 5.1. Measuring it showed his body never actually spun. He stood still for 3 s while the hook circled at waist height, with a 1 s surge in the middle. Now his left fist (the chain hand) is overhead with the trunk leaning back, and the hook whirls tilted low in front (0.42 s a turn). He shuffles in with three heavy planted steps, then one arc over the top and the slam lands at 2.32. The free-arm pendulum lets go of that arm during the whirl. Hook path `M.hook === "whirl"` in foe-gaoler.js, numbers in `GAOLER_WHIRL`.
+- Footwork, all foes: inside a step the feet take as footwork (average speed under 2.2 m/s), the legs no longer flip to the run clip at the step's eased peak. The rear foot lifts as the lead lands, so both feet are never off the floor. A foot still finishing a step starts the next one from where it lands.
+- AI ranges set to the measured reach: gslam and gsweep 0-2.2 m.
+- Checks: foe_limbs on G: anchor 0 cm in every move, gspin hang 0.54 (was 0.9-1.0) and knee 0 (was 54-109). foe_hits G reach: gslam 2.2, gsweep 2.2, whirl 3.6. foes.py G8 bot 0/3, same as 0.53.4, and the bot loses more HP (35 vs 16).
+
 ## 0.55.0 · Dec 20, 2026 (review/foe-anim-0550)
 - Reid on 0.53.4: the Gaoler's legs bug out, his body slides over planted feet, his arms contort. These fixes apply to every upright enemy (plan: project files enemy-revamp/anim-natural-plan.md, approved).
 - Planted feet stay planted. The joint limits now run in two parts (`gaolerLimits(f, dt, "body"|"arms")`): trunk and legs before the leg IK, arms after the arm IK. Before, clamping after the IK dragged the Gaoler's planted feet 6-40 cm off their spots. Anchor gap is now 0 cm in every move except gspin, which 0.55.1 replaces.

@@ -406,7 +406,10 @@ function foePose(e, dt) {
   e.posePrev = (e.posePrev || new T.Vector3()).copy(e.p);
   let travelV = 0,
     hop = 0;
-  if (e.state === "attack" && e.move && (rootV > 2.2 || (e.move.M.walkIn && rootV > 0.5))) { // walkIn: he walks through it (the chain spin)
+  // 0.55.1: not while inside a step the feet take as footwork (average under 2.2 m/s, foe-feet.js): its eased peak
+  // passed 2.2 and flipped the legs to the run clip mid-step (a knee pop each way).
+  const footwork = e.state === "attack" && e.move && (e.move.M.step || []).some(([a, b, d]) => e.move.t > a && e.move.t < b + 0.05 && Math.abs(d) / (b - a) <= 2.2);
+  if (e.state === "attack" && e.move && ((rootV > 2.2 && !footwork) || (e.move.M.walkIn && rootV > 0.5))) { // walkIn: he walks through it (the chain spin)
     if (moved.x * Math.sin(e.yaw) + moved.z * Math.cos(e.yaw) > 0.6 * moved.length()) travelV = Math.min(rootV, 5.5);
     else
       for (const [a, b, dist] of e.move.M.step || [])
