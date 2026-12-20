@@ -292,11 +292,14 @@ function gaolerRomAxes(f) {
 // And no joint turns faster than a man can turn it (deg/s, swinging iron): an arm-IK solution that flips from one
 // frame to the next (the elbow passing its pole) becomes a quick turn instead of a pop.
 const GAOLER_ROM_SPEED = { arm: 1300, trunk: 700, leg: 1000 };
-function gaolerLimits(f, dt = 1 / 60) {
+// 0.55.0: run in two parts. "body" (trunk and legs) BEFORE the leg IK, so a clamp never drags a planted foot off its
+// spot (it did, 6-40 cm); "arms" after the weapon-arm IK. No part = everything (old order).
+function gaolerLimits(f, dt = 1 / 60, part) {
   const A = gaolerRomAxes(f),
     P = f.romPrev || (f.romPrev = {}),
     O = f.romOut || (f.romOut = {});
   for (const j in A) {
+    if (part && (part === "arms") !== /Arm|forearm|hand|clavicle/.test(j)) continue;
     const c = f.ctrl[j],
       L = GAOLER_ROM[j],
       { a, x, s } = A[j],

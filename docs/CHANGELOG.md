@@ -2,6 +2,17 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.55.0 · Dec 20, 2026 (review/foe-anim-0550)
+- Reid on 0.53.4: the Gaoler's legs bug out, his body slides over planted feet, his arms contort. These fixes apply to every upright enemy (plan: project files enemy-revamp/anim-natural-plan.md, approved).
+- Planted feet stay planted. The joint limits now run in two parts (`gaolerLimits(f, dt, "body"|"arms")`): trunk and legs before the leg IK, arms after the arm IK. Before, clamping after the IK dragged the Gaoler's planted feet 6-40 cm off their spots. Anchor gap is now 0 cm in every move except gspin, which 0.55.1 replaces.
+- Knees follow the feet. The IK pole is set from the foot's own yaw, not the hips' frame. Knees on gait legs (walk, strafe, run) are re-solved the same way (`foeKneeAlign`), which fixes the Gaoler's left knee pointing about 80 deg off its foot while walking (his fitted rest legs aren't straight). New `legHinge` IK twists the thigh so the knee bends only about its hinge, never sideways.
+- Feet pivot on the ball once the body turns more than 20 deg past them. If the hips pass the support foot's reach, the swinging foot lands right away (`hasten`) and the next step is a quick catch step. The reach maths now use the Gaoler's 1.1 rig scale.
+- Soft knees: planted foes sit 2 cm below locked legs (`FEET.soft`).
+- Smoother hand-offs. A 0.14 s crossfade from the last pose runs whenever a move or state starts (`foeXfade`). A foot still in the air when a gait stops lands over 0.15 s instead of snapping to the floor. Leg joints are capped at 700 deg/s while the IK isn't holding them, and `plantOut` dropped from 14 to 9.
+- Arms: summed twist down an arm is capped at 126 deg (`foeArmTwist`, taken off the forearm so the hand stays on its path). Before: grab 142, Thrower knife 185.
+- New check tools/review/foe_limbs.py (TYPE=G|W|T): anchor, slide, stretch, hang, knee-vs-foot, knee pops, arm twist, arm behind back, elbow pops per move. gaoler_joints.py now reports thigh and foot ranges out of GAOLER_ROM: the hinge IK owns the legs, and their frames were checked by eye on a frame sheet. foe_feet worst 2 cm. foes.py duels match 0.53.4 run on the same seeds (C5 and G8 bot 0/3 on both).
+- Still open: knee pops in a few Gaoler moves (gsweep, gwhip, gbarge, gcharge, about 20 frames each) and the Watchman strafe/backpedal switch. Those go into 0.55.1 and 0.55.2.
+
 ## 0.53.4 · Dec 16, 2026 (review/gaoler-0530)
 - Enemy awareness (src/combat/foe-aware.js; Reid: "if their back is to me I should be able to move around"). Idle foes no longer wake whenever you're within 6 m. They see you in a ~120 deg cone, plus a slower ~80 deg more at the edges, never behind, faster the closer you are. They hear you by what you do: walking ~2 m, running 5.5, sprinting 9, a roll 7, a swing 8; through walls at 60%. Awareness builds and drains. From 0.35 they're suspicious: stop, turn and look, then walk over to check if it goes quiet. At 1 they engage. Test: walking 2.2 m behind a Watchman never engages him; running 3 m behind engages in 0.5 s; walking in front at 6-10 m engages in 0.8-1.6 s.
 - Backstab: attack close behind an unaware fodder foe (not the Gaoler) and it's the riposte stab from behind (21 of a Watchman's 25 HP).

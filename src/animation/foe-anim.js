@@ -611,14 +611,48 @@ function foePose(e, dt) {
   }
   f.rig.position.set(e.p.x, e.p.y + rigY - sink * 0.6, e.p.z);
   f.rig.rotation.y = e.state === "dead" ? f.rig.rotation.y : e.yaw;
+  foeXfade(e, f, dt); // ease out of the last pose when a move or state starts (0.55.0)
+  if (e.type === "G") gaolerLimits(f, dt, "body"); // trunk + leg joint ranges BEFORE the feet (foe-gaoler-motion.js, 0.55.0)
   foeFeet(e, dt, Math.abs(e.v) > 0.6 || rigY > 0.02 || hop > 0 || Math.abs(bodyTip) > 0.05); // planted feet (foe-feet.js)
+  foeLegCap(e, f, dt); // no knee pops at hand-offs (foe-feet.js, 0.55.0)
   foeHands(e, dt); // weapon arm along the move's path (foe-hands.js)
-  if (e.type === "G") gaolerLimits(f, dt); // human joint ranges, last (foe-gaoler-motion.js)
+  if (e.type === "G") gaolerLimits(f, dt, "arms"); // arm joint ranges after the arm IK
+  foeArmTwist(f); // no wrung arms: twist shared down the arm, capped (foe-feet.js, 0.55.0)
   if (e.type === "G") gaolerPose(e, dt); // the chain-hook (foe-gaoler.js)
   if (f.foeSprings) springChains(f, f.foeSprings, dt); // the Gaoler's apron, keys and shackles swing
   if (e.type === "W") foeShieldClear(e, dt); // the shield stays out of his body (foe-hands.js)
   f.rig.visible = (e.state !== "perched" || e.stage === "beam") && (e.state !== "hidden" || e.coffinYaw !== undefined) && sink < 1;
   foeCollapseTrack(e, dt); // the pose record a death ragdoll starts from (foe-react.js)
+  foeXfadeKeep(e, f);
+}
+// Hand-offs (0.55.0): a move starting, ending or chaining, or a state change, used to switch the whole pose in one
+// frame (the knees popped at every move start). The last shown pose is kept and faded out over FOE_XFADE s,
+// before the feet and hands solve, so planted feet and the weapon path still hold.
+const FOE_XFADE = 0.14;
+function foeXfadeKeep(e, f) {
+  const K = f.xKeep || (f.xKeep = { q: {}, body: new T.Vector3() });
+  for (const j of FOE_BASE_JOINTS) if (f.ctrl[j]) (K.q[j] || (K.q[j] = new T.Quaternion())).copy(f.ctrl[j].quaternion);
+  K.body.copy(f.ctrl.body.position);
+  K.ok = true;
+}
+function foeXfade(e, f, dt) {
+  const key = e.state === "attack" || e.state === "evade" ? e.move : e.state;
+  const K = f.xKeep;
+  if (key !== e.xKey) {
+    if (K && K.ok && e.xKey !== undefined && e.state !== "dead") {
+      e.xFrom = e.xFrom || { q: {}, body: new T.Vector3() };
+      for (const j in K.q) (e.xFrom.q[j] || (e.xFrom.q[j] = new T.Quaternion())).copy(K.q[j]);
+      e.xFrom.body.copy(K.body);
+      e.xT = 0;
+    }
+    e.xKey = key;
+  }
+  if (!e.xFrom || e.xT === undefined || e.xT >= FOE_XFADE) return;
+  e.xT += dt;
+  const u = clamp(e.xT / FOE_XFADE, 0, 1),
+    w = 1 - u * u * (3 - 2 * u);
+  for (const j in e.xFrom.q) f.ctrl[j] && f.ctrl[j].quaternion.slerp(e.xFrom.q[j], w);
+  f.ctrl.body.position.lerp(e.xFrom.body, w);
 }
 // Health bars over hurt or held foes, and the lock marker.
 const foeBar = (() => {
