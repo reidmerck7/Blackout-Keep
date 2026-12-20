@@ -513,6 +513,7 @@ function foePose(e, dt) {
       upperArmL: [0.04 * Math.sin(ph * 0.7), 0, 0.02 * Math.sin(ph * 1.9)],
     }, {}, 0, 1, acc);
   }
+  if (e.type !== "G" && typeof FOE_MOTION !== "undefined" && FOE_MOTION[e.type]) foeOffArm(e, f, dt); // the shield / free arm swings with him (foe-motion.js, 0.55.2)
   if (e.type === "G") gaolerGait(e, f, acc), gaolerOffArm(e, f, dt); // his heavy gait (foe-gaoler-moves.js); the free arm swings (foe-gaoler-motion.js)
   // Busy at its prop until woken; lets go over ~0.35 s as he turns on you.
   if (e.busy) {
@@ -530,6 +531,7 @@ function foePose(e, dt) {
     const K = FOE_KEYS[e.move.k];
     if (K) foeKeyLayer(e, K, e.move.t, dt, acc);
     if (e.type === "G") gaolerBodyLead(e, f); // the body throws the arm (foe-gaoler-motion.js)
+    else if (typeof FOE_MOTION !== "undefined" && FOE_MOTION[e.type]) foeBodyLead(e, f); // same for the fodder (foe-motion.js)
     if (e.type === "G") gaolerFinishPose(e, f, acc); // the grab and pull's ending (foe-gaoler-moves.js)
     // A held tell trembles a little.
     if (e.move.M.hold && e.move.held > 0 && e.move.held < e.move.hold) foeLayer(f, { upperArmR: [0.02 * Math.sin(clock * 37), 0, 0] }, {}, 0, 1, acc);
@@ -615,11 +617,11 @@ function foePose(e, dt) {
   f.rig.position.set(e.p.x, e.p.y + rigY - sink * 0.6, e.p.z);
   f.rig.rotation.y = e.state === "dead" ? f.rig.rotation.y : e.yaw;
   foeXfade(e, f, dt); // ease out of the last pose when a move or state starts (0.55.0)
-  if (e.type === "G") gaolerLimits(f, dt, "body"); // trunk + leg joint ranges BEFORE the feet (foe-gaoler-motion.js, 0.55.0)
+  if (e.type === "G" || (typeof FOE_MOTION !== "undefined" && FOE_MOTION[e.type])) gaolerLimits(f, dt, "body"); // trunk + leg joint ranges BEFORE the feet (foe-gaoler-motion.js, 0.55.0)
   foeFeet(e, dt, Math.abs(e.v) > 0.6 || rigY > 0.02 || hop > 0 || Math.abs(bodyTip) > 0.05); // planted feet (foe-feet.js)
   foeLegCap(e, f, dt); // no knee pops at hand-offs (foe-feet.js, 0.55.0)
   foeHands(e, dt); // weapon arm along the move's path (foe-hands.js)
-  if (e.type === "G") gaolerLimits(f, dt, "arms"); // arm joint ranges after the arm IK
+  if (e.type === "G" || (typeof FOE_MOTION !== "undefined" && FOE_MOTION[e.type])) gaolerLimits(f, dt, "arms"); // arm joint ranges after the arm IK
   foeArmTwist(f); // no wrung arms: twist shared down the arm, capped (foe-feet.js, 0.55.0)
   if (e.type === "G") gaolerPose(e, dt); // the chain-hook (foe-gaoler.js)
   if (f.foeSprings) springChains(f, f.foeSprings, dt); // the Gaoler's apron, keys and shackles swing

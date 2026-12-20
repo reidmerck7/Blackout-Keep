@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.55.1 on review/foe-anim-0550 (0.55.0 enemy feet/knees/arms for all foes; 0.55.1 Gaoler moves: overhead whirl, faster slam/sweep/swing; on 0.53.4) · 0.53.4 on review/gaoler-0530 (Gaoler rework, finished pass; enemy awareness + idle pacing + backstab), on 0.52.1 review/zone1-draft-0520 (zone 1 final rough draft + Gatefront 0.51.0-0.51.3); testing branch review/zone1-enemies-0470; main is 0.45.2
+**Current build:** 0.55.2 on review/foe-anim-0550 (0.55.2 Watchman on the Gaoler method; 0.55.0 enemy feet/knees/arms for all foes; 0.55.1 Gaoler moves: overhead whirl, faster slam/sweep/swing; on 0.53.4) · 0.53.4 on review/gaoler-0530 (Gaoler rework, finished pass; enemy awareness + idle pacing + backstab), on 0.52.1 review/zone1-draft-0520 (zone 1 final rough draft + Gatefront 0.51.0-0.51.3); testing branch review/zone1-enemies-0470; main is 0.45.2
 **Main branch:** 0.45.1, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid
@@ -30,7 +30,7 @@ with the officer and Iven rebuilt on real skeletons.
 
 ## Next
 
-0. **Natural enemy animation** 0.55.0 on review/foe-anim-0550 (plan: project files enemy-revamp/anim-natural-plan.md, approved Dec 17): planted feet, knee hinge IK, pivots, arm twist cap, hand-off crossfade. Check tools/review/foe_limbs.py. 0.55.1 Gaoler moves (foe-gaoler-retime.js). NEXT: 0.55.2 Watchman, 0.55.3 Thrower + Crawler on the Gaoler method.
+0. **Natural enemy animation** 0.55.0 on review/foe-anim-0550 (plan: project files enemy-revamp/anim-natural-plan.md, approved Dec 17): planted feet, knee hinge IK, pivots, arm twist cap, hand-off crossfade. Check tools/review/foe_limbs.py. 0.55.1 Gaoler moves (foe-gaoler-retime.js). 0.55.2 Watchman (foe-motion.js FOE_MOTION, check foe_motion.py). NEXT: 0.55.3 Thrower + Crawler on the Gaoler method.
 0. **Enemy awareness** 0.53.4 (foe-aware.js: sight cone, hearing by action, suspicious/engaged, backstab, pacing). Next: bring the fodder animation to the Gaoler standard (HANDOFF "Enemy animation method").
 0. **Gaoler rework** 0.53.4 on review/gaoler-0530 (0.53.4 faster low-to-high sweep; 0.53.3 free arm pendulum, gsnare + ggrab, harder; 0.53.2 joint locks GAOLER_ROM, check tools/review/gaoler_joints.py; 0.53.1 motion pass: foe-gaoler-motion.js, check tools/review/gaoler_motion.py; test start ?at=gaoler; fitted rig + spring bones, planted footwork, hanging hook, gback/gwhip/gturn/gcharge, chains, grab finishers). Awaiting Reid's playtest; goes into the zone 1 draft when OK.
 0. **Zone 1 final rough draft** 0.52.0 on review/zone1-draft-0520 (parry 0.50.1 + Gaoler retime + lore, plan: project files lore/zone1-draft-plan.md): Elian questline and Iven fight (elian.js), 36 Elian/Iven voices + voice rooms, ghost animation, chests + ember jars + ward resin (chests.js), rune tuning + Iven level scaling (progress.js IVEN_LEVEL), stairs feet + camera, column, levers, coffin fix. Checks: tools/review/lore.py, chests.py, elian.py, zone_stairs.py, zone_route.py, foes.py. 0.52.1 merged Gatefront 0.51.0-0.51.3. NEXT: Reid's playtest; then onto the testing branch.

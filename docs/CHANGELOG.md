@@ -2,6 +2,15 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.55.2 · Dec 20, 2026 (review/foe-anim-0550)
+- Watchman on the Gaoler method (new src/combat/foe-motion.js, `FOE_MOTION` per type, generalised from foe-gaoler-motion.js). Measured first: his cuts peaked at only 3.4-7.8 m/s at the hand, and in half of them the arm moved before the body.
+- Stiffer spring with a longer hips → chest → arm → hand wave. Key curves on every cut (`gaolerCurves`): snap into the coil, speed up into contact, hard follow-through. Recoveries after the last cut are 25% shorter (`gaolerSqueeze` 0.75).
+- `foeBodyLead`: the trunk turns toward where the sword hand is about to be.
+- Human joint ranges and speed caps now apply to Watchmen (`gaolerLimits` body/arms).
+- The shield arm swings with his momentum on a short leash (`foeOffArm`, a third of the Gaoler's pendulum). `foeShieldClear` still runs last and keeps the shield clear.
+- AI ranges set to the measured blade reach: overhead 0-1.9, sweep 0-1.5, counter 0-1.7, rising 0-1.9, thrust 1.2-2.3, feint 1.0-1.9. Several cuts had been swung from out of reach.
+- New check tools/review/foe_motion.py (TYPE=W|T|G). Watchman strike speed is now 9-18 m/s (overhead 16, lunge 18.5, combo 13.6) and the body leads in 9 of 11 moves. foe_limbs W: anchor 0-1 cm, arm twist at most 50 deg. foes.py: W5d bot 3/3, HP lost 36 (was 56).
+
 ## 0.55.1 · Dec 20, 2026 (review/foe-anim-0550)
 - Gaoler moves (Reid: "too weird and slow, like he's dancing through it"). New src/combat/foe-gaoler-retime.js, which warps every time in a move (`gaolerWarpMove`) so the order of load, strike and recovery is kept.
 - gslam: 2.7 to 2.25 s. The lift is 0.82 s (was 1.1), the knee raise is gone (both feet stay planted), and the crouch is shorter.
