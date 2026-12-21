@@ -116,6 +116,7 @@ function foeHandAt(K, t) {
 }
 // The hand runs this far behind the move's clock (0.53.1, the Gaoler: the hips and chest fire first, the arm after).
 const FOE_HAND_LAG = {};
+const FOE_HAND_SPRING = { G: 9, W: 11, T: 11 }; // Hz (0.55.7)
 // Pose the weapon arm along the move's path (after the feet, so the body is final).
 function foeHands(e, dt) {
   const m = e.state === "attack" && e.move,
@@ -138,7 +139,24 @@ function foeHands(e, dt) {
     if (!m[ht]) (m[ht] = (arm.last && arm.last.clone()) || rig.worldToLocal(arm.hand.getWorldPosition(new T.Vector3()))), (m[ht + "T"] = m.t);
     const u0 = (m.t - m[ht + "T"]) / 0.12,
       into = u0 < 1;
-    const target = rig.localToWorld(into ? m[ht].clone().lerp(H.pos, ease(clamp(u0, 0, 1))) : H.pos.clone());
+    let target = rig.localToWorld(into ? m[ht].clone().lerp(H.pos, ease(clamp(u0, 0, 1))) : H.pos.clone());
+    // 0.55.7: the fist follows its path through a stiff, nearly critically damped spring (FOE_HAND_SPRING Hz), in rig
+    // space. The keyed paths have velocity kinks at key joins and where a held tell lets go (Reid: "kinda jerky";
+    // foe_jerk.py gslam 63 cm/f^2 at the drop); the spring rounds them off without slowing the blow much (~25 ms).
+    const hz = FOE_HAND_SPRING[e.type];
+    if (hz && dt > 0 && dt < 0.1) {
+      const loc = rig.worldToLocal(target.clone()), sk = table === FOE_HAND ? "handSm" : "handSmL";
+      let S = m[sk];
+      if (!S) S = m[sk] = { p: rig.worldToLocal(arm.hand.getWorldPosition(new T.Vector3())), v: arm.lastV && clock - arm.lastVT < 0.05 ? arm.lastV.clone() : new T.Vector3() };
+      const w = 2 * Math.PI * hz, z = 0.9, n = Math.ceil(dt / 0.005), h = dt / n;
+      for (let i = 0; i < n; i++) {
+        S.v.addScaledVector(loc.clone().sub(S.p), w * w * h).multiplyScalar(1 - 2 * z * w * h);
+        S.p.addScaledVector(S.v, h);
+      }
+      arm.lastV = S.v.clone();
+      arm.lastVT = clock;
+      target = rig.localToWorld(S.p.clone());
+    }
     const cur = arm.hand.getWorldPosition(_fh[0]);
     limb(arm.upper, arm.lower, arm.hand.position, into ? target.clone() : cur.lerp(target, w).clone(), pole);
     arm.upper.updateMatrixWorld(true);

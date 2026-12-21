@@ -2,6 +2,13 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.55.7 · Dec 21, 2026 (review/gaoler-fluid-0557, on 0.55.6)
+- Gaoler smoother: his arm joint limits now ease in near the edge instead of stopping hard, the joint speed cap is soft, his body spring is better damped (6 Hz, damping 0.75, was 7 Hz/0.42), and his fists follow their paths through a spring. Jerk frames' worst kicks dropped from 20-63 cm/f² to 7-12 in most moves (gslam 63 to 9).
+- Grip: during the grab's hold he now lifts you with his fist (up to ~0.65 m, collar never above the fist), then drives you down at the slam. Before, you stood on the floor a stride away while his empty fist went up.
+- Throw finisher of the grab and pull: he catches you in both fists as you arrive (1.47 s), hoists you (to 1.76 s) and hurls you down in front of him at 1.88 s (24 damage, knockdown). Before, his arms swung before you arrived and you were knocked over his shoulder.
+- Harder: HP 130 to 175, a fourth cut before he flinches, reads faster (0.22 s), counters 45% (was 30%), shorter rests and breathers (0.7-1.2 s).
+- New check tools/review/foe_jerk.py (frames where a joint's acceleration jumps, outside hit windows). Results: 343 jerk frames; foe_hits, gaoler_joints arms 0 out of range; foes.py fails only G8 "bot never wins" (already failing since 0.53.4).
+
 ## 0.55.6 · Dec 21, 2026 (review/captions-0556, on 0.55.4)
 - Captions for every spoken line (Elian, Iven, the ghosts), now on by default: a caption box under the screen centre, with Elian's name over her lines once she has introduced herself (C1). Toggle in Controls & settings > Captions (saved), or `?subs=0` on the link.
 - N skips to the next line: it ends the current line at once and the queue or scene carries on as if it had finished. The hint "N next line" shows under every line, even with captions off, and N is listed in the controls.
