@@ -237,11 +237,15 @@ function zoneCamera(focus, desired) {
     desired.x = fx + dx * k;
     desired.z = fy + ZONE.oy + dy * k;
   }
-  const s = zonePick(desired.x, desired.z - ZONE.oy, Zf);
+  // 0.55.7: the ceiling comes from the floor under the camera at the camera's own height. It used to be picked
+  // at his feet' height, so going down a stair the flight behind him (above his feet) was skipped, the floor
+  // under that flight set the ceiling, and the camera was pushed down under the stair (Reid's playtest).
+  const s = zonePick(desired.x, desired.z - ZONE.oy, Math.max(Zf, camZ - 0.3));
   if (s) {
     let top = zgy(s.Z) + (s.stair ? 4.2 : (ZONE1.rooms[s.room] || {}).clear || 5.6);
     if (s.plate !== undefined && ZONE1.vaults) top = Math.min(top, zgy(zoneVaultH(ZONE1.vaults[s.plate], desired.x, desired.z - ZONE.oy))); // the art pass's vaults
-    desired.y = Math.min(desired.y, top - 0.35);
+    // a ceiling below his own head belongs to a floor under him (the spiral's open well, a lower flight): not ours
+    if (top > Zf + ZONE.oz + 2.2) desired.y = Math.min(desired.y, top - 0.35);
   }
   // 0.52.0: never under a stair or a landing (Reid: the camera clipped under stairs at the right angles). The
   // floor at the camera's spot only capped the ceiling; a stair rising beside or behind him could swallow it.

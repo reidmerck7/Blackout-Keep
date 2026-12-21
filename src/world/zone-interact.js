@@ -113,10 +113,7 @@ const zonePickups = ZONE1.pickups.filter((r) => r[1] !== "note").map(([id, kind,
   const m = new T.Mesh(new T.OctahedronGeometry(kind === "shard" ? 0.2 : 0.14), new T.MeshBasicMaterial({ color: ZONE_PICK[kind] }));
   m.position.copy(zP(X, Y, Z + 0.5));
   (ZONE.rooms[room] || zoneMarkRoot).add(m);
-  const lab = zoneLabel(id, "#fff0c0", 0.6);
-  lab.position.set(0, 0.45, 0);
-  m.add(lab);
-  return { id, kind, X, Y, Z, detail, m };
+  return { id, kind, X, Y, Z, detail, m }; // no id label since 0.55.7
 });
 const ZONE_LEVER_FACE = { X1: "N", X2: "W" }, ZONE_LEVER_ROOM = { X1: 4, X2: 8 };
 // Controls: levers, valves, the bracket, the panel, the rope, the column, the Gaoler stand-in, the brazier.
@@ -144,14 +141,46 @@ const zoneControls = ZONE1.controls.map(([id, kind, X, Y, Z, target]) => {
     (ZONE.rooms[ZONE_LEVER_ROOM[id]] || zoneMarkRoot).add(g);
     return { id, kind, X, Y, Z, target, g, arm };
   }
-  const col = kind === "gaoler" ? 0x9a4ad0 : kind === "brazier" ? 0xff8030 : 0x58c070;
-  const post = new T.Mesh(new T.BoxGeometry(0.18, 1.1, 0.18), new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.35 }));
-  post.position.y = 0.55;
-  g.add(post);
-  const lab = zoneLabel(id, "#a0ffb0", 0.6);
-  lab.position.y = 1.5;
-  g.add(lab);
-  zoneMarkRoot.add(g);
+  // 0.55.7: the greybox posts and labels are gone (Reid's playtest: green and purple boxes). Valves, the bracket
+  // and the bell rope get a small prop; the kick bar (its door leaf shows), the hollow panel (it must look like
+  // wall), the Gaoler stand-in and the unused beacon post show nothing.
+  const iron = new T.MeshStandardMaterial({ color: 0x3a3632, metalness: 0.7, roughness: 0.55 });
+  const face = { P2a: "S", P2b: "S", P1: "W" }[id], d = face && ZONE_DIRS[face];
+  if (d) {
+    // against the wall behind the spot you stand at (the control's point stays where it was)
+    g.position.copy(zP(X + 0.85 * d[0] * -1, Y + 0.85 * d[1] * -1, Z));
+    g.rotation.y = Math.atan2(d[0], d[1]);
+  }
+  if (kind === "valve") {
+    const pipe = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 0.4, 10), iron);
+    pipe.rotation.x = Math.PI / 2;
+    pipe.position.set(0, 1.0, 0.05);
+    const wheel = new T.Group();
+    wheel.position.set(0, 1.0, 0.27);
+    wheel.add(new T.Mesh(new T.TorusGeometry(0.2, 0.025, 6, 20), iron));
+    for (let k = 0; k < 3; k++) {
+      const spoke = new T.Mesh(new T.BoxGeometry(0.4, 0.025, 0.025), iron);
+      spoke.rotation.z = (k * Math.PI) / 3;
+      wheel.add(spoke);
+    }
+    g.add(pipe, wheel);
+  } else if (kind === "bracket") {
+    const plate = new T.Mesh(new T.BoxGeometry(0.16, 0.34, 0.04), iron);
+    plate.position.set(0, 1.35, -0.1);
+    const arm = new T.Mesh(new T.BoxGeometry(0.04, 0.04, 0.24), iron);
+    arm.position.set(0, 1.3, 0.02);
+    const cup = new T.Mesh(new T.CylinderGeometry(0.07, 0.05, 0.12, 10, 1, true), iron);
+    cup.position.set(0, 1.36, 0.14);
+    g.add(plate, arm, cup);
+  } else if (kind === "rope") {
+    const rope = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 3.4, 6), new T.MeshStandardMaterial({ color: 0x6a5536, roughness: 1 }));
+    rope.position.y = 2.6;
+    const knot = new T.Mesh(new T.SphereGeometry(0.07, 8, 6), rope.material);
+    knot.position.y = 0.95;
+    g.add(rope, knot);
+  }
+  if (g.children.length) (ZONE.rooms[{ P2a: 5, P2b: 5, P1: 4, P4: 6 }[id]] || zoneMarkRoot).add(g);
+  else zoneMarkRoot.add(g);
 
   return { id, kind, X, Y, Z, target, g };
 });
@@ -179,14 +208,7 @@ const zoneTower = (() => {
   return g;
 })();
 // Bell views: a frame where the wall opens toward the tower (window or light well).
-for (const [id, X, Y, Z] of ZONE1.views) {
-  const p = zP(X, Y, Z), t = zP(0, -25.3, 18), d = t.clone().sub(p).normalize();
-  const line = new T.Line(new T.BufferGeometry().setFromPoints([p, p.clone().addScaledVector(d, 2.5)]), new T.LineBasicMaterial({ color: 0x80e0ff }));
-  zoneMarkRoot.add(line);
-  const lab = zoneLabel(id, "#80e0ff", 0.5);
-  lab.position.copy(p).add(new T.Vector3(0, 0.35, 0));
-  zoneMarkRoot.add(lab);
-}
+// Bell views (ZONE1.views): the greybox sight lines and labels came out in 0.55.7 (the white lines in Reid's playtest).
 for (const [id, room, X, Y, Z] of ZONE1.breakables) {
   const m = new T.Mesh(new T.BoxGeometry(0.6, 0.7, 0.6), new T.MeshStandardMaterial({ color: 0x7a5a3a, roughness: 0.9 }));
   m.position.copy(zP(X, Y, Z + 0.35));

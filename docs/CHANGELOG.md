@@ -2,6 +2,11 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.55.7 · Dec 21, 2026 (review/captions-0556)
+- Camera under stairs (Reid's playtest, the far-right stairs past fire A): the zone camera took its ceiling from the floor under it picked at the officer's foot height, so going down a stair the flight behind him was skipped, the floor beneath it set the ceiling and the camera was pushed under the stair. It now picks at the camera's own height, and a "ceiling" lower than his head (the spiral's open well, a lower flight) is ignored.
+- Greybox markers gone: the green and purple posts and their labels (valves, torch bracket, bell rope, kick bar, hollow panel, Gaoler stand-in, beacon), the cyan bell-view sight lines and labels, and the id labels on pickups. The valves, the torch bracket and the bell rope get small iron and rope props against their walls; the rest show nothing (their doors and walls already show).
+- Checks: headless sweep of every stair and the spiral, both directions, run and sprint, 3 pitches x 5 camera angles (660k frames): frames with the camera under a walking surface 6265 -> 525, all straight stairs 0; the rest are at the spiral's top exit in the test path. No page errors.
+
 ## 0.55.6 · Dec 21, 2026 (review/captions-0556, on 0.55.4)
 - Captions for every spoken line (Elian, Iven, the ghosts), now on by default: a caption box under the screen centre, with Elian's name over her lines once she has introduced herself (C1). Toggle in Controls & settings > Captions (saved), or `?subs=0` on the link.
 - N skips to the next line: it ends the current line at once and the queue or scene carries on as if it had finished. The hint "N next line" shows under every line, even with captions off, and N is listed in the controls.
