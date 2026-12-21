@@ -17,6 +17,7 @@ const PARRY = {
   kneel: 0.8, // s from the third parry to the knee down (Astra 2B: 0.73-0.83 s)
   open: 3.2, // s the riposte can start after the third parry (ER's exact window isn't measurable; holds >= 1.9 s)
   rise: 1.1, // s to stand back up if nobody ripostes
+  backReach: 1.8, // m: a backstab starts within this (0.53.4)
   reach: 2.3, // m: riposte starts within this distance (the step-in covers up to 1.15 m, one real stride) ...
   ivenReach: 2.7,
   face: Math.cos((60 * Math.PI) / 180), // ... and this far round the officer's facing
@@ -175,7 +176,11 @@ function riposteTarget() {
   let best = null;
   for (const e of FOES)
     if (e.state === "stagger" && e.reel === "broken" && e.t > 0.45 && e.t < PARRY.open && ok(e.p) && (!best || flatDist(player, e.p) < flatDist(player, best.p))) best = e;
-  return best ? { foe: best, p: best.p } : null;
+  if (best) return { foe: best, p: best.p };
+  // The backstab (0.53.4, foe-aware.js): an unaware (or only suspicious) foe with its back to you, close.
+  for (const e of FOES)
+    if (e.state === "idle" && e.type !== "G" && ok(e.p, PARRY.backReach) && Math.cos(direction(e.p, player) - e.yaw) < -0.45 && (!best || flatDist(player, e.p) < flatDist(player, best.p))) best = e;
+  return best ? { foe: best, p: best.p, back: true } : null;
 }
 // From swing(): an attack pressed in front of a broken enemy is the riposte. True if it started.
 function tryRiposte() {
@@ -196,10 +201,11 @@ function tryRiposte() {
   const base = OFFICER_MOVES.cut1.opening * PARRY.mul * mightMul() * (R.iven ? ivenDealtMul() : 1);
   riposte = { iven: !!R.iven, foe: R.foe || null, t: 0, dealt: [false, false], total: base };
   if (R.foe) {
+    if (R.back) (R.foe.state = "stagger"), (R.foe.backstab = true), (R.foe.lastSeen = elapsed), (R.foe.aware = 0), (R.foe.sus = null); // stabbed from behind
     R.foe.reel = "impaled";
     R.foe.t = 0;
     R.foe.flinch = M.duration;
-    R.foe.yaw = yaw + Math.PI;
+    R.foe.yaw = R.back ? yaw : yaw + Math.PI;
   } else if (ivenReel) {
     ivenReel.t = 0;
     ivenReact("impaled", 1);

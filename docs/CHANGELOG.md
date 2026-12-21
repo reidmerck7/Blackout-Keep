@@ -2,6 +2,81 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.55.4 · Dec 21, 2026 (review/zone1-loot-0540)
+- Merged review/foe-anim-0550 into the loot branch, which holds draft 0.52.5 and loot 0.54.0. This brings in the Gaoler 0.53.0-0.53.4 (fitted rig, motion pass, joint locks, snare and grab, enemy awareness and backstab) and the enemy animation revamp 0.55.0-0.55.3, so one preview has everything.
+
+## 0.55.3 · Dec 20, 2026 (review/foe-anim-0550)
+- Thrower on the Gaoler method (`FOE_MOTION.T`): spring wave, key curves (a throw's release counts as the strike), body lead, joint limits, a free left hand that swings with him (pendulum at 0.8), recoveries 20% shorter.
+- Crawler planted trot (`foeCrawlFeet`, foe-feet.js). Measured first: crawling at about 2.5 m/s its hands skated about 2 m per 2.5 s and its feet never lifted. Now diagonal pairs plant on world anchors for half the cycle (0.8 m per cycle) and swing to the next foothold with a lift, using two-bone IK that keeps the pose's own elbow and knee bend. Footholds are pulled in to where the limbs can reach (its pose hovers its hands ahead of its reach). Runs during travel and idle only; attacks pose themselves. Still open: at a full sprint one diagonal pair still slips up to about 17 cm late in its stance. The fix is lower shoulders or an earlier lift.
+- Checks: foe_motion T strikes 10.6-13.5 m/s. foe_limbs T anchor 0. foes.py: W5d 3/3, C5 1/3, T9 3/3. G8 is 0/3, the same as 0.53.4, and the bot now loses 66 HP to him (was 16), so the faster moves made him harder.
+
+## 0.55.2 · Dec 20, 2026 (review/foe-anim-0550)
+- Watchman on the Gaoler method (new src/combat/foe-motion.js, `FOE_MOTION` per type, generalised from foe-gaoler-motion.js). Measured first: his cuts peaked at only 3.4-7.8 m/s at the hand, and in half of them the arm moved before the body.
+- Stiffer spring with a longer hips → chest → arm → hand wave. Key curves on every cut (`gaolerCurves`): snap into the coil, speed up into contact, hard follow-through. Recoveries after the last cut are 25% shorter (`gaolerSqueeze` 0.75).
+- `foeBodyLead`: the trunk turns toward where the sword hand is about to be.
+- Human joint ranges and speed caps now apply to Watchmen (`gaolerLimits` body/arms).
+- The shield arm swings with his momentum on a short leash (`foeOffArm`, a third of the Gaoler's pendulum). `foeShieldClear` still runs last and keeps the shield clear.
+- AI ranges set to the measured blade reach: overhead 0-1.9, sweep 0-1.5, counter 0-1.7, rising 0-1.9, thrust 1.2-2.3, feint 1.0-1.9. Several cuts had been swung from out of reach.
+- New check tools/review/foe_motion.py (TYPE=W|T|G). Watchman strike speed is now 9-18 m/s (overhead 16, lunge 18.5, combo 13.6) and the body leads in 9 of 11 moves. foe_limbs W: anchor 0-1 cm, arm twist at most 50 deg. foes.py: W5d bot 3/3, HP lost 36 (was 56).
+
+## 0.55.1 · Dec 20, 2026 (review/foe-anim-0550)
+- Gaoler moves (Reid: "too weird and slow, like he's dancing through it"). New src/combat/foe-gaoler-retime.js, which warps every time in a move (`gaolerWarpMove`) so the order of load, strike and recovery is kept.
+- gslam: 2.7 to 2.25 s. The lift is 0.82 s (was 1.1), the knee raise is gone (both feet stay planted), and the crouch is shorter.
+- gsweep: 3.6 to 2.7 s. Hits at 1.1 and 1.85 (were 1.66 and 2.88), and the arms-wide pose between them is gone.
+- gswing: 2.2 to 1.95 s, hit from 0.82.
+- gspin (below 40%) rebuilt as an overhead whirl: 3.6 s, was 5.1. Measuring it showed his body never actually spun. He stood still for 3 s while the hook circled at waist height, with a 1 s surge in the middle. Now his left fist (the chain hand) is overhead with the trunk leaning back, and the hook whirls tilted low in front (0.42 s a turn). He shuffles in with three heavy planted steps, then one arc over the top and the slam lands at 2.32. The free-arm pendulum lets go of that arm during the whirl. Hook path `M.hook === "whirl"` in foe-gaoler.js, numbers in `GAOLER_WHIRL`.
+- Footwork, all foes: inside a step the feet take as footwork (average speed under 2.2 m/s), the legs no longer flip to the run clip at the step's eased peak. The rear foot lifts as the lead lands, so both feet are never off the floor. A foot still finishing a step starts the next one from where it lands.
+- AI ranges set to the measured reach: gslam and gsweep 0-2.2 m.
+- Checks: foe_limbs on G: anchor 0 cm in every move, gspin hang 0.54 (was 0.9-1.0) and knee 0 (was 54-109). foe_hits G reach: gslam 2.2, gsweep 2.2, whirl 3.6. foes.py G8 bot 0/3, same as 0.53.4, and the bot loses more HP (35 vs 16).
+
+## 0.55.0 · Dec 20, 2026 (review/foe-anim-0550)
+- Reid on 0.53.4: the Gaoler's legs bug out, his body slides over planted feet, his arms contort. These fixes apply to every upright enemy (plan: project files enemy-revamp/anim-natural-plan.md, approved).
+- Planted feet stay planted. The joint limits now run in two parts (`gaolerLimits(f, dt, "body"|"arms")`): trunk and legs before the leg IK, arms after the arm IK. Before, clamping after the IK dragged the Gaoler's planted feet 6-40 cm off their spots. Anchor gap is now 0 cm in every move except gspin, which 0.55.1 replaces.
+- Knees follow the feet. The IK pole is set from the foot's own yaw, not the hips' frame. Knees on gait legs (walk, strafe, run) are re-solved the same way (`foeKneeAlign`), which fixes the Gaoler's left knee pointing about 80 deg off its foot while walking (his fitted rest legs aren't straight). New `legHinge` IK twists the thigh so the knee bends only about its hinge, never sideways.
+- Feet pivot on the ball once the body turns more than 20 deg past them. If the hips pass the support foot's reach, the swinging foot lands right away (`hasten`) and the next step is a quick catch step. The reach maths now use the Gaoler's 1.1 rig scale.
+- Soft knees: planted foes sit 2 cm below locked legs (`FEET.soft`).
+- Smoother hand-offs. A 0.14 s crossfade from the last pose runs whenever a move or state starts (`foeXfade`). A foot still in the air when a gait stops lands over 0.15 s instead of snapping to the floor. Leg joints are capped at 700 deg/s while the IK isn't holding them, and `plantOut` dropped from 14 to 9.
+- Arms: summed twist down an arm is capped at 126 deg (`foeArmTwist`, taken off the forearm so the hand stays on its path). Before: grab 142, Thrower knife 185.
+- New check tools/review/foe_limbs.py (TYPE=G|W|T): anchor, slide, stretch, hang, knee-vs-foot, knee pops, arm twist, arm behind back, elbow pops per move. gaoler_joints.py now reports thigh and foot ranges out of GAOLER_ROM: the hinge IK owns the legs, and their frames were checked by eye on a frame sheet. foe_feet worst 2 cm. foes.py duels match 0.53.4 run on the same seeds (C5 and G8 bot 0/3 on both).
+- Still open: knee pops in a few Gaoler moves (gsweep, gwhip, gbarge, gcharge, about 20 frames each) and the Watchman strafe/backpedal switch. Those go into 0.55.1 and 0.55.2.
+
+## 0.53.4 · Dec 16, 2026 (review/gaoler-0530)
+- Enemy awareness (src/combat/foe-aware.js; Reid: "if their back is to me I should be able to move around"). Idle foes no longer wake whenever you're within 6 m. They see you in a ~120 deg cone, plus a slower ~80 deg more at the edges, never behind, faster the closer you are. They hear you by what you do: walking ~2 m, running 5.5, sprinting 9, a roll 7, a swing 8; through walls at 60%. Awareness builds and drains. From 0.35 they're suspicious: stop, turn and look, then walk over to check if it goes quiet. At 1 they engage. Test: walking 2.2 m behind a Watchman never engages him; running 3 m behind engages in 0.5 s; walking in front at 6-10 m engages in 0.8-1.6 s.
+- Backstab: attack close behind an unaware fodder foe (not the Gaoler) and it's the riposte stab from behind (21 of a Watchman's 25 HP).
+- Idle life: sentries, Throwers (short, on their perch) and the room-5 Gaoler pace or walk a loop round their post. Anyone busy at a prop leaves it every 10-22 s for a few steps and a look round, then goes back. Seated men, sleepers and ambushers keep their pose.
+- Gaoler low-to-high sweep (Reid: reach back should take a bit, then a quick swipe): a long deep load behind his right hip with knees bent, a held coil, then one 0.28 s swipe with legs and hips first. Fist peak 19 m/s, was 9-11. foeCurve gains "lin" (carried through at speed).
+- HANDOFF: "Enemy animation method" (the Gaoler process, for all enemies).
+- Checks: awareness test above; foe_feet under 3 cm; joint locks 0 out of range; gsweep reach 2.4 m; foes.py 0 failures (G8 bot 2/6).
+
+## 0.53.3 · Dec 16, 2026 (review/gaoler-0530)
+- Gaoler's free (left) hand hangs at his side instead of held under his chest (Reid on 0.53.2). It swings with his momentum: a ~1 Hz pendulum at the shoulder (gaolerOffArm), driven by his surges, stops, trunk turns and spins. The swing keys no longer pose it.
+- Harder (Reid: "I also want him to be harder. Maybe add some new attacks").
+  - gsnare: crouched, the chain whipped round him at ankle height (~280 deg, body-driven). Can't be parried; roll through it. It trips you and the slam follows.
+  - ggrab: his free hand seizes you, past a raised shield, after a 0.9 m lunge that reaches ~2.3 m. He lifts you and drives you into the floor (26 damage, knockdown). A roll dodges it; a miss leaves him stumbling (open).
+  - Tuning: strings up to 5 blows (chainP 0.7), breathers 1.0-1.6 s, rest 0.15-0.4 s. Grab answers a turtled shield, snare covers his back, and barge and backhand can run into the grab.
+- Checks: grab/snare in-place test (caught at 1.4 m and 2.4 m, through a guard; snare hits front and back and leads to the slam; a roll clears it), joint locks 0 out of range, foe_feet under 3 cm, foes.py 0 failures (G8 bot 1/6, 63 HP lost).
+
+## 0.53.2 · Dec 16, 2026 (review/gaoler-0530)
+- Gaoler joint locks (Reid on 0.53.1: "his joints need locks ... normal human range locks on each joint"). GAOLER_ROM in foe-gaoler-motion.js: every joint's rotation from rest splits into a twist about the bone and two swings, each held to a human range (shoulder 170 flex / 50 ext / 170 abd, elbow 145, knee 140, hip 120, wrist, ankle, spine, neck). Applied last, after keys, feet and arm IK. Turns are kept continuous with the last frame so a lock never flips to the far edge. Joint speed is capped (arms 1300, legs 1000, trunk 700 deg/s), so an arm-IK flip becomes a quick turn instead of a pop.
+- Before: his right shoulder, elbows, right wrist and feet reached almost a full turn. After: 0 frames out of range (new tools/review/gaoler_joints.py).
+- Recheck: frame sheets of all 12 moves look human. Peak fist speeds 10-20 m/s (the slam's contact snap of 50 m/s is gone). Reach with the locks: slam 2.6 m, sweep 2.2, backhand 1.6, wheel 2.0; their AI ranges now match.
+- Checks: foe_feet under 3 cm; foes.py G8 bot 4/6, 62 HP lost. C5 0/6 this run (the Crawler, untouched; run variance seen 0-4/6 before).
+
+## 0.53.1 · Dec 16, 2026 (review/gaoler-0530)
+- Gaoler motion pass (src/combat/foe-gaoler-motion.js; Reid on 0.53.0: arms glued, buttery and slow, the hook's arc not driven by his body). Measured with the new tools/review/gaoler_motion.py.
+- Keys can now set a curve (foeCurve: "in" speeds up into contact, "out" snaps off and settles); his strikes speed up into contact and his long wind-ups load fast and hold. Stiffer body spring and a longer hips -> chest -> arm -> hand wave (FOE_SPRING_T, FOE_LAG_T, FOE_HAND_LAG). Strike speeds 9-17 m/s (were 3-7 on the sweep and swing).
+- Horizontal hook swing rebuilt: his fist draws back and drives round (IK path) with hips and trunk turning first, and the hook follows the fist on the chain (angular spring, capped ~25 m/s). It trails during the drive, whips through when he stops, and sags when slow.
+- The body leads every held swing (hips and trunk turn toward where the fist is going). The left arm counter-swings against each turn. His carriage holds his arms off the belly (left forearm 0.25 -> 0.35-0.49 m from his trunk).
+- No pops: a chained blow starts from the last blow's fist position, and the hook eases between hanging, held and thrown.
+- Tempo: recoveries after melee blows are 40% shorter; every melee blow can chain (chainP 0.62, up to 4 blows), then a 1.5-2.2 s breather.
+- Checks: foe_hits (gback/gturn reach 2.0 m, ranges set to 2.2), foe_feet 1 cm, foes.py 0 failures (G8 bot 4/6, 85 HP lost on average). New ?at=gaoler start.
+
+## 0.53.0 · Dec 16, 2026 (review/gaoler-0530, on 0.52.1)
+- Gaoler rework (plan: project files enemy-revamp/gaoler-rework-plan.md). Fitted rig (production/characters/zone1-bodies/gaoler_rig_build.py): officer bone names moved to his body, heat-map weights, spring bones for apron, keys and cuffs, so cloth and iron swing.
+- Footwork: stride scales with his size and plants (worst slide 2 cm), heavy gait sway, the hook hangs and swings on its chain between blows, he drifts and shuffles instead of standing still.
+- Moveset: gback (backhand return), gwhip (hops back, blow on landing), gturn (wheels round if you're behind him), gcharge (shoulder rush from range). Strings now fire (chainP 0.6; slam, sweep, barge, backhand mix into 2-3 hit combos), shorter rests.
+- Grab-and-pull finishers: after a pull he picks strike, stomp, throw or trip into slam, with matching damage and knockback.
+- Checks: foe_hits (gwhip reach 1.4 m), foe_feet 2 cm, foes.py 0 failures (G8 bot 5/6, 124 s, 27 HP mean lost, max 48; 60 chains per 6 seeds).
 ## 0.54.0 · Dec 16, 2026 (review/zone1-loot-0540, on the zone 1 draft 0.52.5)
 Zone 1 loot pass, build 1 of 4: breakables (plan: project files zone1-loot/plan.md, approved by Reid).
 - 275 breakable props in themed clusters along the walls of all nine rooms: crates, barrels, wine casks on cradles,

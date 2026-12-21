@@ -249,7 +249,7 @@ function foesReset() {
     e.lastSeen = 0;
     e.patrolI = 0;
     e.speed = 0;
-    Object.assign(e, { fled: false, fleeing: false, cuts: [], pending: null, counterNext: false, idleGoal: null, busyW: e.busy ? 1 : 0, burstFx: false, coffinOut: null, handled: {}, retreated: false, alerted: false, strafe: 0, wakeAt: 0, shouter: false, readNext: 0, drift: 0, driftT: 0, menaceAt: 0 });
+    Object.assign(e, { fled: false, fleeing: false, cuts: [], pending: null, counterNext: false, idleGoal: null, busyW: e.busy ? 1 : 0, burstFx: false, coffinOut: null, handled: {}, retreated: false, alerted: false, strafe: 0, wakeAt: 0, shouter: false, readNext: 0, drift: 0, driftT: 0, menaceAt: 0, nextMove: null });
     e.react = null;
     e.gsta = undefined;
     e.ragdoll = false;
@@ -401,10 +401,14 @@ function foeAttackUpdate(e, dt) {
   const drive = (M.hit || (M.throws && M.throws[0].at) || 0) - 0.18;
   if (!e.effortDone && M.kind !== "evade" && m.t >= drive) (e.effortDone = true), foeSfxEffort(e, M.hits.some((h) => h[2] >= 16));
   if (M.hook) gaolerHookMove(e, m, t0, dt); // the chain-hook's own flight, catch and pull (foe-gaoler.js)
+  if (M.update) M.update(e, m, t0, dt); // a move's own logic (the Gaoler's grab and snare, foe-gaoler-motion.js)
   // A flurry stops when he rolls away from it (Carrion Crow pecks stop short too).
   if (M.stopOnRoll && roll > 0 && m.t > M.hits[0][1] && m.t < M.hits[M.hits.length - 1][0]) m.t = Math.max(m.t, M.open);
+  if (M.key === "gcast" && m.finish === undefined) m.finish = gaolerFinishPick(e); // foe-gaoler-moves.js
+  const FIN = M.key === "gcast" ? GAOLER_FINISH[m.finish] : null;
   M.hits.forEach(([a, b, dmg, type, reach, arc], i) => {
     if (e.move !== m || m.hits.has(i) || m.t < a || t0 > b) return; // (a parry ends the move: parry.js)
+    if (FIN) (dmg = FIN.dmg), (type = FIN.type);
     // The posed weapon has to meet him (foe-strike.js); the reach/arc cone only when it wasn't posed lately.
     let touch = foeStrikeContact(e);
     if (touch === null) {
@@ -416,7 +420,8 @@ function foeAttackUpdate(e, dt) {
       m.hits.add(i);
       const r = injure(dmg, type, e.p, e);
       if (r) m.landed = true;
-      if (r === "hit" && M.knock && hp > 0) knockPlayer(e.p);
+      if (r === "hit" && (M.knock || (FIN && FIN.knock)) && hp > 0) knockPlayer(FIN && FIN.over ? player.clone().multiplyScalar(2).sub(e.p) : e.p);
+      if (r && FIN && FIN.then) e.nextMove = FIN.then; // the trip: the slam follows
       foeBrainLanded(e, r);
     }
   });
@@ -777,14 +782,7 @@ function foesUpdate(dt) {
         if (e.t > 1.3) (e.state = "fight"), (e.cool = 0.3);
         break;
       case "idle": {
-        if ((e.think -= dt) <= 0) {
-          e.think = FOE.think;
-          if (foeNotices(e)) {
-            foeWake(e);
-            break;
-          }
-        }
-        foeIdle(e, dt); // ambient life (foe-brain.js)
+        foeIdleAware(e, dt); // sight, hearing, suspicion, then its routine (foe-aware.js)
         break;
       }
       case "alert":
@@ -807,8 +805,8 @@ function foesUpdate(dt) {
               a = direction(player, e.p);
             if (want > (e.reelPushed || 0)) foeStep(e, Math.sin(a) * (want - e.reelPushed), Math.cos(a) * (want - e.reelPushed)), (e.reelPushed = want);
           }
-          if (e.reel === "impaled") e.yaw = direction(e.p, player);
-          if (e.flinch <= 0) (e.state = "fight"), (e.reel = null), (e.cool = Math.min(e.cool, 0.25));
+          if (e.reel === "impaled") e.yaw = e.backstab ? direction(player, e.p) : direction(e.p, player); // a backstab keeps his back to you
+          if (e.flinch <= 0) (e.state = "fight"), (e.reel = null), (e.backstab = false), (e.cool = Math.min(e.cool, 0.25));
         } else foeReactUpdate(e, dt);
         break;
       case "attack":
@@ -818,8 +816,9 @@ function foesUpdate(dt) {
         e.speed = foeWalk(e, e.home, e.D.walk, dt);
         e.hp = Math.min(e.D.hp, e.hp + dt * 4);
         if ((e.think -= dt) <= 0) {
+          const step = FOE.think - e.think;
           e.think = FOE.think;
-          if (foeNotices(e)) foeWake(e);
+          if (foeAware(e, step)) (e.aware = 0), foeWake(e); // on its way home it's still wary (x1.2 sight)
         }
         if (flatDist(e.p, e.home) < 0.4) (e.state = "idle"), (e.hp = e.D.hp), (e.alerted = false), (e.patrolI = 0);
         break;

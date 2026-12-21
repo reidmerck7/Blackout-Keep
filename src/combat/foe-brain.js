@@ -154,7 +154,7 @@ function foeAttack(e, k) {
 // ---- answers ----
 function foeEvadeMove(e) {
   const t = e.type;
-  if (e.D.ans) return e.D.ans.evade; // types with their own answers (the Gaoler, foes.js FOE_TYPES.G.ans)
+  if (e.D.ans) return typeof e.D.ans.evade === "function" ? e.D.ans.evade() : e.D.ans.evade; // types with their own answers (the Gaoler)
   if (t === "C") return Math.random() < 0.6 ? "skitter" : "hop";
   if (t === "W") return foeSeen.heavy || Math.random() < 0.5 ? "sidestep" : "backstep";
   return "backstep";
@@ -187,9 +187,26 @@ function foeBrainChain(e, M) {
     return Math.random() < 0.3 && d < 2.4 ? "combo" : null;
   }
   if (M === FOE_MOVES.bite) return Math.random() < 0.55 ? (Math.random() < 0.5 ? "skitter" : "hop") : null;
+  // Types with a chain rate (the Gaoler's strings): any listed follow-up that reaches, chainP of the time.
+  if (e.D.chainP && M.chain && Math.random() < e.D.chainP) {
+    const ok = M.chain.filter((k) => {
+      const N = FOE_MOVES[k];
+      return d >= N.range[0] - 0.3 && d <= N.range[1] + 0.3 && (!N.below || e.hp / e.D.hp < N.below);
+    });
+    if (ok.length) {
+      foeStats.chains = (foeStats.chains || 0) + 1;
+      return ok[Math.floor(Math.random() * ok.length)];
+    }
+  }
   return null;
 }
 function foeBrainMoveEnded(e, M, m) {
+  if (e.nextMove) {
+    // A follow-up the move earned (the Gaoler's trip into the slam).
+    const k = e.nextMove;
+    e.nextMove = null;
+    if (flatDist(e.p, player) <= FOE_MOVES[k].range[1] + 0.5) return foeGo(e, k);
+  }
   if (M.kind === "evade") {
     if (e.counterNext) {
       e.counterNext = false;
@@ -416,7 +433,7 @@ function foeBrain(e, dt, d) {
     e.speed = 0;
     // In his slot a soldier never stands frozen (Reid: "static unless they're in the middle of an attack"): a slow
     // guarded shuffle one way, a beat, the other way; now and then a shield clang to menace while he waits a turn.
-    if (D.soldier && !D.ranged) foeGuardDrift(e, dt, d);
+    if ((D.soldier && !D.ranged) || D.drift) foeGuardDrift(e, dt, d);
   }
 }
 const FOE_DRIFT = { speed: 0.55, go: [0.9, 1.8], hold: [0.25, 0.7], menace: [4, 8] };
@@ -428,13 +445,14 @@ function foeGuardDrift(e, dt, d) {
     e.drift = moving ? 0 : Math.random() < 0.7 ? -(e.lastDrift || (Math.random() < 0.5 ? 1 : -1)) : e.lastDrift || 1;
     if (e.drift) e.lastDrift = e.drift;
     e.driftIn = moving ? 0 : (Math.random() - 0.5) * 0.6;
-    const [a, b] = e.drift ? FOE_DRIFT.go : FOE_DRIFT.hold;
+    const DR = e.D.drift || FOE_DRIFT,
+      [a, b] = e.drift ? DR.go : DR.hold;
     e.driftT = a + Math.random() * (b - a);
   }
   if (e.drift) {
     const toP = direction(e.p, player),
       side = toP + (e.drift * Math.PI) / 2,
-      s = FOE_DRIFT.speed * dt;
+      s = (e.D.drift || FOE_DRIFT).speed * dt;
     foeStep(e, Math.sin(side) * s + Math.sin(toP) * s * e.driftIn, Math.cos(side) * s + Math.cos(toP) * s * e.driftIn);
     e.strafe = e.drift;
   }

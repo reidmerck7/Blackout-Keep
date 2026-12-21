@@ -105,14 +105,17 @@ function foeHandAt(K, t) {
     u = clamp((t - a[0]) / Math.max(1e-4, b[0] - a[0]), 0, 1),
     p0 = K[Math.max(0, i - 1)][1],
     p3 = K[Math.min(K.length - 1, i + 2)][1],
-    s = ease(u),
+    s = foeCurve(b[3], u),
+    v = b[3] ? s : u, // a curved key moves along the path at its curve's pace (0.53.1)
     pos = [0, 1, 2].map((j) => {
-      const P0 = p0[j], P1 = a[1][j], P2 = b[1][j], P3 = p3[j];
+      const P0 = p0[j], P1 = a[1][j], P2 = b[1][j], P3 = p3[j], u = v;
       return 0.5 * (2 * P1 + (-P0 + P2) * u + (2 * P0 - 5 * P1 + 4 * P2 - P3) * u * u + (-P0 + 3 * P1 - 3 * P2 + P3) * u * u * u);
     }),
     dir = new T.Vector3(...a[2]).normalize().lerp(new T.Vector3(...b[2]).normalize(), s).normalize();
   return { pos: new T.Vector3(...pos), dir };
 }
+// The hand runs this far behind the move's clock (0.53.1, the Gaoler: the hips and chest fire first, the arm after).
+const FOE_HAND_LAG = {};
 // Pose the weapon arm along the move's path (after the feet, so the body is final).
 function foeHands(e, dt) {
   const m = e.state === "attack" && e.move,
@@ -122,16 +125,24 @@ function foeHands(e, dt) {
     [FOE_HAND_L, f.arms && f.arms[0], f.foeKnife, new T.Vector3(0.9, -0.5, -0.4)],
   ]) {
     const K = m && table[m.k];
-    if (!K || !arm || !obj) continue;
+    // A path with no held weapon (the Gaoler's hook out on its chain, 0.53.1) still places the fist.
+    if (!K || !arm || (!obj && !(table === FOE_HAND && (m.M.hook || f.hookBlend)))) continue;
     const w = clamp(Math.min(m.t / 0.12, (m.M.dur - m.t) / 0.15), 0, 1);
     if (w <= 0) continue;
-    const H = foeHandAt(K, m.t),
+    const H = foeHandAt(K, Math.max(0, m.t - (FOE_HAND_LAG[e.type] || 0))),
       rig = f.rig;
     rig.updateMatrixWorld(true);
-    const target = rig.localToWorld(H.pos.clone());
+    // Into a move, the fist starts from where it last was (0.53.1: a chained blow no longer pops from the last
+    // blow's follow-through back to the carriage); out of it, it hands back to the pose.
+    const ht = table === FOE_HAND ? "handFrom" : "handFromL";
+    if (!m[ht]) (m[ht] = (arm.last && arm.last.clone()) || rig.worldToLocal(arm.hand.getWorldPosition(new T.Vector3()))), (m[ht + "T"] = m.t);
+    const u0 = (m.t - m[ht + "T"]) / 0.12,
+      into = u0 < 1;
+    const target = rig.localToWorld(into ? m[ht].clone().lerp(H.pos, ease(clamp(u0, 0, 1))) : H.pos.clone());
     const cur = arm.hand.getWorldPosition(_fh[0]);
-    limb(arm.upper, arm.lower, arm.hand.position, cur.lerp(target, w).clone(), pole);
+    limb(arm.upper, arm.lower, arm.hand.position, into ? target.clone() : cur.lerp(target, w).clone(), pole);
     arm.upper.updateMatrixWorld(true);
+    if (!obj) continue;
     // Turn the hand so the blade lies along the path's direction.
     const A = strikeAxis(obj),
       axisW = _fh[1].copy(A.b).sub(A.a).normalize().transformDirection(obj.matrixWorld),
@@ -142,6 +153,8 @@ function foeHands(e, dt) {
       parentW = arm.lower.getWorldQuaternion(new T.Quaternion()).invert();
     arm.hand.quaternion.slerp(parentW.multiply(goalW), w);
   }
+  // Where each fist ended this frame (rig space), for the next move to start from.
+  if (f.arms) for (const arm of f.arms) if (arm) arm.last = f.rig.worldToLocal(arm.hand.getWorldPosition(arm.last || new T.Vector3()));
 }
 
 // ---- the Gaoler (0.50.0): body keys and the held hook's paths (final times, Astra G1/G2; foe-gaoler.js) ----

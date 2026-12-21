@@ -146,6 +146,18 @@ scaled the same (`CLAPPER.k`). Seated Iven uses `ivenSit` (chapel-scenes.js: hip
 `src/animation/officer-shield.js` (proxy model, mounts on back/forearm, brace/carry/hit/break/draw layers).
 Check with `tools/review/shield_check.py`. Reid's Rodin shield replaces the proxy (brief: project files shield/).
 
+## Enemy animation method (Reid, Dec 16: "it worked super well", use it for every enemy)
+How the Gaoler went from "sliding, buttery, glued arms, like a dance" to "looks great" (0.53.0-0.53.4). Do these, in order, for any enemy or boss animation work:
+1. Measure before changing numbers. `tools/review/gaoler_motion.py` gives twist, peak fist and weapon speed, snap, body-before-weapon lead, arms-off-body distance and one-frame pops. `tools/review/foe_sheet.py` with `MOVES=`, `AT=`, `CAM=front|back|threeq` and `UP=` frame-steps a move. Look at the frames yourself.
+2. Strikes speed up into contact. Keys take a curve (`foeCurve`: "in" speeds up into the key, "out" snaps off and settles, "lin" carries through at speed). A wind-up loads ("out"), holds, then the blow is "in" to contact, "lin" across it, and "out" into a hard follow-through. A long reach back and a short swipe (about 0.2-0.3 s) is what reads as weight.
+3. The body throws the weapon. Hips fire first, then the trunk, then the arm (per-type spring and lag: `FOE_SPRING_T`, `FOE_LAG_T`, `FOE_HAND_LAG`). The trunk turns toward where the fist is going (`gaolerBodyLead`). Legs drive low-to-high blows (`by` rises).
+4. Chained or flung weapons follow the hand. They don't run on their own script: use an angular spring off the fist's bearing that trails while the body drives, whips past when it stops, and sags when slow (`gaolerSwingHook`), with a speed cap.
+5. The free hand hangs at the side and swings with momentum. Use a pendulum at the shoulder driven by surges, stops, turns and spins (`gaolerOffArm`). Never park it on the belly.
+6. Human joint limits are applied last: swing and twist per joint (`GAOLER_ROM`), kept continuous with the last frame, plus a joint speed cap (arms 1300, legs 1000, trunk 700 deg/s) so an IK flip is a quick turn, not a pop. Check with `tools/review/gaoler_joints.py` (0 frames out of range).
+7. No pops between moves. A chained move's fist starts where the last one ended (foe-hands.js `arm.last`), and a weapon changing between hung, held and thrown eases over about 0.16 s.
+8. Recheck everything after each pass: a frame sheet of every move, foe_hits reach (set AI ranges to the measured reach), foe_feet (no slide over 3 cm), and foes.py duels.
+The Gaoler code is src/combat/foe-gaoler-motion.js (moves retimed in foe-gaoler-retime.js). The fodder uses the same functions through `FOE_MOTION` per type in src/combat/foe-motion.js (0.55.2-0.55.3). Feet: joint limits run BEFORE the leg IK and arms after the arm IK (`gaolerLimits(f, dt, "body"|"arms")`), knees use `legHinge` aimed along the foot, and the Crawler plants hands and feet in `foeCrawlFeet`. Check legs and arms with `tools/review/foe_limbs.py` (TYPE=G|W|T) and strike motion with `tools/review/foe_motion.py`.
+
 ## Decisions log (keep honouring these)
 
 See STATUS "Decisions". Additions: environments in Blender layers with CC0 textures; combat move speed 3.05 /

@@ -123,11 +123,19 @@ function foeFists(f) {
 }
 const foeMats = {};
 const FOE_BODY_SCALE = { C: 1.7 / 1.91, G: 2.1 / 1.91 };
+// The Gaoler's fitted rig (production/characters/zone1-bodies/gaoler_rig_build.py) has the officer's bones fitted to
+// his body plus two-bone spring chains for what hangs off him: the apron (left and right halves), the key ring at his
+// right hip and the shackles at his belt. They swing with springChains (officer-model.js).
+const GAOLER_SPRINGS = ["apronL", "apronR", "keys", "cuffs"].flatMap((k) => [
+  [k + "1", k + "1", "hips"],
+  [k + "2", k + "2", k + "1"],
+]);
+const GAOLER_SPRING_R = { apronL: 0.17, apronR: 0.17, keys: 0.15, cuffs: 0.15 }; // leg capsule radius each keeps off
 function foeBuild(e, gltf, own) {
   const f = figure();
   e.f = f;
   const scene0 = foeCloneScene(gltf.scene);
-  const { skin, ctrl } = bindRiggedModel(f, { scene: scene0 }, OFFICER_JOINTS.concat(OFFICER_FINGERS), "foe-" + e.id);
+  const { skin, ctrl } = bindRiggedModel(f, { scene: scene0 }, OFFICER_JOINTS.concat(OFFICER_FINGERS, own && e.type === "G" ? GAOLER_SPRINGS : []), "foe-" + e.id);
   if (own) {
     // its own textures; 1.7 m upright (the skeleton is the officer's 1.91)
     f.rig.scale.setScalar(FOE_BODY_SCALE[e.type] || 1);
@@ -159,6 +167,8 @@ function foeBuild(e, gltf, own) {
     { thigh: ctrl.thighL, shin: ctrl.shinL, ankle: ctrl.footL, s: 1 },
   ];
   f.skin = skin;
+  if (own && e.type === "G" && ctrl.apronL1)
+    f.foeSprings = ["apronL", "apronR", "keys", "cuffs"].map((k) => ({ bones: [ctrl[k + "1"], ctrl[k + "2"]], legR: GAOLER_SPRING_R[k] }));
   if (!own) foeFists(f); // the Crawler keeps its hooked fingers open
   foeGear(e);
   f.rig.position.copy(e.p);

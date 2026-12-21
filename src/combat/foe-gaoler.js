@@ -169,6 +169,8 @@ function gaolerHookMove(e, m, t0, dt) {
         }
       }
     }
+  } else if (M.hook === "swing" && typeof gaolerSwingHook === "function") {
+    out = gaolerSwingHook(e, m, t, hand, dt); // thrown by his body (foe-gaoler-motion.js, 0.53.1)
   } else if (M.hook === "swing") {
     if (t > 0.55 && t < 2.2) {
       const y = e.yaw;
@@ -200,6 +202,33 @@ function gaolerHookMove(e, m, t0, dt) {
       else p = back.clone().lerp(hand, clamp((t - 1.85) / 0.3, 0, 1));
       out = [p, t < 0.85 ? m.dragTo.clone().sub(m.drag.from) : m.dragTo.clone().sub(e.p)];
     }
+  } else if (M.hook === "whirl") {
+    // 0.55.1 overhead whirl (foe-gaoler-retime.js): circles round a point over his raised fist, tilted low in front,
+    // then the loop opens into one wide arc, goes over the top and the slam lands in front at ~2.32 s.
+    const W = GAOLER_WHIRL;
+    if (t > W.start && t < 3.45) {
+      const y = e.yaw,
+        w = (Math.PI * 2) / W.rev,
+        s = Math.max(0, Math.min(t, W.brk + 0.2) - W.brk),
+        a = y + Math.PI / 2 + w * (Math.min(t, W.brk) - W.start) + w * 0.75 * s,
+        r = T.MathUtils.lerp(W.r0, W.r, ease(clamp((t - W.start) / 0.35, 0, 1))) + 0.8 * ease(s / 0.2),
+        ctr = vec(e.p.x + Math.sin(y) * 0.15, 0, e.p.z + Math.cos(y) * 0.15),
+        h = W.base + W.tilt * Math.cos(a - y - Math.PI) * clamp((t - W.start) / 0.35, 0, 1);
+      let p = vec(ctr.x + Math.sin(a) * r, e.p.y + h, ctr.z + Math.cos(a) * r),
+        dir = vec(Math.cos(a), 0, -Math.sin(a));
+      if (t > W.brk + 0.2) {
+        // Over the top and down in front of him; it lies there, then comes back to his fist.
+        const slam = e.p.clone().addScaledVector(gFwd(e), 2.3);
+        slam.y = e.p.y + 0.06;
+        const u = clamp((t - W.brk - 0.2) / 0.17, 0, 1);
+        p = (m.spinFrom || (m.spinFrom = p.clone())).clone().lerp(slam, ease(u));
+        p.y += 1.6 * Math.sin(Math.PI * u) * (1 - 0.5 * u);
+        dir = gFwd(e);
+        if (t > 3.0) p = slam.lerp(hand, ease(clamp((t - 3.0) / 0.4, 0, 1)));
+        if (u >= 1 && !m.slammed) (m.slammed = true), sound(55, 0.5, "sine", 0.08, 30), sparks(slam.clone(), vec(0, 1, 0), 1);
+      }
+      out = [p, dir];
+    }
   } else if (M.hook === "spin") {
     if (t > 0.4 && t < 5.0) {
       // Tight turns until the break at 2.6, then the loop slows over 0.7 s into one wide arc (turn 0.3 -> 0.9 s).
@@ -230,12 +259,13 @@ function gaolerHookMove(e, m, t0, dt) {
 }
 
 // ---- after posing (foesPose): place the hook, the chain, the fight ----
-function gaolerPose(e) {
+function gaolerPose(e, dt = 1 / 60) {
   const f = e.f;
   if (!f || !f.foeHook) return;
   const out = e.state === "attack" && e.move && e.move.hookOut;
   if (out) gaolerHookAt(f, out[0], out[1]);
-  else gaolerHookHome(f);
+  else if (!gaolerHang(e, dt)) gaolerHookHome(f); // hanging from his fist when not in use (foe-gaoler-moves.js)
+  if (typeof gaolerHookBlend === "function") gaolerHookBlend(e, f, dt); // no pops between hung, held and out
   f.foeHook.visible = f.rig.visible;
   gaolerChain(e);
 }

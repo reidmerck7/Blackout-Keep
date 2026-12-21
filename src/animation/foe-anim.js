@@ -316,20 +316,26 @@ const FOE_BUSY = {
 // and settles and a stop carries on through the arms instead of freezing on the key.
 const FOE_LAG = { chest: 0.02, upperChest: 0.025, neck: 0.035, head: 0.045, clavicleL: 0.03, clavicleR: 0.03, upperArmL: 0.045, upperArmR: 0.045, forearmL: 0.065, forearmR: 0.065, handL: 0.08, handR: 0.08 };
 const FOE_SPRING = { w: 2 * Math.PI * 5, z: 0.55 };
+// Per type (0.53.1): the Gaoler is stiffer (he snaps into a pose) with a longer hips-to-hand wave (FOE_LAG_T),
+// so the hips fire first and the arm is thrown after them (foe-gaoler-motion.js fills these).
+const FOE_SPRING_T = {},
+  FOE_LAG_T = {};
 function foeKeyLayer(e, K, t, dt, acc) {
   const S = e.spr || (e.spr = {}),
     c = e.f.ctrl,
-    names = new Set(Object.keys(S));
+    names = new Set(Object.keys(S)),
+    SP = FOE_SPRING_T[e.type] || FOE_SPRING,
+    LAG = FOE_LAG_T[e.type] || FOE_LAG;
   if (K) for (const k of K) for (const j in k[1]) if (j !== "bx") names.add(j); // bx: a body tip (foe-react.js)
-  const kk = FOE_SPRING.w * FOE_SPRING.w,
-    cc = 2 * FOE_SPRING.z * FOE_SPRING.w,
+  const kk = SP.w * SP.w,
+    cc = 2 * SP.z * SP.w,
     n = Math.max(1, Math.ceil(dt / 0.02)),
     h = dt / n;
   for (const j of names) {
     const scalar = j === "by" || j === "bz";
     let tgt = scalar ? [0] : [0, 0, 0];
     if (K) {
-      const P = foeKeyPose(K, Math.max(0, t - (FOE_LAG[j] || 0))),
+      const P = foeKeyPose(K, Math.max(0, t - (LAG[j] || 0))),
         a = P.a[j],
         b = P.b[j];
       tgt = scalar ? [T.MathUtils.lerp(a || 0, b || 0, P.u)] : [0, 1, 2].map((i) => T.MathUtils.lerp(a ? a[i] : 0, b ? b[i] : 0, P.u));
@@ -348,6 +354,15 @@ function foeKeyLayer(e, K, t, dt, acc) {
     else if (c[j]) c[j].quaternion.multiply(_fq.setFromEuler(_fe.set(st.x[0], st.x[1], st.x[2])));
   }
 }
+// A key's way in (0.53.1; the key's 3rd entry, FOE_HAND's 4th): none = ease in and out; "in" = from rest and
+// speeding up into it (a strike: fastest at contact); "out" = fast off the last key, settling into this one (loading
+// a wind-up, a follow-through).
+function foeCurve(c, u) {
+  if (c === "in") return u ** 2.4;
+  if (c === "out") return 1 - (1 - u) ** 2.4;
+  if (c === "lin") return u; // carried straight through at speed (mid-swing keys)
+  return ease(u);
+}
 function foeKeyPose(keys, t) {
   let a = keys[0],
     b = keys[keys.length - 1];
@@ -357,7 +372,7 @@ function foeKeyPose(keys, t) {
       b = keys[i + 1];
       break;
     }
-  const u = b[0] > a[0] ? ease(clamp((t - a[0]) / (b[0] - a[0]), 0, 1)) : 1;
+  const u = b[0] > a[0] ? foeCurve(b[2], clamp((t - a[0]) / (b[0] - a[0]), 0, 1)) : 1;
   return { a: a[1], b: b[1], u };
 }
 // Apply extra rotations (pose layer) to the controls, weight w; mix of two key poses at u.
@@ -391,7 +406,10 @@ function foePose(e, dt) {
   e.posePrev = (e.posePrev || new T.Vector3()).copy(e.p);
   let travelV = 0,
     hop = 0;
-  if (e.state === "attack" && e.move && (rootV > 2.2 || (e.move.M.walkIn && rootV > 0.5))) { // walkIn: he walks through it (the chain spin)
+  // 0.55.1: not while inside a step the feet take as footwork (average under 2.2 m/s, foe-feet.js): its eased peak
+  // passed 2.2 and flipped the legs to the run clip mid-step (a knee pop each way).
+  const footwork = e.state === "attack" && e.move && (e.move.M.step || []).some(([a, b, d]) => e.move.t > a && e.move.t < b + 0.05 && Math.abs(d) / (b - a) <= 2.2);
+  if (e.state === "attack" && e.move && ((rootV > 2.2 && !footwork) || (e.move.M.walkIn && rootV > 0.5))) { // walkIn: he walks through it (the chain spin)
     if (moved.x * Math.sin(e.yaw) + moved.z * Math.cos(e.yaw) > 0.6 * moved.length()) travelV = Math.min(rootV, 5.5);
     else
       for (const [a, b, dist] of e.move.M.step || [])
@@ -429,6 +447,7 @@ function foePose(e, dt) {
     let stride = walkClip.stride;
     if (W.run) stride = clips.run.stride;
     else if (W.jog) stride = T.MathUtils.lerp(walkClip.stride, clips.jog.stride, W.jog);
+    stride *= f.rig.scale.x; // a 2.1 m Gaoler takes longer steps than the 1.91 m clip (it slid before)
     if (offMove) {
       // The cycle advances by the travel along the way the legs point: backwards in a backpedal.
       const ly = e.yaw + e.hipYaw;
@@ -494,6 +513,8 @@ function foePose(e, dt) {
       upperArmL: [0.04 * Math.sin(ph * 0.7), 0, 0.02 * Math.sin(ph * 1.9)],
     }, {}, 0, 1, acc);
   }
+  if (e.type !== "G" && typeof FOE_MOTION !== "undefined" && FOE_MOTION[e.type]) foeOffArm(e, f, dt); // the shield / free arm swings with him (foe-motion.js, 0.55.2)
+  if (e.type === "G") gaolerGait(e, f, acc), gaolerOffArm(e, f, dt); // his heavy gait (foe-gaoler-moves.js); the free arm swings (foe-gaoler-motion.js)
   // Busy at its prop until woken; lets go over ~0.35 s as he turns on you.
   if (e.busy) {
     const want = e.state === "idle" && e.speed === 0 && flatDist(e.p, e.home) < 0.35 ? 1 : 0;
@@ -509,6 +530,9 @@ function foePose(e, dt) {
   if (e.state === "attack" && e.move) {
     const K = FOE_KEYS[e.move.k];
     if (K) foeKeyLayer(e, K, e.move.t, dt, acc);
+    if (e.type === "G") gaolerBodyLead(e, f); // the body throws the arm (foe-gaoler-motion.js)
+    else if (typeof FOE_MOTION !== "undefined" && FOE_MOTION[e.type]) foeBodyLead(e, f); // same for the fodder (foe-motion.js)
+    if (e.type === "G") gaolerFinishPose(e, f, acc); // the grab and pull's ending (foe-gaoler-moves.js)
     // A held tell trembles a little.
     if (e.move.M.hold && e.move.held > 0 && e.move.held < e.move.hold) foeLayer(f, { upperArmR: [0.02 * Math.sin(clock * 37), 0, 0] }, {}, 0, 1, acc);
     const air = e.move.M.air;
@@ -577,6 +601,7 @@ function foePose(e, dt) {
     collapseUpdate(f, dt);
     c.body.position.y -= (sink * 0.6) / (f.rig.scale.y || 1);
     if (e.type === "G") gaolerPose(e);
+    if (f.foeSprings) springChains(f, f.foeSprings, dt);
     f.rig.visible = sink < 1;
     return;
   }
@@ -591,12 +616,49 @@ function foePose(e, dt) {
   }
   f.rig.position.set(e.p.x, e.p.y + rigY - sink * 0.6, e.p.z);
   f.rig.rotation.y = e.state === "dead" ? f.rig.rotation.y : e.yaw;
+  foeXfade(e, f, dt); // ease out of the last pose when a move or state starts (0.55.0)
+  if (e.type === "G" || (typeof FOE_MOTION !== "undefined" && FOE_MOTION[e.type])) gaolerLimits(f, dt, "body"); // trunk + leg joint ranges BEFORE the feet (foe-gaoler-motion.js, 0.55.0)
   foeFeet(e, dt, Math.abs(e.v) > 0.6 || rigY > 0.02 || hop > 0 || Math.abs(bodyTip) > 0.05); // planted feet (foe-feet.js)
+  if (e.type === "C") foeCrawlFeet(e, dt); // hands and feet planted in a trot (foe-feet.js, 0.55.3)
+  foeLegCap(e, f, dt); // no knee pops at hand-offs (foe-feet.js, 0.55.0)
   foeHands(e, dt); // weapon arm along the move's path (foe-hands.js)
-  if (e.type === "G") gaolerPose(e); // the chain-hook (foe-gaoler.js)
+  if (e.type === "G" || (typeof FOE_MOTION !== "undefined" && FOE_MOTION[e.type])) gaolerLimits(f, dt, "arms"); // arm joint ranges after the arm IK
+  foeArmTwist(f); // no wrung arms: twist shared down the arm, capped (foe-feet.js, 0.55.0)
+  if (e.type === "G") gaolerPose(e, dt); // the chain-hook (foe-gaoler.js)
+  if (f.foeSprings) springChains(f, f.foeSprings, dt); // the Gaoler's apron, keys and shackles swing
   if (e.type === "W") foeShieldClear(e, dt); // the shield stays out of his body (foe-hands.js)
   f.rig.visible = (e.state !== "perched" || e.stage === "beam") && (e.state !== "hidden" || e.coffinYaw !== undefined) && sink < 1;
   foeCollapseTrack(e, dt); // the pose record a death ragdoll starts from (foe-react.js)
+  foeXfadeKeep(e, f);
+}
+// Hand-offs (0.55.0): a move starting, ending or chaining, or a state change, used to switch the whole pose in one
+// frame (the knees popped at every move start). The last shown pose is kept and faded out over FOE_XFADE s,
+// before the feet and hands solve, so planted feet and the weapon path still hold.
+const FOE_XFADE = 0.14;
+function foeXfadeKeep(e, f) {
+  const K = f.xKeep || (f.xKeep = { q: {}, body: new T.Vector3() });
+  for (const j of FOE_BASE_JOINTS) if (f.ctrl[j]) (K.q[j] || (K.q[j] = new T.Quaternion())).copy(f.ctrl[j].quaternion);
+  K.body.copy(f.ctrl.body.position);
+  K.ok = true;
+}
+function foeXfade(e, f, dt) {
+  const key = e.state === "attack" || e.state === "evade" ? e.move : e.state;
+  const K = f.xKeep;
+  if (key !== e.xKey) {
+    if (K && K.ok && e.xKey !== undefined && e.state !== "dead") {
+      e.xFrom = e.xFrom || { q: {}, body: new T.Vector3() };
+      for (const j in K.q) (e.xFrom.q[j] || (e.xFrom.q[j] = new T.Quaternion())).copy(K.q[j]);
+      e.xFrom.body.copy(K.body);
+      e.xT = 0;
+    }
+    e.xKey = key;
+  }
+  if (!e.xFrom || e.xT === undefined || e.xT >= FOE_XFADE) return;
+  e.xT += dt;
+  const u = clamp(e.xT / FOE_XFADE, 0, 1),
+    w = 1 - u * u * (3 - 2 * u);
+  for (const j in e.xFrom.q) f.ctrl[j] && f.ctrl[j].quaternion.slerp(e.xFrom.q[j], w);
+  f.ctrl.body.position.lerp(e.xFrom.body, w);
 }
 // Health bars over hurt or held foes, and the lock marker.
 const foeBar = (() => {
