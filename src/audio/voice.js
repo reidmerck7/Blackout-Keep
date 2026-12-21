@@ -3,8 +3,9 @@
    A recorded line is assets/voice/<id>.mp3 (listed in assets/catalog.json, ElevenLabs takes come in L4) and
    plays positioned in the room through the impact reverb. Until a line is recorded it is read by the browser's
    speech voice as a stand-in (not positioned), so placement and length can be judged now.
-   Subtitles are off by default: ?subs on the link, or localStorage "bk.subs" = "1". */
-const VOICE = { cur: null, duck: 1, subs: /[?&]subs\b/.test(location.search) || localStorage.getItem("bk.subs") === "1", bufs: {}, el: null, paused: false, level: 0, an: null };
+   Captions (0.55.6) are on by default: Controls & settings > Captions, or ?subs=0 on the link, turns them off
+   (saved as localStorage "bk.subs"). N skips to the next line; the hint sits under the caption. */
+const VOICE = { cur: null, duck: 1, subs: !/[?&]subs=0\b/.test(location.search) && localStorage.getItem("bk.subs") !== "0", bufs: {}, el: null, paused: false, level: 0, an: null };
 // Stand-in voice per speaker (browser speech): which English voice (by index) and its pitch and rate.
 const VOICE_CAST = {
   tomas: { v: 0, pitch: 1.15, rate: 1.02 },
@@ -62,16 +63,57 @@ const VOICE_LINES = {
   I5: { who: "iven", text: "Again. Do it again." },
   I6: { who: "iven", text: "I couldn't hear over you. ... That's what she said. I couldn't hear over you." },
 };
-function voiceSubs(text) {
+// Who a caption names: Elian once she has introduced herself (C1); the ghosts and the keeper stay unnamed.
+const VOICE_NAMES = { elian: "Elian" };
+function voiceSubs(text, who) {
   if (!VOICE.el) {
     const d = document.createElement("div");
-    d.style.cssText = "position:fixed;left:50%;bottom:11%;transform:translateX(-50%);max-width:46em;text-align:center;font:17px/1.45 Georgia,serif;color:#eee6d6;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;opacity:0;transition:opacity .4s;z-index:30";
+    d.id = "voiceCaption";
+    d.style.cssText = "position:fixed;left:50%;bottom:11%;transform:translateX(-50%);max-width:46em;width:max-content;text-align:center;font:17px/1.45 Georgia,serif;color:#eee6d6;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;opacity:0;transition:opacity .4s;z-index:30;padding:.45em 1em;border-radius:6px;background:rgba(8,6,4,.42)";
+    d.innerHTML = '<b style="display:block;font:600 13px/1.6 Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:#d9b77a"></b><span></span><i style="display:block;margin-top:.35em;font:italic 12px/1.4 Georgia,serif;color:#b8ab95;opacity:.85"><kbd style="font:600 11px monospace;border:1px solid #8c7f6a;border-radius:3px;padding:0 .35em;margin-right:.35em;font-style:normal">N</kbd>next line</i>';
     document.body.appendChild(d);
     VOICE.el = d;
   }
-  VOICE.el.textContent = text || "";
-  VOICE.el.style.opacity = text && VOICE.subs ? 1 : 0;
+  const [name, line, hint] = VOICE.el.children;
+  const shown = (text && VOICE.subs) || "";
+  const label = shown && who && VOICE_NAMES[who] && (who !== "elian" || voiceElianKnown()) ? VOICE_NAMES[who] : "";
+  name.textContent = label;
+  name.style.display = label ? "block" : "none";
+  if (text) line.textContent = text;
+  // The skip hint shows while any line plays, captions on or off.
+  hint.style.display = text ? "block" : "none";
+  VOICE.el.style.background = shown ? "rgba(8,6,4,.42)" : "none";
+  line.style.display = shown ? "inline" : "none";
+  VOICE.el.style.opacity = text ? 1 : 0;
 }
+// She gives her name in C1; before that (E1, E1b) her caption is unnamed.
+function voiceElianKnown() {
+  if (VOICE.cur && /^(E1b?)$/.test(VOICE.cur.id)) return typeof elianState === "function" && elianState().said.includes("C1");
+  return true;
+}
+function voiceSetSubs(on) {
+  VOICE.subs = on;
+  localStorage.setItem("bk.subs", on ? "1" : "0");
+  if (VOICE.cur) {
+    const L = VOICE_LINES[VOICE.cur.id];
+    voiceSubs(L.text.replace(/\s*\.\.\.\s*/g, " … "), L.who);
+  }
+}
+// N: end the line now and move on (the next queued line, or whatever the line was holding up, carries on).
+function voiceSkip() {
+  const c = VOICE.cur;
+  if (!c || !c.end) return false;
+  event("voice skip " + c.id);
+  if (c.src) try { c.src.onended = null; c.src.stop(); } catch (e) {}
+  if (c.src2) try { c.src2.stop(); } catch (e) {}
+  if (c.u && window.speechSynthesis) (c.u.onend = c.u.onerror = null), speechSynthesis.cancel();
+  c.end();
+  return true;
+}
+addEventListener("keydown", (e) => {
+  if (e.code !== "KeyN" || e.repeat || e.target.matches?.("select,input") || mode === "pause") return;
+  if (voiceSkip()) e.preventDefault();
+});
 function voiceEnglish() {
   const all = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
   const en = all.filter((v) => /^en/i.test(v.lang));
@@ -84,7 +126,7 @@ function voiceSay(id, at, done = () => {}) {
   voiceStop();
   const cur = { id, done, t: 0 };
   VOICE.cur = cur;
-  voiceSubs(L.text.replace(/\s*\.\.\.\s*/g, " … "));
+  voiceSubs(L.text.replace(/\s*\.\.\.\s*/g, " … "), L.who);
   event("voice " + id);
   const end = () => {
     if (VOICE.cur !== cur) return;
@@ -273,3 +315,11 @@ function voiceUpdate(dt) {
   }
 }
 if (window.speechSynthesis) speechSynthesis.getVoices(); // some browsers fill the list lazily
+// Settings panel (shell.html #subsMode).
+{
+  const s = document.getElementById("subsMode");
+  if (s) {
+    s.value = VOICE.subs ? "on" : "off";
+    s.onchange = () => voiceSetSubs(s.value === "on");
+  }
+}

@@ -15,7 +15,7 @@
         <div class="sigil" aria-hidden="true">♜</div>
         <div class="kicker">THE CHAPEL WATCH</div>
         <h1>Blackout<br />Keep</h1>
-        <div class="build-version">Build 0.55.4</div>
+        <div class="build-version">Build 0.55.6</div>
         <div class="rule"></div>
         <p>Find the chapel bell. Signal the missing surveyor.</p>
         <button id="begin" disabled>Opening the gate…</button
@@ -95,6 +95,8 @@
             <dd>E · three parries break a stance, then attack to riposte</dd>
             <dt>Drink a flask</dt>
             <dd>R</dd>
+            <dt>Skip to the next spoken line</dt>
+            <dd>N</dd>
             <dt>Side view for motion review</dt><dd>V in exploration</dd>
             <dt>Pause</dt>
             <dd>Esc or P</dd>
@@ -127,6 +129,12 @@
               step=".02"
           /></label>
           <label
+            >Captions
+            <select id="subsMode">
+              <option value="on">On</option>
+              <option value="off">Off</option>
+            </select></label
+          ><label
             >Lock-on
             <select id="lockMode">
               <option value="toggle">Toggle (Tab on / off)</option>

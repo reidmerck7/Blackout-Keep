@@ -2,6 +2,11 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
+## 0.55.6 · Dec 21, 2026 (review/captions-0556, on 0.55.4)
+- Captions for every spoken line (Elian, Iven, the ghosts), now on by default: a caption box under the screen centre, with Elian's name over her lines once she has introduced herself (C1). Toggle in Controls & settings > Captions (saved), or `?subs=0` on the link.
+- N skips to the next line: it ends the current line at once and the queue or scene carries on as if it had finished. The hint "N next line" shows under every line, even with captions off, and N is listed in the controls.
+- Checks: in Chrome, C1 shows "Elian" + text + hint; N ends the line and runs its done callback; ghost lines are unnamed; captions off hides the text and keeps the hint; no page errors.
+
 ## 0.55.4 · Dec 21, 2026 (review/zone1-loot-0540)
 - Merged review/foe-anim-0550 into the loot branch, which holds draft 0.52.5 and loot 0.54.0. This brings in the Gaoler 0.53.0-0.53.4 (fitted rig, motion pass, joint locks, snare and grab, enemy awareness and backstab) and the enemy animation revamp 0.55.0-0.55.3, so one preview has everything.
 
