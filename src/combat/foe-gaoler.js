@@ -160,7 +160,16 @@ function gaolerHookMove(e, m, t0, dt) {
             const want = H.from.clone().lerp(to, u);
             zoneBlock(player, vec(want.x - player.x, 0, want.z - player.z));
           }
-          if (t >= 1.62 && gaoler.hooked) gaoler.hooked = null;
+          // The throw (0.55.7): held in both fists in front of him and hoisted, until he hurls him (foes.js).
+          const FIN = GAOLER_FINISH[m.finish];
+          if (H && FIN && FIN.lift && t >= 1.47 && t < FIN.at) {
+            const u = ease(clamp((t - FIN.lift[0]) / (FIN.lift[1] - FIN.lift[0]), 0, 1)),
+              to = e.p.clone().addScaledVector(gFwd(e), GAOLER.pullTo * (1 - 0.25 * u));
+            zoneBlock(player, vec(to.x - player.x, 0, to.z - player.z));
+            player.y = e.p.y + 0.75 * u;
+            knight.rig.rotation.y = direction(player, e.p);
+          }
+          if (t >= (FIN && FIN.at ? FIN.at + 0.02 : 1.62) && gaoler.hooked) gaoler.hooked = null;
           if (t < 1.47) out = [vec(player.x, player.y + 1.0, player.z), vec(player.x - e.p.x, 0, player.z - e.p.z)];
         } else if (t < 1.3) {
           const u = clamp((t - 0.8) / 0.5, 0, 1),

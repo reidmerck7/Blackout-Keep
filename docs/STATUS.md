@@ -2,7 +2,7 @@
 
 Read `docs/HANDOFF.md` first in a new chat, then this. Update both before you finish.
 
-**Current build:** 0.55.7 on review/captions-0556 (0.55.6 captions + N to skip, 0.55.7 stair camera + greybox markers removed, on top of 0.55.4). Known: rooms 4-9 still have crates and barrels baked into the room shells, so they can't break (only rooms 1-3 were rebaked in 0.54.0); 0.55.4 on review/zone1-loot-0540 (loot 0.54.0 + draft 0.52.5 + Gaoler 0.53.x + enemy animation revamp 0.55.0-0.55.3, merged Dec 21); testing branch review/zone1-enemies-0470; main is 0.45.2
+**Current build:** 0.55.8 on review/captions-0556 = 0.55.6 captions + N to skip, the zone fixes (stair camera, greybox markers removed) and the Gaoler thread's 0.55.7 (smoother Gaoler, grip lift, throw hoist, harder), on top of 0.55.4. Known: rooms 4-9 still have crates and barrels baked into the room shells, so they can't break (only rooms 1-3 were rebaked in 0.54.0). Older: 0.55.4 on review/zone1-loot-0540 (loot 0.54.0 + draft 0.52.5 + Gaoler 0.53.x + enemy animation revamp 0.55.0-0.55.3, merged Dec 21); testing branch review/zone1-enemies-0470; main is 0.45.2
 **Main branch:** 0.45.1, live at https://reidmerck7.github.io/Blackout-Keep/
 **Preview a review build without downloading:** `https://raw.githack.com/reidmerck7/Blackout-Keep/<commit>/index.html` (Claude posts the link with each build)
 **Lead:** Claude · **Contractor:** GPT-6.2 Astra (via Reid) · **Director:** Reid

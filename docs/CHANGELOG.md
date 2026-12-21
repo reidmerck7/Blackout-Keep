@@ -2,7 +2,16 @@
 
 Newest first. One line per change; the build number matches the title screen.
 
-## 0.55.7 · Dec 21, 2026 (review/captions-0556)
+## 0.55.8 · Dec 21, 2026 (review/captions-0556)
+- Merged review/gaoler-fluid-0557 (the Gaoler thread's 0.55.7) with the zone fixes 0.55.7 into one preview. Both were built on 0.55.6, so both entries below are in this build.
+
+## 0.55.7 · Dec 21, 2026 (review/gaoler-fluid-0557, on 0.55.6)
+- Gaoler smoother: his arm joint limits now ease in near the edge instead of stopping hard, the joint speed cap is soft, his body spring is better damped (6 Hz, damping 0.75, was 7 Hz/0.42), and his fists follow their paths through a spring. Jerk frames' worst kicks dropped from 20-63 cm/f² to 7-12 in most moves (gslam 63 to 9).
+- Grip: during the grab's hold he now lifts you with his fist (up to ~0.65 m, collar never above the fist), then drives you down at the slam. Before, you stood on the floor a stride away while his empty fist went up.
+- Throw finisher of the grab and pull: he catches you in both fists as you arrive (1.47 s), hoists you (to 1.76 s) and hurls you down in front of him at 1.88 s (24 damage, knockdown). Before, his arms swung before you arrived and you were knocked over his shoulder.
+- Harder: HP 130 to 175, a fourth cut before he flinches, reads faster (0.22 s), counters 45% (was 30%), shorter rests and breathers (0.7-1.2 s).
+- New check tools/review/foe_jerk.py (frames where a joint's acceleration jumps, outside hit windows). Results: 343 jerk frames; foe_hits, gaoler_joints arms 0 out of range; foes.py fails only G8 "bot never wins" (already failing since 0.53.4).
+## 0.55.7b · Dec 21, 2026 (review/captions-0556; zone fixes, shipped in 0.55.8)
 - Camera under stairs (Reid's playtest, the far-right stairs past fire A): the zone camera took its ceiling from the floor under it picked at the officer's foot height, so going down a stair the flight behind him was skipped, the floor beneath it set the ceiling and the camera was pushed under the stair. It now picks at the camera's own height, and a "ceiling" lower than his head (the spiral's open well, a lower flight) is ignored.
 - Greybox markers gone: the green and purple posts and their labels (valves, torch bracket, bell rope, kick bar, hollow panel, Gaoler stand-in, beacon), the cyan bell-view sight lines and labels, and the id labels on pickups. The valves, the torch bracket and the bell rope get small iron and rope props against their walls; the rest show nothing (their doors and walls already show).
 - Checks: headless sweep of every stair and the spiral, both directions, run and sprint, 3 pitches x 5 camera angles (660k frames): frames with the camera under a walking surface 6265 -> 525, all straight stairs 0; the rest are at the spiral's top exit in the test path. No page errors.

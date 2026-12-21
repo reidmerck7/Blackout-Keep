@@ -407,10 +407,12 @@ function foeAttackUpdate(e, dt) {
   if (M.key === "gcast" && m.finish === undefined) m.finish = gaolerFinishPick(e); // foe-gaoler-moves.js
   const FIN = M.key === "gcast" ? GAOLER_FINISH[m.finish] : null;
   M.hits.forEach(([a, b, dmg, type, reach, arc], i) => {
+    if (FIN && FIN.at) (b = FIN.at + b - a), (a = FIN.at); // the throw lands later: he holds him first
     if (e.move !== m || m.hits.has(i) || m.t < a || t0 > b) return; // (a parry ends the move: parry.js)
     if (FIN) (dmg = FIN.dmg), (type = FIN.type);
     // The posed weapon has to meet him (foe-strike.js); the reach/arc cone only when it wasn't posed lately.
-    let touch = foeStrikeContact(e);
+    let touch = FIN && FIN.at && gaolerHooked() ? true : foeStrikeContact(e);
+    if (FIN && FIN.lift) player.y = e.p.y; // hurled down out of his fists
     if (touch === null) {
       const d = flatDist(e.p, player),
         dy = Math.abs(player.y - e.p.y);

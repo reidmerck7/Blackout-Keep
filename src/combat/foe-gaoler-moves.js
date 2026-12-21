@@ -69,7 +69,7 @@ Object.assign(FOE_KEYS, {
 const GAOLER_FINISH = {
   strike: null,
   stomp: { dmg: 20, type: "slam", knock: true },
-  throw: { dmg: 22, type: "slam", knock: true, over: true },
+  throw: { dmg: 24, type: "slam", knock: true, at: 1.88, lift: [1.5, 1.76] }, // 0.55.7: caught, hoisted, then thrown
   trip: { dmg: 10, type: "kick", knock: true, then: "gslam" },
 };
 function gaolerFinishPick(e) {
@@ -79,7 +79,11 @@ function gaolerFinishPick(e) {
 }
 const GAOLER_FINISH_KEYS = {
   stomp: [[1.2, {}], [1.38, { thighR: [-1.25, 0, 0], shinR: [1.35, 0, 0], spine: [-0.15, 0, 0] }], [1.52, { thighR: [-0.35, 0, 0], shinR: [0.3, 0, 0], spine: [0.3, 0, 0], by: -0.12 }], [2.0, {}]],
-  throw: [[1.2, {}], [1.4, { upperArmL: [-2.3, 0, 0.2], upperArmR: [-2.3, 0, -0.2], spine: [-0.3, 0, 0] }], [1.55, { upperArmL: [-1.0, 0, 0.2], upperArmR: [-1.0, 0, -0.2], spine: [0.55, 0, 0], chest: [0.2, 0, 0], by: -0.15 }], [2.1, {}]],
+  // Both fists take him as he arrives (1.47), hoist him to the chest (1.76), then hurl him down past (1.88).
+  throw: [[1.3, {}], [1.5, { upperArmL: [-1.2, 0, 0.25], upperArmR: [-1.2, 0, -0.25], forearmL: [-0.9, 0, 0], forearmR: [-0.9, 0, 0], spine: [0.15, 0, 0], by: -0.12 }],
+    [1.76, { upperArmL: [-2.2, 0, 0.2], upperArmR: [-2.2, 0, -0.2], forearmL: [-0.5, 0, 0], forearmR: [-0.5, 0, 0], spine: [-0.3, 0, 0], chest: [-0.1, 0, 0], by: 0.02 }],
+    [1.9, { upperArmL: [-0.9, 0, 0.2], upperArmR: [-0.9, 0, -0.2], forearmL: [-0.2, 0, 0], forearmR: [-0.2, 0, 0], spine: [0.6, 0, 0], chest: [0.2, 0, 0], by: -0.2 }, "in"],
+    [2.3, {}]],
   trip: [[1.15, {}], [1.4, { spine: [0.35, -0.3, 0], upperArmR: [0.4, -0.3, -0.3], forearmR: [-1.0, 0, 0], by: -0.22 }], [1.8, {}]],
 };
 function gaolerFinishPose(e, f, acc) {

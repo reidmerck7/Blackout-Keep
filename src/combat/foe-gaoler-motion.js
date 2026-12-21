@@ -13,7 +13,7 @@
    - Arms off the body: a wider brute carriage, and the left (chain) arm counter-swings against every turn.
    - Tempo: recoveries after his melee blows are ~40% shorter and he links up to four blows, then takes a breather
      (the opening). */
-FOE_SPRING_T.G = { w: 2 * Math.PI * 7, z: 0.42 };
+FOE_SPRING_T.G = { w: 2 * Math.PI * 6, z: 0.75 }; // 0.55.7: was 7 Hz z 0.42, which overshot ~23% past every key (a wobble Reid read as jerky)
 FOE_LAG_T.G = { chest: 0.035, upperChest: 0.045, neck: 0.06, head: 0.07, clavicleL: 0.05, clavicleR: 0.05, upperArmL: 0.08, upperArmR: 0.08, forearmL: 0.11, forearmR: 0.11, handL: 0.13, handR: 0.13 };
 FOE_HAND_LAG.G = 0.06;
 
@@ -297,6 +297,14 @@ function gaolerRomAxes(f) {
 const GAOLER_ROM_SPEED = { arm: 1300, trunk: 700, leg: 1000 };
 // 0.55.0: run in two parts. "body" (trunk and legs) BEFORE the leg IK, so a clamp never drags a planted foot off its
 // spot (it did, 6-40 cm); "arms" after the weapon-arm IK. No part = everything (old order).
+// Soft joint limits (0.55.7): inside the last stretch of a range (a quarter of it, at most 0.35 rad) the joint slows
+// into the edge (tanh) instead of stopping dead at it. The hard stops were most of the Gaoler's arm jerks (foe_jerk.py).
+function romSoft(v, lo, hi) {
+  const m = Math.min(0.35, 0.25 * (hi - lo));
+  if (v > hi - m) return hi - m + m * Math.tanh((v - (hi - m)) / m);
+  if (v < lo + m) return lo + m - m * Math.tanh((lo + m - v) / m);
+  return v;
+}
 function gaolerLimits(f, dt = 1 / 60, part) {
   const A = gaolerRomAxes(f),
     P = f.romPrev || (f.romPrev = {}),
@@ -311,7 +319,9 @@ function gaolerLimits(f, dt = 1 / 60, part) {
       lim = (/Arm|forearm|hand|clavicle/.test(j) ? GAOLER_ROM_SPEED.arm : /thigh|shin|foot|toe/.test(j) ? GAOLER_ROM_SPEED.leg : GAOLER_ROM_SPEED.trunk) * dt / 57.3;
     if (o && dt > 0 && dt < 0.1) {
       const turn = 2 * Math.acos(Math.min(1, Math.abs(o.dot(q))));
-      if (turn > lim) q.copy(o.clone().slerp(q, lim / turn));
+      // 0.55.7 soft cap: the allowed turn eases toward the cap (tanh) instead of cutting in at it (a kink each time it engaged)
+      const allow = lim * Math.tanh(turn / lim);
+      if (turn > 1e-6 && allow < turn - 1e-6) q.copy(o.clone().slerp(q, allow / turn));
     }
     // Twist about the bone: the quaternion's part along the axis.
     const d = q.x * a.x + q.y * a.y + q.z * a.z;
@@ -332,9 +342,9 @@ function gaolerLimits(f, dt = 1 / 60, part) {
     if (pr.r.lengthSq() > 4 && r.dot(pr.r) < 0 && ang > 2) r.multiplyScalar((ang - 2 * Math.PI) / ang); // past 180 deg
     const rx = r.dot(x),
       rs = r.dot(s),
-      cx = clamp(rx, L.x[0], L.x[1]),
-      cs = clamp(rs, L.s[0], L.s[1]),
-      ct = clamp(tw, L.t[0], L.t[1]);
+      cx = romSoft(rx, L.x[0], L.x[1]),
+      cs = romSoft(rs, L.s[0], L.s[1]),
+      ct = romSoft(tw, L.t[0], L.t[1]);
     if (cx !== rx || cs !== rs || ct !== tw) {
       // Rebuild: the clamped swing about x and s (whatever else the swing held, along the bone, is dropped).
       const v = _rv[1].copy(x).multiplyScalar(cx).addScaledVector(s, cs),
@@ -379,11 +389,12 @@ FOE_KEYS.ggrab = [[0, {}],
   [0.38, { spine: [0.2, 0.35, 0], chest: [0, 0.2, 0], upperArmL: [0.45, 0, 0.35], forearmL: [-0.6, 0, 0], thighR: [-0.3, 0, 0], by: -0.15 }],
   [0.6, { spine: [0.45, -0.25, 0], chest: [0.1, -0.15, 0], upperArmL: [-1.45, 0, 0.1], forearmL: [-0.15, 0, 0], neck: [-0.25, 0, 0], by: -0.22, bz: 0.12 }, "in"],
   [0.75, { spine: [0.4, -0.2, 0], upperArmL: [-1.35, 0, 0.1], forearmL: [-0.35, 0, 0], by: -0.2 }, "out"],
+  [0.95, { spine: [0.1, -0.1, 0], upperArmL: [-1.9, 0, 0.1], forearmL: [-0.45, 0, 0], by: -0.1 }],
   [1.25, { spine: [-0.25, 0, 0], chest: [-0.1, 0, 0], upperArmL: [-2.5, 0, 0.1], forearmL: [-0.5, 0, 0], upperArmR: [-0.6, 0, -0.5], by: 0.02 }],
   [1.42, { spine: [0.65, 0, 0], chest: [0.2, 0, 0], neck: [-0.3, 0, 0], upperArmL: [-0.7, 0, 0.1], forearmL: [-0.2, 0, 0], by: -0.35 }, "in"],
   [1.7, { spine: [0.5, 0, 0], upperArmL: [-0.5, 0, 0.2], by: -0.3 }, "out"], [2.1, {}]];
 // The grab: caught at 0.6 if you're in front of his hand and not rolling; held, lifted, then driven down at 1.42.
-const GAOLER_GRAB = { at: 0.6, reach: 1.75, cos: 0.55, hold: 0.95, slam: 1.42, dmg: 26, miss: 1.55 };
+const GAOLER_GRAB = { at: 0.6, reach: 1.75, cos: 0.55, hold: 0.95, slam: 1.42, dmg: 26, miss: 1.55, collar: 1.4 };
 function gaolerGrab(e, m, dt) {
   const G = GAOLER_GRAB,
     t = m.t;
@@ -398,13 +409,24 @@ function gaolerGrab(e, m, dt) {
     } else m.t = Math.max(m.t, G.miss); // a miss: he stumbles on through it (the keys' recovery)
   }
   if (m.grab && t < G.slam) {
-    // Held at his fist, a stride ahead, facing him.
-    const want = e.p.clone().addScaledVector(gFwd(e), G.hold);
+    // Held at his fist (0.55.7: lifted with it; before, the officer stood on the floor a stride away while the
+    // empty fist went up, which Reid saw as "grip ... still a bit off"). The collar rides the fist, never below the
+    // floor, above the fist or closer than a stride.
+    e.f.rig.updateMatrixWorld(true);
+    const fist = e.f.ctrl.handL.getWorldPosition(new T.Vector3()),
+      want = e.p.clone().addScaledVector(gFwd(e), G.hold),
+      fy = fist.clone().sub(e.p).dot(gFwd(e));
+    if (fy > G.hold) want.addScaledVector(gFwd(e), Math.min(0.4, fy - G.hold));
     zoneBlock(player, vec(want.x - player.x, 0, want.z - player.z));
+    if (m.fist0 === undefined) m.fist0 = fist.y;
+    m.liftY = clamp(Math.min(Math.max(m.liftY || 0, fist.y - m.fist0 - 0.05), fist.y - e.p.y - G.collar + 0.15), 0, 0.9); // rises with the fist, collar never above it
+    player.y = e.p.y + m.liftY;
     knight.rig.rotation.y = direction(player, e.p);
   }
   if (m.grab && !m.slammed && t >= G.slam) {
     m.slammed = true;
+    player.y = e.p.y; // driven down onto the floor
+    m.liftY = 0;
     guarding = 0; // seized: the shield is no use
     hurt = 0;
     roll = 0;
@@ -421,6 +443,10 @@ FOE_MOVES.gbarge.chain.push("ggrab");
 FOE_MOVES.gback.chain.push("ggrab");
 Object.assign(FOE_TYPES.G, { rest: [0.15, 0.4], chainP: 0.7 });
 Object.assign(GAOLER_STRING, { max: 5, breather: [1.0, 1.6] });
+// 0.55.7 (Reid: "the gaoler is also too easy"): more health, takes a fourth cut before he flinches, reads faster,
+// counters more often and rests less between strings.
+Object.assign(FOE_TYPES.G, { hp: 175, poise: 4, react: 0.22, counter: 0.45, rest: [0.1, 0.3] });
+Object.assign(GAOLER_STRING, { breather: [0.7, 1.2] });
 {
   const A = FOE_TYPES.G.ans, back = A.back, turtle = A.turtle, counter = A.counter;
   A.back = (d) => (d < 3.4 && Math.random() < 0.5 ? "gsnare" : back(d)); // behind him: the snare covers his back too
